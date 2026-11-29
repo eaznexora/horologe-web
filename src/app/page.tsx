@@ -4,6 +4,7 @@ import FloatingBar from "@/components/FloatingBar";
 import WatchCarousel from "@/components/WatchCarousel";
 import HouseOfHorology from "@/components/HouseOfHorology";
 import OwnTimeSection from "@/components/OwnTimeSection";
+import FeaturedTimepiecesSection from "@/components/FeaturedTimepiecesSection";
 import ExperienceSection from "@/components/ExperienceSection";
 import GenderCollections from "@/components/GenderCollections";
 import HouseGallery from "@/components/HouseGallery";
@@ -137,6 +138,9 @@ export default async function Home() {
 
       {/* Brand Value Section: Every Way To Own Time */}
       <OwnTimeSection banners={banners} />
+
+      {/* Curated Featured Timepieces Section */}
+      <FeaturedTimepiecesSection />
 
       {/* Experience Section */}
       <ExperienceSection banners={banners} />

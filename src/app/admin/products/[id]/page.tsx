@@ -150,6 +150,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
   const [conditionBadge, setConditionBadge] = useState("Preowned");
   const [gradeBadge, setGradeBadge] = useState("Excellent Condition");
   const [scopeBadge, setScopeBadge] = useState("Full Set");
+  const [isFeaturedShowcase, setIsFeaturedShowcase] = useState(false);
   const [status, setStatus] = useState<"active" | "draft" | "sold">("active");
 
   // Submission & Success Modal
@@ -217,6 +218,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             setConditionBadge(p.conditionBadge || "Preowned");
             setGradeBadge(p.gradeBadge || "Excellent Condition");
             setScopeBadge(p.scopeBadge || "Full Set");
+            setIsFeaturedShowcase(Boolean(p.isFeaturedShowcase));
             setStatus(p.status || "active");
 
             if (Array.isArray(p.pillars) && p.pillars.length > 0) {
@@ -430,6 +432,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     setConditionBadge(p.conditionBadge || "Preowned");
     setGradeBadge(p.gradeBadge || "Excellent Condition");
     setScopeBadge(p.scopeBadge || "Full Set");
+    setIsFeaturedShowcase(Boolean(p.isFeaturedShowcase));
     setStatus(p.status || "active");
     setPillars(Array.isArray(p.pillars) && p.pillars.length > 0 ? p.pillars : []);
     setKeySpecs(Array.isArray(p.keySpecs) && p.keySpecs.length > 0 ? p.keySpecs : []);
@@ -505,6 +508,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
           canonicalUrl: slug.trim() ? `/timepiece/${slug.trim()}` : undefined,
           focusKeywords,
         },
+        isFeaturedShowcase,
         status,
       };
 
@@ -979,6 +983,38 @@ export default function EditProductPage({ params }: EditProductPageProps) {
                   />
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* HOMEPAGE FEATURED SHOWCASE TOGGLE */}
+          <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-6 shadow-[0_12px_36px_rgba(80,60,40,0.05)]">
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Sparkles size={16} className="text-[#5C4529]" />
+                  <h2 className="font-serif text-[17px] text-[#2C241E] font-medium">
+                    Feature on Homepage (&quot;Our Featured Timepieces&quot;)
+                  </h2>
+                </div>
+                <p className="text-xs text-[#7A6C5E] max-w-2xl leading-relaxed">
+                  When enabled, this timepiece will be highlighted in the homepage curated showcase section. Defaults to OFF.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isFeaturedShowcase}
+                onClick={() => setIsFeaturedShowcase(!isFeaturedShowcase)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                  isFeaturedShowcase ? "bg-[#5C4529]" : "bg-[#D8CCC0]"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5 ${
+                    isFeaturedShowcase ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
             </div>
           </div>
 

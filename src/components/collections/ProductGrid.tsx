@@ -540,19 +540,21 @@ export default function ProductGrid() {
           </div>
 
           {/* Right: Active Collection Label & Custom Dropdown Sort Filter */}
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             {activeCollectionLabel && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs tracking-[0.22em] uppercase font-medium text-[#2C241E]">
+              <div className="flex items-center h-10 bg-[#EFE8DD] border border-[#5C4529]/35 rounded-none shadow-2xs">
+                <span className="text-xs tracking-[0.2em] uppercase font-medium text-[#2C241E] px-3.5">
                   {activeCollectionLabel}
                 </span>
+                <span className="w-px h-4 bg-[#5C4529]/30" />
                 <button
                   type="button"
                   onClick={handleClearCollection}
-                  className="text-xs uppercase tracking-wider text-[#5C4529] hover:text-[#2C241E] border-b border-[#5C4529]/40 hover:border-[#2C241E] transition-colors cursor-pointer select-none font-semibold pb-0.5 ml-1 rounded-none"
+                  className="h-full px-3 text-[11px] uppercase tracking-wider text-[#5C4529] hover:text-[#2C241E] hover:bg-[#5C4529]/10 transition-colors cursor-pointer select-none font-semibold flex items-center gap-1 rounded-none"
                   title="Clear collection filter"
                 >
-                  CLEAR &times;
+                  <span>CLEAR</span>
+                  <span className="text-sm font-light leading-none">&times;</span>
                 </button>
               </div>
             )}
@@ -561,19 +563,19 @@ export default function ProductGrid() {
               <button
                 type="button"
                 onClick={() => setIsSortOpen(!isSortOpen)}
-                className="flex items-center gap-2 px-5 py-2 text-xs uppercase tracking-wider text-[#3A332C] bg-[#DFD4C7] hover:bg-[#D5C9BB] transition-colors cursor-pointer rounded-none"
+                className="flex items-center gap-2 px-5 h-10 text-xs uppercase tracking-wider text-[#3A332C] bg-[#EFE8DD] border border-[#5C4529]/35 hover:bg-[#E5DCCF] transition-colors cursor-pointer rounded-none"
               >
                 <span>{sortBy}</span>
                 <ChevronDown
                   size={14}
-                  className={`transition-transform duration-200 ${
+                  className={`transition-transform duration-200 text-[#5C4529] ${
                     isSortOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
 
               {isSortOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 bg-[#DFD4C7] border border-[#CDC1B4] shadow-md z-20 rounded-none">
+                <div className="absolute right-0 top-full mt-1.5 w-48 bg-[#EFE8DD] border border-[#5C4529]/35 shadow-md z-20 rounded-none">
                   {sortOptions.map((opt) => (
                     <button
                       key={opt.id}
@@ -583,9 +585,9 @@ export default function ProductGrid() {
                         setIsSortOpen(false);
                         setActivePage(1);
                       }}
-                      className={`w-full text-left px-4 py-2.5 text-xs uppercase tracking-wider hover:bg-[#D5C9BB] transition-colors cursor-pointer rounded-none ${
+                      className={`w-full text-left px-4 py-2.5 text-xs uppercase tracking-wider hover:bg-[#E5DCCF] transition-colors cursor-pointer rounded-none ${
                         sortBy === opt.label
-                          ? "text-[#5C4529] font-semibold bg-[#D5C9BB]/40"
+                          ? "text-[#5C4529] font-semibold bg-[#5C4529]/10"
                           : "text-[#3A332C]"
                       }`}
                     >
@@ -601,17 +603,20 @@ export default function ProductGrid() {
         {/* Mobile View: Active Collection & Filter Pill Button */}
         <div className="flex flex-col md:hidden mb-6 gap-2">
           {activeCollectionLabel && (
-            <div className="flex items-center justify-between px-1 py-1">
-              <span className="text-[11px] tracking-[0.2em] uppercase font-medium text-[#2C241E] truncate max-w-[80%]">
+            <div className="flex items-center justify-between h-10 px-3.5 bg-[#EFE8DD] border border-[#5C4529]/35 rounded-none shadow-2xs">
+              <span className="text-[11px] tracking-[0.2em] uppercase font-medium text-[#2C241E] truncate max-w-[70%]">
                 {activeCollectionLabel}
               </span>
-              <button
-                type="button"
-                onClick={handleClearCollection}
-                className="text-[10px] uppercase tracking-wider text-[#5C4529] hover:text-[#2C241E] border-b border-[#5C4529]/40 font-semibold cursor-pointer pb-0.5 rounded-none"
-              >
-                CLEAR &times;
-              </button>
+              <div className="flex items-center gap-2">
+                <span className="w-px h-3.5 bg-[#5C4529]/30" />
+                <button
+                  type="button"
+                  onClick={handleClearCollection}
+                  className="text-[10px] uppercase tracking-wider text-[#5C4529] hover:text-[#2C241E] font-semibold cursor-pointer select-none rounded-none py-1 px-1.5 transition-colors"
+                >
+                  CLEAR &times;
+                </button>
+              </div>
             </div>
           )}
           <button

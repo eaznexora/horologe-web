@@ -40,6 +40,7 @@ export interface ITimepiece {
   pillars: IPillar[]; // Up to 3
   keySpecs: IKeySpec[]; // Dynamic array
   seo: ITimepieceSeo;
+  isFeaturedShowcase?: boolean;
   status: 'active' | 'draft' | 'sold';
   createdAt: Date;
   updatedAt: Date;
@@ -95,10 +96,13 @@ const TimepieceSchema = new Schema<ITimepiece>(
     pillars: { type: [PillarSchema], default: [] },
     keySpecs: { type: [KeySpecSchema], default: [] },
     seo: { type: SeoSchema, default: () => ({}) },
+    isFeaturedShowcase: { type: Boolean, default: false },
     status: { type: String, enum: ['active', 'draft', 'sold'], default: 'active' },
   },
   { timestamps: true }
 );
+
+TimepieceSchema.index({ isFeaturedShowcase: 1, status: 1 });
 
 export const Timepiece: Model<ITimepiece> =
   mongoose.models.Timepiece || mongoose.model<ITimepiece>('Timepiece', TimepieceSchema);

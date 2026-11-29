@@ -511,7 +511,19 @@ export async function POST(req: NextRequest) {
           .filter(Boolean),
       };
 
-      // 11. Database Persistence
+      // 11. Featured Showcase Flag (strictly default to false)
+      const rawFeaturedShowcase = (
+        row.isFeaturedShowcase ||
+        row.featuredShowcase ||
+        row.is_featured_showcase ||
+        row['Featured Showcase'] ||
+        row['Is Featured Showcase'] ||
+        row['Featured on Homepage'] ||
+        ''
+      ).toString().trim().toLowerCase();
+      const isFeaturedShowcase = ['true', '1', 'yes', 'y'].includes(rawFeaturedShowcase);
+
+      // 12. Database Persistence
       try {
         await Timepiece.create({
           name: rawName,
@@ -536,6 +548,7 @@ export async function POST(req: NextRequest) {
           pillars: finalPillars,
           keySpecs,
           seo,
+          isFeaturedShowcase,
           status: finalStatus,
         });
 

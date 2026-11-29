@@ -38,6 +38,7 @@ interface ProductItem {
   tagline: string;
   price: number;
   originalPrice?: number;
+  isFeaturedShowcase?: boolean;
   status: "active" | "draft" | "sold";
   createdAt: string;
 }
@@ -416,9 +417,16 @@ export default function AdminProductsPage() {
                             />
                           </div>
                           <div>
-                            <span className="font-semibold text-[#2C241E] block text-xs leading-snug">
-                              {item.name}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-semibold text-[#2C241E] text-xs leading-snug">
+                                {item.name}
+                              </span>
+                              {item.isFeaturedShowcase && (
+                                <span className="bg-[#5C4529]/15 text-[#5C4529] border border-[#5C4529]/30 text-[9px] uppercase tracking-wider font-mono px-1.5 py-0.5 rounded-none font-semibold">
+                                  FEATURED
+                                </span>
+                              )}
+                            </div>
                             <span className="text-[11px] text-[#7A6C5E] font-normal truncate block max-w-[220px]">
                               {item.minorSpecs?.join(" | ") || item.tagline || "Luxury Reference"}
                             </span>

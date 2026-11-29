@@ -152,6 +152,7 @@ export async function POST(req: Request) {
       pillars,
       keySpecs,
       seo,
+      isFeaturedShowcase,
       status,
     } = body;
 
@@ -283,6 +284,7 @@ export async function POST(req: Request) {
       pillars: normalizedPillars,
       keySpecs: normalizedKeySpecs,
       seo: normalizedSeo,
+      isFeaturedShowcase: Boolean(isFeaturedShowcase),
       status: ['active', 'draft', 'sold'].includes(status) ? status : 'active',
     });
 
@@ -351,6 +353,7 @@ export async function PUT(req: Request) {
       pillars,
       keySpecs,
       seo,
+      isFeaturedShowcase,
       status,
     } = body;
 
@@ -478,6 +481,10 @@ export async function PUT(req: Request) {
         pillars: normalizedPillars,
         keySpecs: normalizedKeySpecs,
         seo: normalizedSeo,
+        isFeaturedShowcase:
+          isFeaturedShowcase !== undefined
+            ? Boolean(isFeaturedShowcase)
+            : existingProduct.isFeaturedShowcase ?? false,
         status: ['active', 'draft', 'sold'].includes(status)
           ? status
           : existingProduct.status,
