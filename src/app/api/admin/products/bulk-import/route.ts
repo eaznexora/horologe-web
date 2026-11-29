@@ -186,11 +186,22 @@ export async function POST(req: NextRequest) {
       }
       usedSlugs.add(finalSlug);
 
-      // Resolve images column (split by pipe '|')
-      const rawImageTokens = (row.images || '')
-        .split('|')
-        .map((t) => t.trim())
+      // Resolve images: Dedicated image1-image4 columns or fallback to pipe-delimited 'images'
+      const dedicatedImageTokens: string[] = [
+        row.image1 || row['Image 1'] || row['image 1'] || '',
+        row.image2 || row['Image 2'] || row['image 2'] || '',
+        row.image3 || row['Image 3'] || row['image 3'] || '',
+        row.image4 || row['Image 4'] || row['image 4'] || '',
+      ]
+        .map((t) => String(t || '').trim())
         .filter(Boolean);
+
+      const rawImageTokens = dedicatedImageTokens.length > 0
+        ? dedicatedImageTokens
+        : (row.images || '')
+            .split('|')
+            .map((t) => t.trim())
+            .filter(Boolean);
 
       const normalizedImages: string[] = [];
       for (const token of rawImageTokens) {
@@ -287,12 +298,22 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Parse minorSpecs (up to 3)
-      const minorSpecs = (row.minorSpecs || '')
-        .split('|')
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(0, 3);
+      // Parse minorSpecs: Dedicated tag1, tag2, tag3 columns or fallback to pipe-delimited 'minorSpecs'
+      const dedicatedTags: string[] = [
+        row.tag1 || row['Tag 1'] || row['tag 1'] || '',
+        row.tag2 || row['Tag 2'] || row['tag 2'] || '',
+        row.tag3 || row['Tag 3'] || row['tag 3'] || '',
+      ]
+        .map((t) => String(t || '').trim())
+        .filter(Boolean);
+
+      const minorSpecs = dedicatedTags.length > 0
+        ? dedicatedTags.slice(0, 3)
+        : (row.minorSpecs || '')
+            .split('|')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 3);
 
       // Parse keySpecs (format: "LABEL: VALUE | LABEL: VALUE")
       const keySpecs: IKeySpec[] = [];
@@ -342,6 +363,11 @@ export async function POST(req: NextRequest) {
         : 'active';
 
       // SEO
+      const rawCanonicalUrl = (row.canonicalUrl || row['Canonical URL'] || row['canonical_url'] || '').trim();
+      const canonicalUrl = rawCanonicalUrl
+        ? (rawCanonicalUrl.startsWith('/') || /^https?:\/\//i.test(rawCanonicalUrl) ? rawCanonicalUrl : `/${rawCanonicalUrl}`)
+        : `/timepiece/${finalSlug}`;
+
       const rawKeywords = row.focusKeywords || row.keywords || '';
       const seo = {
         metaTitle: (row.metaTitle || '').trim() || `${rawName} | Horologe Royale`,
@@ -350,7 +376,7 @@ export async function POST(req: NextRequest) {
           row.tagline ||
           `Discover the ${rawName} at Horologe Royale. Certified luxury timepieces with verified provenance.`
         ).trim(),
-        canonicalUrl: `/timepiece/${finalSlug}`,
+        canonicalUrl,
         keywords: rawKeywords
           .split(',')
           .map((k: string) => k.trim())

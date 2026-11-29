@@ -3,9 +3,10 @@ import Link from "next/link";
 
 interface BannerLinkProps {
   href?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
+  "aria-label"?: string;
 }
 
 export default function BannerLink({
@@ -13,6 +14,7 @@ export default function BannerLink({
   children,
   className = "",
   style,
+  "aria-label": ariaLabel,
 }: BannerLinkProps) {
   const cleanHref = href?.trim();
   if (!cleanHref) {
@@ -27,6 +29,7 @@ export default function BannerLink({
         rel="noopener noreferrer"
         className={className}
         style={style}
+        aria-label={ariaLabel}
       >
         {children}
       </a>
@@ -34,7 +37,7 @@ export default function BannerLink({
   }
 
   return (
-    <Link href={cleanHref} className={className} style={style}>
+    <Link href={cleanHref} className={className} style={style} aria-label={ariaLabel}>
       {children}
     </Link>
   );

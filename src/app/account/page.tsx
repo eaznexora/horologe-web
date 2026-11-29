@@ -62,7 +62,12 @@ function AccountPageContent() {
       }
 
       if (!res.ok || !data.success) {
-        router.replace("/login?redirect=/account");
+        const redirectParam = searchParams.get("redirect") || "/account";
+        const reasonParam = searchParams.get("reason");
+        const q = new URLSearchParams();
+        q.set("redirect", redirectParam);
+        if (reasonParam) q.set("reason", reasonParam);
+        router.replace(`/login?${q.toString()}`);
         return;
       }
 
@@ -72,7 +77,12 @@ function AccountPageContent() {
       setIsLoading(false);
     } catch (err) {
       console.error("Session verification error:", err);
-      router.replace("/login?redirect=/account");
+      const redirectParam = searchParams.get("redirect") || "/account";
+      const reasonParam = searchParams.get("reason");
+      const q = new URLSearchParams();
+      q.set("redirect", redirectParam);
+      if (reasonParam) q.set("reason", reasonParam);
+      router.replace(`/login?${q.toString()}`);
     }
   }
 
@@ -85,7 +95,12 @@ function AccountPageContent() {
       if (isMounted) {
         setIsLoading((loading) => {
           if (loading) {
-            router.replace("/login?redirect=/account");
+            const redirectParam = searchParams.get("redirect") || "/account";
+            const reasonParam = searchParams.get("reason");
+            const q = new URLSearchParams();
+            q.set("redirect", redirectParam);
+            if (reasonParam) q.set("reason", reasonParam);
+            router.replace(`/login?${q.toString()}`);
           }
           return loading;
         });

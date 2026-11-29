@@ -17,7 +17,10 @@ export default function TimepiecePage() {
       <div className="pt-20 md:pt-24 lg:pt-28 flex-1">
         <TimepieceOverview />
         <TimepieceSpecifications />
-        <CustomerReviews />
+        <CustomerReviews
+          timepieceSlug="rolex-cosmograph-daytona"
+          timepieceName="Rolex Cosmograph Daytona"
+        />
       </div>
       <Footer hideTopStrip />
     </main>

@@ -408,6 +408,11 @@ export default function DynamicTimepieceOverview({
                   )}
                 </div>
 
+                {/* Brand Non-Affiliation Disclaimer */}
+                <p className="text-[11px] sm:text-xs tracking-[0.06em] text-[#5A4D41] mt-2 mb-3">
+                  HOROLOGE ROYALE by WATCH CARE is not affiliated with any brands.
+                </p>
+
                 {showPriceInfo && (
                   <div className="absolute left-0 top-full mt-2 z-20 w-80 bg-[#DDD1C1] border border-[#BFAFA0] p-3 text-xs md:text-sm text-[#3E342B] shadow-lg animate-in fade-in duration-200">
                     <p className="leading-snug">

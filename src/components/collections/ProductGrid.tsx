@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ArrowLeft, ArrowRight, X } from "lucide-react";
 import { formatINR } from "@/components/timepiece/DynamicTimepieceOverview";
 
@@ -11,6 +12,9 @@ export interface Product {
   brand: string;
   watchCategorySlug?: string;
   categorySlug?: string;
+  categoryName?: string;
+  subCategorySlug?: string;
+  subCategoryName?: string;
   image: string;
   description: string;
   price?: string;
@@ -24,6 +28,10 @@ const BENCHMARK_PRODUCT: Product = {
   name: "Rolex Cosmograph Daytona",
   brand: "Rolex",
   watchCategorySlug: "rolex",
+  categorySlug: "pre-owned",
+  categoryName: "Pre-Owned",
+  subCategorySlug: "pre-owned-mens-collection",
+  subCategoryName: "Men's Collection",
   image: "/assets/categories-i1.png",
   description: "Precision engineered for those who value every second.",
   price: "₹ 20,00,000",
@@ -38,6 +46,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Omega Speedmaster Professional",
     brand: "Omega",
     watchCategorySlug: "omega",
+    categorySlug: "pre-owned",
+    categoryName: "Pre-Owned",
+    subCategorySlug: "pre-owned-mens-collection",
+    subCategoryName: "Men's Collection",
     image: "/assets/categories-i2.png",
     description: "Legendary chronograph tested under the most demanding conditions.",
     price: "₹ 9,20,000",
@@ -49,6 +61,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Casio G-Shock MR-G Titanium",
     brand: "Casio",
     watchCategorySlug: "casio",
+    categorySlug: "new-watches",
+    categoryName: "New Watches",
+    subCategorySlug: "new-watches-mens-collection",
+    subCategoryName: "Men's Collection",
     image: "/assets/categories-i3.png",
     description: "Ultra-tough titanium exterior paired with master artisan craftsmanship.",
     price: "₹ 4,10,000",
@@ -60,6 +76,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Eaz Nexora Celestial Tourbillon",
     brand: "Eaz Nexora",
     watchCategorySlug: "eaz-nexora",
+    categorySlug: "pre-owned",
+    categoryName: "Pre-Owned",
+    subCategorySlug: "pre-owned-mens-collection",
+    subCategoryName: "Men's Collection",
     image: "/assets/categories-i4.png",
     description: "Architectural dial symmetry with flawless finishing and regal presence.",
     price: "₹ 18,80,000",
@@ -71,6 +91,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Rolex Submariner Date",
     brand: "Rolex",
     watchCategorySlug: "rolex",
+    categorySlug: "pre-owned",
+    categoryName: "Pre-Owned",
+    subCategorySlug: "pre-owned-mens-collection",
+    subCategoryName: "Men's Collection",
     image: "/assets/categories-i1.png",
     description: "The definitive diver reference crafted with timeless monobloc proportion.",
     price: "₹ 15,20,000",
@@ -82,6 +106,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Omega Seamaster Aqua Terra",
     brand: "Omega",
     watchCategorySlug: "omega",
+    categorySlug: "new-watches",
+    categoryName: "New Watches",
+    subCategorySlug: "new-watches-womens-collection",
+    subCategoryName: "Women's Collection",
     image: "/assets/categories-i2.png",
     description: "A tribute to rich maritime heritage with clean horizontal teak dials.",
     price: "₹ 7,80,000",
@@ -93,6 +121,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Casio Edifice Premium Chrono",
     brand: "Casio",
     watchCategorySlug: "casio",
+    categorySlug: "new-watches",
+    categoryName: "New Watches",
+    subCategorySlug: "new-watches-mens-collection",
+    subCategoryName: "Men's Collection",
     image: "/assets/categories-i3.png",
     description: "High-octane motorsport aesthetic with razor-sharp index detailing.",
     price: "₹ 2,95,000",
@@ -104,6 +136,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Eaz Nexora Chrono Sovereign",
     brand: "Eaz Nexora",
     watchCategorySlug: "eaz-nexora",
+    categorySlug: "vintage-watches",
+    categoryName: "Vintage Watches",
+    subCategorySlug: "vintage-watches-mens-collection",
+    subCategoryName: "Men's Collection",
     image: "/assets/categories-i4.png",
     description: "Complex skeletonized balance mechanism reflecting pure haute horlogerie.",
     price: "₹ 21,50,000",
@@ -115,6 +151,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Rolex Datejust 41 Fluted",
     brand: "Rolex",
     watchCategorySlug: "rolex",
+    categorySlug: "pre-owned",
+    categoryName: "Pre-Owned",
+    subCategorySlug: "pre-owned-womens-collection",
+    subCategoryName: "Women's Collection",
     image: "/assets/categories-i1.png",
     description: "Distinctive fluted bezel in white gold with legendary jubilee links.",
     price: "₹ 14,10,000",
@@ -126,6 +166,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Omega Constellation Co-Axial",
     brand: "Omega",
     watchCategorySlug: "omega",
+    categorySlug: "vintage-watches",
+    categoryName: "Vintage Watches",
+    subCategorySlug: "vintage-watches-womens-collection",
+    subCategoryName: "Women's Collection",
     image: "/assets/categories-i2.png",
     description: "Dramatic and enduring design characterized by its iconic side claws.",
     price: "₹ 11,60,000",
@@ -137,6 +181,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Casio Oceanus Manta Slim",
     brand: "Casio",
     watchCategorySlug: "casio",
+    categorySlug: "pre-owned",
+    categoryName: "Pre-Owned",
+    subCategorySlug: "pre-owned-mens-collection",
+    subCategoryName: "Men's Collection",
     image: "/assets/categories-i3.png",
     description: "Zaratsu polished titanium case with deep sapphire bezel accents.",
     price: "₹ 3,60,000",
@@ -148,6 +196,10 @@ const fallbackCatalogProducts: Product[] = [
     name: "Eaz Nexora Apex Skeleton",
     brand: "Eaz Nexora",
     watchCategorySlug: "eaz-nexora",
+    categorySlug: "new-watches",
+    categoryName: "New Watches",
+    subCategorySlug: "new-watches-mens-collection",
+    subCategoryName: "Men's Collection",
     image: "/assets/categories-i4.png",
     description: "Avant-garde openwork mechanics engineered for discerning collectors.",
     price: "₹ 26,00,000",
@@ -179,32 +231,45 @@ const sortOptions = [
 ];
 
 export default function ProductGrid() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const categoryParam = searchParams.get("category");
+  const subParam = searchParams.get("sub");
+  const catalogRef = useRef<HTMLElement>(null);
+
   const [watchCategories, setWatchCategories] =
     useState<WatchCategoryItem[]>(DEFAULT_WATCH_CATEGORIES);
+  const [categoriesTree, setCategoriesTree] = useState<any[]>([]);
   const [liveProducts, setLiveProducts] = useState<Product[]>([]);
-  const [activeCategory, setActiveCategory] = useState("ALL");
+  const [selectedBrand, setSelectedBrand] = useState("ALL");
   const [sortBy, setSortBy] = useState("Newest");
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [activePage, setActivePage] = useState(1);
   const sortRef = useRef<HTMLDivElement>(null);
 
-  // Fetch active watch categories & live active timepieces from MongoDB Atlas
+  // Auto-scroll directly to #collections-catalog when category or sub query params are present
+  useEffect(() => {
+    if (categoryParam || subParam) {
+      const scrollTimer = setTimeout(() => {
+        const el = document.getElementById("collections-catalog") || catalogRef.current;
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 100);
+      return () => clearTimeout(scrollTimer);
+    }
+  }, [categoryParam, subParam]);
+
+  // Fetch active watch categories, collection category tree, and live timepieces
   useEffect(() => {
     let isMounted = true;
 
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const cat = params.get("category");
-      if (cat) {
-        setActiveCategory(cat.toUpperCase());
-      }
-    }
-
     async function loadData() {
       try {
-        const [watchCatRes, productsRes] = await Promise.all([
+        const [watchCatRes, catRes, productsRes] = await Promise.all([
           fetch("/api/admin/watch-categories"),
+          fetch("/api/admin/categories"),
           fetch("/api/admin/products?status=active"),
         ]);
 
@@ -219,6 +284,13 @@ export default function ProductGrid() {
           }
         }
 
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          if (catData.success && Array.isArray(catData.categories)) {
+            if (isMounted) setCategoriesTree(catData.categories);
+          }
+        }
+
         if (productsRes.ok) {
           const prodData = await productsRes.json();
           if (prodData.success && Array.isArray(prodData.products)) {
@@ -228,6 +300,9 @@ export default function ProductGrid() {
               brand: p.watchCategory?.name || p.category?.name || "Horologe",
               watchCategorySlug: p.watchCategory?.slug || "",
               categorySlug: p.category?.slug || "",
+              categoryName: p.category?.name || "",
+              subCategorySlug: p.subCategory?.slug || "",
+              subCategoryName: p.subCategory?.name || "",
               image: p.images && p.images[0] ? p.images[0] : "/logo.png",
               description:
                 p.tagline ||
@@ -252,6 +327,74 @@ export default function ProductGrid() {
       isMounted = false;
     };
   }, []);
+
+  // Compute active collection label from Category Tree / formatted slug
+  const activeCollectionLabel = useMemo(() => {
+    if (!categoryParam && !subParam) return null;
+
+    let catName = "";
+    let subName = "";
+
+    if (categoryParam && categoryParam !== "all") {
+      const parent = categoriesTree.find(
+        (c) => c.slug?.toLowerCase() === categoryParam.toLowerCase()
+      );
+      if (parent) {
+        catName = parent.name;
+        if (subParam) {
+          const sub = (parent.subcategories || []).find(
+            (s: any) => s.slug?.toLowerCase() === subParam.toLowerCase()
+          );
+          if (sub) {
+            subName = sub.name;
+          }
+        }
+      } else {
+        catName = categoryParam
+          .replace(/-/g, " ")
+          .replace(/\b\w/g, (l) => l.toUpperCase());
+      }
+    }
+
+    if (subParam && !subName) {
+      for (const cat of categoriesTree) {
+        const sub = (cat.subcategories || []).find(
+          (s: any) => s.slug?.toLowerCase() === subParam.toLowerCase()
+        );
+        if (sub) {
+          subName = sub.name;
+          if (!catName) catName = cat.name;
+          break;
+        }
+      }
+      if (!subName) {
+        if (subParam.toLowerCase() === "mens-collection") {
+          subName = "Men's Collection";
+        } else if (subParam.toLowerCase() === "womens-collection") {
+          subName = "Women's Collection";
+        } else {
+          subName = subParam
+            .replace(/-/g, " ")
+            .replace(/\b\w/g, (l) => l.toUpperCase());
+        }
+      }
+    }
+
+    if (catName && subName) {
+      return `${catName.toUpperCase()} — ${subName.toUpperCase()}`;
+    }
+    if (catName) {
+      return catName.toUpperCase();
+    }
+    if (subName) {
+      return subName.toUpperCase();
+    }
+    return null;
+  }, [categoryParam, subParam, categoriesTree]);
+
+  const handleClearCollection = () => {
+    router.push("/collections", { scroll: false });
+  };
 
   // Close custom desktop dropdown when clicking outside
   useEffect(() => {
@@ -303,20 +446,50 @@ export default function ProductGrid() {
     ),
   ];
 
-  // Filter items based on activeCategory
+  // Filter items based on category/sub URL params and selectedBrand tab
   let displayedProducts = mergedCatalog.filter((product) => {
-    if (activeCategory === "ALL" || activeCategory === "all") return true;
-    const active = activeCategory.toLowerCase().trim();
-    const brand = (product.brand || "").toLowerCase().trim();
-    const name = (product.name || "").toLowerCase().trim();
-    const watchCat = (product.watchCategorySlug || "").toLowerCase().trim();
+    // 1. Filter by categoryParam from URL (e.g. pre-owned, new-arrivals)
+    if (categoryParam && categoryParam !== "all") {
+      const pCat = (product.categorySlug || "").toLowerCase().trim();
+      const pCatName = (product.categoryName || "").toLowerCase().trim();
+      const targetCat = categoryParam.toLowerCase().trim();
+      const matchesCat =
+        pCat === targetCat ||
+        pCatName === targetCat ||
+        pCat.includes(targetCat) ||
+        targetCat.includes(pCat);
+      if (!matchesCat) return false;
+    }
 
-    return (
-      brand === active ||
-      watchCat === active ||
-      name.includes(active) ||
-      active.includes(brand)
-    );
+    // 2. Filter by subParam from URL (e.g. pre-owned-mens-collection)
+    if (subParam && subParam !== "all") {
+      const pSub = (product.subCategorySlug || "").toLowerCase().trim();
+      const pSubName = (product.subCategoryName || "").toLowerCase().trim();
+      const targetSub = subParam.toLowerCase().trim();
+      const matchesSub =
+        pSub === targetSub ||
+        pSubName === targetSub ||
+        pSub.includes(targetSub) ||
+        targetSub.includes(pSub);
+      if (!matchesSub) return false;
+    }
+
+    // 3. Filter by selectedBrand tab (ALL, ROLEX, OMEGA, etc.)
+    if (selectedBrand !== "ALL" && selectedBrand !== "all") {
+      const active = selectedBrand.toLowerCase().trim();
+      const brand = (product.brand || "").toLowerCase().trim();
+      const name = (product.name || "").toLowerCase().trim();
+      const watchCat = (product.watchCategorySlug || "").toLowerCase().trim();
+
+      const matchesBrand =
+        brand === active ||
+        watchCat === active ||
+        name.includes(active) ||
+        active.includes(brand);
+      if (!matchesBrand) return false;
+    }
+
+    return true;
   });
 
   // Apply sorting
@@ -331,27 +504,33 @@ export default function ProductGrid() {
   }
 
   return (
-    <section className="w-full bg-[#E7DDD2]">
+    <section
+      id="collections-catalog"
+      ref={catalogRef}
+      className="w-full bg-[#E7DDD2] scroll-mt-28 sm:scroll-mt-32"
+      style={{ scrollMarginTop: "100px" }}
+    >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 pb-3 sm:pb-4">
         {/* 1. FILTER & SORT HEADER BAR */}
 
         {/* Desktop View (hidden md:flex) */}
-        <div className="hidden md:flex justify-between items-center mb-8">
+        <div className="hidden md:flex justify-between items-center mb-8 gap-4">
           {/* Left: Filter Buttons */}
           <div className="flex items-center gap-2 flex-wrap">
             {categoryButtons.map((cat) => {
-              const isActive = activeCategory === cat.name;
+              const isActive = selectedBrand === cat.name;
               return (
                 <button
                   key={cat.id}
+                  type="button"
                   onClick={() => {
-                    setActiveCategory(cat.name);
+                    setSelectedBrand(cat.name);
                     setActivePage(1);
                   }}
-                  className={`px-6 py-2 text-xs uppercase tracking-widest font-medium transition-all duration-200 cursor-pointer ${
+                  className={`px-6 py-2 text-xs uppercase tracking-widest font-medium transition-all duration-200 cursor-pointer border rounded-none ${
                     isActive
-                      ? "bg-[#6D5333] text-white shadow-xs"
-                      : "bg-[#DFD4C7] text-[#3A332C] hover:bg-[#D5C9BB]"
+                      ? "bg-[#5C4529] text-[#EFE8DD] border-[#5C4529] shadow-xs"
+                      : "bg-[#DFD4C7] text-[#3A332C] border-transparent hover:bg-[#D5C9BB]"
                   }`}
                 >
                   {cat.name}
@@ -360,56 +539,91 @@ export default function ProductGrid() {
             })}
           </div>
 
-          {/* Right: Custom Dropdown Sort Filter */}
-          <div className="relative" ref={sortRef}>
-            <button
-              onClick={() => setIsSortOpen(!isSortOpen)}
-              className="flex items-center gap-2 px-5 py-2 text-xs uppercase tracking-wider text-[#3A332C] bg-[#DFD4C7] hover:bg-[#D5C9BB] transition-colors cursor-pointer"
-            >
-              <span>{sortBy}</span>
-              <ChevronDown
-                size={14}
-                className={`transition-transform duration-200 ${
-                  isSortOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {isSortOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-48 bg-[#DFD4C7] border border-[#CDC1B4] shadow-md z-20">
-                {sortOptions.map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => {
-                      setSortBy(opt.label);
-                      setIsSortOpen(false);
-                      setActivePage(1);
-                    }}
-                    className={`w-full text-left px-4 py-2.5 text-xs uppercase tracking-wider hover:bg-[#D5C9BB] transition-colors cursor-pointer ${
-                      sortBy === opt.label
-                        ? "text-[#6D5333] font-semibold bg-[#D5C9BB]/40"
-                        : "text-[#3A332C]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+          {/* Right: Active Collection Label & Custom Dropdown Sort Filter */}
+          <div className="flex items-center gap-4 shrink-0">
+            {activeCollectionLabel && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs tracking-[0.22em] uppercase font-medium text-[#2C241E]">
+                  {activeCollectionLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearCollection}
+                  className="text-xs uppercase tracking-wider text-[#5C4529] hover:text-[#2C241E] border-b border-[#5C4529]/40 hover:border-[#2C241E] transition-colors cursor-pointer select-none font-semibold pb-0.5 ml-1 rounded-none"
+                  title="Clear collection filter"
+                >
+                  CLEAR &times;
+                </button>
               </div>
             )}
+
+            <div className="relative" ref={sortRef}>
+              <button
+                type="button"
+                onClick={() => setIsSortOpen(!isSortOpen)}
+                className="flex items-center gap-2 px-5 py-2 text-xs uppercase tracking-wider text-[#3A332C] bg-[#DFD4C7] hover:bg-[#D5C9BB] transition-colors cursor-pointer rounded-none"
+              >
+                <span>{sortBy}</span>
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform duration-200 ${
+                    isSortOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {isSortOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-48 bg-[#DFD4C7] border border-[#CDC1B4] shadow-md z-20 rounded-none">
+                  {sortOptions.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setSortBy(opt.label);
+                        setIsSortOpen(false);
+                        setActivePage(1);
+                      }}
+                      className={`w-full text-left px-4 py-2.5 text-xs uppercase tracking-wider hover:bg-[#D5C9BB] transition-colors cursor-pointer rounded-none ${
+                        sortBy === opt.label
+                          ? "text-[#5C4529] font-semibold bg-[#D5C9BB]/40"
+                          : "text-[#3A332C]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Mobile View: Filter Pill Button */}
-        <div className="flex md:hidden justify-between items-center mb-6">
+        {/* Mobile View: Active Collection & Filter Pill Button */}
+        <div className="flex flex-col md:hidden mb-6 gap-2">
+          {activeCollectionLabel && (
+            <div className="flex items-center justify-between px-1 py-1">
+              <span className="text-[11px] tracking-[0.2em] uppercase font-medium text-[#2C241E] truncate max-w-[80%]">
+                {activeCollectionLabel}
+              </span>
+              <button
+                type="button"
+                onClick={handleClearCollection}
+                className="text-[10px] uppercase tracking-wider text-[#5C4529] hover:text-[#2C241E] border-b border-[#5C4529]/40 font-semibold cursor-pointer pb-0.5 rounded-none"
+              >
+                CLEAR &times;
+              </button>
+            </div>
+          )}
           <button
+            type="button"
             onClick={() => setIsMobileFilterOpen(true)}
-            className="w-full flex items-center justify-between px-4 py-3 bg-[#DFD4C7] text-[#3A332C] text-xs uppercase tracking-widest font-medium cursor-pointer"
+            className="w-full flex items-center justify-between px-4 py-3 bg-[#DFD4C7] text-[#3A332C] text-xs uppercase tracking-widest font-medium cursor-pointer rounded-none"
           >
             <div className="flex items-center gap-2">
               <span className="text-[#8A7968]">Filters:</span>
-              <span className="text-[#3A332C] font-semibold">{activeCategory}</span>
+              <span className="text-[#3A332C] font-semibold">{selectedBrand}</span>
               <span className="text-[#8A7968]">|</span>
-              <span className="text-[#6D5333] font-medium">{sortBy}</span>
+              <span className="text-[#5C4529] font-medium">{sortBy}</span>
             </div>
             <ChevronDown size={14} />
           </button>
@@ -422,14 +636,15 @@ export default function ProductGrid() {
               className="fixed inset-0"
               onClick={() => setIsMobileFilterOpen(false)}
             />
-            <div className="relative w-full bg-[#E7DDD2] border-t border-[#CDC1B4] max-h-[85vh] overflow-y-auto flex flex-col p-6 shadow-2xl z-10 animate-in slide-in-from-bottom duration-300">
+            <div className="relative w-full bg-[#E7DDD2] border-t border-[#CDC1B4] max-h-[85vh] overflow-y-auto flex flex-col p-6 shadow-2xl z-10 animate-in slide-in-from-bottom duration-300 rounded-none">
               <div className="flex items-center justify-between pb-4 border-b border-[#CDC1B4] mb-6">
                 <h3 className="font-serif text-lg tracking-wider uppercase text-[#3A332C]">
                   Filter &amp; Sort
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setIsMobileFilterOpen(false)}
-                  className="text-[#6D5333] hover:text-[#594226] p-1 cursor-pointer"
+                  className="text-[#6D5333] hover:text-[#594226] p-1 cursor-pointer rounded-none"
                 >
                   <X size={20} />
                 </button>
@@ -442,18 +657,19 @@ export default function ProductGrid() {
                 </h4>
                 <div className="grid grid-cols-2 gap-2">
                   {categoryButtons.map((cat) => {
-                    const isActive = activeCategory === cat.name;
+                    const isActive = selectedBrand === cat.name;
                     return (
                       <button
                         key={cat.id}
+                        type="button"
                         onClick={() => {
-                          setActiveCategory(cat.name);
+                          setSelectedBrand(cat.name);
                           setActivePage(1);
                         }}
-                        className={`py-2.5 px-3 text-xs uppercase tracking-wider text-center font-medium transition-colors cursor-pointer ${
+                        className={`py-2.5 px-3 text-xs uppercase tracking-wider text-center font-medium transition-colors cursor-pointer border rounded-none ${
                           isActive
-                            ? "bg-[#6D5333] text-white"
-                            : "bg-[#DFD4C7] text-[#3A332C] hover:bg-[#D5C9BB]"
+                            ? "bg-[#5C4529] text-[#EFE8DD] border-[#5C4529]"
+                            : "bg-[#DFD4C7] text-[#3A332C] border-transparent hover:bg-[#D5C9BB]"
                         }`}
                       >
                         {cat.name}
@@ -472,13 +688,14 @@ export default function ProductGrid() {
                   {sortOptions.map((opt) => (
                     <button
                       key={opt.id}
+                      type="button"
                       onClick={() => {
                         setSortBy(opt.label);
                         setActivePage(1);
                       }}
-                      className={`w-full text-left py-2.5 px-4 text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-between ${
+                      className={`w-full text-left py-2.5 px-4 text-xs uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-between rounded-none ${
                         sortBy === opt.label
-                          ? "bg-[#6D5333] text-white font-semibold"
+                          ? "bg-[#5C4529] text-[#EFE8DD] font-semibold"
                           : "bg-[#DFD4C7] text-[#3A332C] hover:bg-[#D5C9BB]"
                       }`}
                     >
@@ -494,18 +711,19 @@ export default function ProductGrid() {
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveCategory("ALL");
+                    setSelectedBrand("ALL");
                     setSortBy("Newest");
                     setActivePage(1);
+                    handleClearCollection();
                   }}
-                  className="w-1/3 py-3 border border-[#BFAFA0] text-[#3A332C] text-xs font-medium uppercase tracking-wider hover:bg-black/5 transition-colors cursor-pointer"
+                  className="w-1/3 py-3 border border-[#BFAFA0] text-[#3A332C] text-xs font-medium uppercase tracking-wider hover:bg-black/5 transition-colors cursor-pointer rounded-none"
                 >
                   Reset
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsMobileFilterOpen(false)}
-                  className="w-2/3 py-3 bg-[#6D5333] hover:bg-[#594226] text-white text-xs font-medium uppercase tracking-wider transition-colors cursor-pointer shadow-sm"
+                  className="w-2/3 py-3 bg-[#5C4529] hover:bg-[#47341D] text-[#EFE8DD] text-xs font-medium uppercase tracking-wider transition-colors cursor-pointer shadow-sm rounded-none"
                 >
                   Apply Filters
                 </button>
@@ -520,15 +738,23 @@ export default function ProductGrid() {
           {displayedProducts.length === 0 ? (
             <div className="col-span-full py-16 text-center">
               <p className="font-serif text-lg text-[#2C241E] mb-2">
-                No timepieces currently cataloged under {activeCategory}
+                No timepieces currently cataloged
+                {activeCollectionLabel
+                  ? ` under ${activeCollectionLabel}`
+                  : selectedBrand !== "ALL"
+                  ? ` under ${selectedBrand}`
+                  : ""}
               </p>
               <p className="text-xs text-[#7A6C5E] mb-6">
                 Our curators are sourcing and verifying references daily.
               </p>
               <button
                 type="button"
-                onClick={() => setActiveCategory("ALL")}
-                className="bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] px-6 py-2 text-xs tracking-widest uppercase font-medium cursor-pointer transition-colors"
+                onClick={() => {
+                  setSelectedBrand("ALL");
+                  handleClearCollection();
+                }}
+                className="bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] px-6 py-2 text-xs tracking-widest uppercase font-medium cursor-pointer transition-colors rounded-none"
               >
                 View All Watches
               </button>
@@ -561,7 +787,7 @@ export default function ProductGrid() {
                       <p className="font-sans text-[#D5CEC5] text-[11px] lg:text-[12px] xl:text-[13px] leading-snug mb-4 max-w-[280px]">
                         {product.description}
                       </p>
-                      <div className="w-full border border-white/80 hover:border-white bg-black/40 hover:bg-white hover:text-black text-white text-[11px] lg:text-[12px] tracking-[0.16em] uppercase font-medium py-2.5 px-4 flex items-center justify-center gap-2 transition-colors duration-300">
+                      <div className="w-full border border-white/80 hover:border-white bg-black/40 hover:bg-white hover:text-black text-white text-[11px] lg:text-[12px] tracking-[0.16em] uppercase font-medium py-2.5 px-4 flex items-center justify-center gap-2 transition-colors duration-300 rounded-none">
                         <span>VIEW TIMEPIECE &rarr;</span>
                       </div>
                     </div>
@@ -579,7 +805,7 @@ export default function ProductGrid() {
                     </div>
 
                     {/* Mobile Button per Image 2 */}
-                    <div className="w-full border border-[#9D856D] bg-[#E7DDD2] text-[#6D5438] text-[11px] sm:text-[12px] tracking-[0.14em] uppercase font-medium py-2 px-2 flex items-center justify-center gap-1.5 active:bg-[#6D5438] active:text-white transition-colors">
+                    <div className="w-full border border-[#9D856D] bg-[#E7DDD2] text-[#6D5438] text-[11px] sm:text-[12px] tracking-[0.14em] uppercase font-medium py-2 px-2 flex items-center justify-center gap-1.5 active:bg-[#6D5438] active:text-white transition-colors rounded-none">
                       <span>VIEW TIMEPIECE &rarr;</span>
                     </div>
                   </div>
@@ -596,7 +822,7 @@ export default function ProductGrid() {
             onClick={() => setActivePage((p) => Math.max(1, p - 1))}
             disabled={activePage === 1}
             aria-label="Previous Page"
-            className="bg-[#6D5333] hover:bg-[#594226] disabled:opacity-60 disabled:cursor-not-allowed text-white w-8 h-8 flex items-center justify-center transition-colors cursor-pointer"
+            className="bg-[#6D5333] hover:bg-[#594226] disabled:opacity-60 disabled:cursor-not-allowed text-white w-8 h-8 flex items-center justify-center transition-colors cursor-pointer rounded-none"
           >
             <ArrowLeft size={13} />
           </button>
@@ -609,7 +835,7 @@ export default function ProductGrid() {
                 key={page}
                 onClick={() => setActivePage(page)}
                 aria-current={isCurrent ? "page" : undefined}
-                className={`w-8 h-8 flex items-center justify-center text-xs font-medium transition-colors cursor-pointer ${
+                className={`w-8 h-8 flex items-center justify-center text-xs font-medium transition-colors cursor-pointer rounded-none ${
                   isCurrent
                     ? "bg-[#6D5333] text-white"
                     : "bg-[#DFD4C7] text-[#3A332C] hover:bg-[#D5C9BB]"
@@ -624,7 +850,7 @@ export default function ProductGrid() {
           <button
             onClick={() => setActivePage((p) => p + 1)}
             aria-label="Next Page"
-            className="bg-[#6D5333] hover:bg-[#594226] text-white w-8 h-8 flex items-center justify-center transition-colors cursor-pointer"
+            className="bg-[#6D5333] hover:bg-[#594226] text-white w-8 h-8 flex items-center justify-center transition-colors cursor-pointer rounded-none"
           >
             <ArrowRight size={13} />
           </button>

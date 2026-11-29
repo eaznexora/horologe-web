@@ -30,8 +30,16 @@ export interface IOrderFinancials {
 
 export interface IOrderPaymentGateway {
   gateway: string; // "razorpay"
+  method?: string; // "bank_transfer_rtgs_neft" | "card" | "upi"
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  razorpayVirtualAccountId?: string;
+  virtualAccountDetails?: {
+    accountNumber?: string;
+    ifsc?: string;
+    bankName?: string;
+    beneficiaryName?: string;
+  };
   paymentStatus: 'pending' | 'captured' | 'failed';
 }
 
@@ -93,8 +101,16 @@ const FinancialsSchema = new Schema<IOrderFinancials>(
 const PaymentGatewaySchema = new Schema<IOrderPaymentGateway>(
   {
     gateway: { type: String, default: 'razorpay' },
+    method: { type: String, default: 'bank_transfer_rtgs_neft' },
     razorpayOrderId: { type: String },
     razorpayPaymentId: { type: String },
+    razorpayVirtualAccountId: { type: String },
+    virtualAccountDetails: {
+      accountNumber: { type: String },
+      ifsc: { type: String },
+      bankName: { type: String },
+      beneficiaryName: { type: String },
+    },
     paymentStatus: {
       type: String,
       enum: ['pending', 'captured', 'failed'],

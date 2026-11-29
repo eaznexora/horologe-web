@@ -67,12 +67,24 @@ const STATIC_FALLBACK_CATEGORIES: DynamicCategory[] = [
   },
 ];
 
-export default function CollectionsMegaMenu() {
+interface CollectionsMegaMenuProps {
+  onOpenChange?: (isOpen: boolean) => void;
+}
+
+export default function CollectionsMegaMenu({ onOpenChange }: CollectionsMegaMenuProps = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const [categories, setCategories] = useState<DynamicCategory[]>(STATIC_FALLBACK_CATEGORIES);
   const [activeParentSlug, setActiveParentSlug] = useState<string>("pre-owned");
+  const [vaultBannerUrl, setVaultBannerUrl] = useState<string | null>(null);
+  const [vaultBannerLink, setVaultBannerLink] = useState<string | null>(null);
+  const [vaultBannerCaption, setVaultBannerCaption] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Notify parent component of mega-menu open/closed state changes
+  useEffect(() => {
+    onOpenChange?.(isOpen);
+  }, [isOpen, onOpenChange]);
 
   // Hydrate cached categories and fetch live categories after client mount to prevent SSR mismatch
   useEffect(() => {
@@ -113,7 +125,42 @@ export default function CollectionsMegaMenu() {
         // Graceful fallback to cached or static categories
       }
     }
+
+    async function fetchBanners() {
+      try {
+        // 1. Check dedicated single navigation menu banner first
+        const menuRes = await fetch("/api/menu-banner");
+        if (menuRes.ok) {
+          const menuData = await menuRes.json();
+          if (menuData.success && menuData.banner?.imageUrl && isMounted) {
+            setVaultBannerUrl(menuData.banner.imageUrl);
+            setVaultBannerLink(menuData.banner.linkUrl || null);
+            setVaultBannerCaption(menuData.banner.caption || null);
+            return;
+          }
+        }
+
+        // 2. Fallback to collections page banner if defined
+        const res = await fetch("/api/banners?page=collections");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.success && data.banners && isMounted) {
+          const banner =
+            data.banners["collections-preowned"] ||
+            data.banners["collections-hero"] ||
+            data.banners["collections-brandnew"] ||
+            null;
+          if (banner && (banner.desktopUrl || banner.mobileUrl)) {
+            setVaultBannerUrl(banner.desktopUrl || banner.mobileUrl);
+          }
+        }
+      } catch {
+        // Fallback silently
+      }
+    }
+
     fetchCategories();
+    fetchBanners();
     return () => {
       isMounted = false;
     };
@@ -279,15 +326,71 @@ export default function CollectionsMegaMenu() {
 
           {/* Column 3: Feature Media Showcase (Landscape Banner) */}
           <div className="shrink-0 flex items-center justify-end pl-3">
-            <div className="w-[170px] lg:w-[185px] aspect-[16/10] bg-[#E7DDD2] border border-[#E0D1C1] rounded-none overflow-hidden shrink-0 flex items-center justify-center p-3 text-center">
-              <span className="font-serif text-[11px] uppercase tracking-widest text-[#7A6C5E] leading-tight">
-                HOROLOGE ROYALE
-                <br />
-                <span className="text-[9px] tracking-normal lowercase text-[#9E8D7E]">
-                  curated vaults
-                </span>
-              </span>
-            </div>
+            {vaultBannerLink ? (
+              <Link
+                href={vaultBannerLink}
+                onClick={() => setIsOpen(false)}
+                className="w-[170px] lg:w-[185px] aspect-[16/10] bg-[#E7DDD2] border border-[#E0D1C1] rounded-none overflow-hidden shrink-0 relative flex items-center justify-center p-3 text-center group cursor-pointer block"
+              >
+                {vaultBannerUrl ? (
+                  <>
+                    <img
+                      src={vaultBannerUrl}
+                      alt="Horologe Royale Curated Vaults"
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />
+                    <div className="relative z-10 flex flex-col items-center">
+                      <span className="font-serif text-[11px] uppercase tracking-widest text-[#FAF6F0] leading-tight drop-shadow-sm">
+                        HOROLOGE ROYALE
+                      </span>
+                      <span className="text-[9px] tracking-normal lowercase text-[#E7DDD2] drop-shadow-xs mt-0.5">
+                        {vaultBannerCaption || "curated vaults"}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <span className="font-serif text-[11px] uppercase tracking-widest text-[#7A6C5E] leading-tight">
+                      HOROLOGE ROYALE
+                    </span>
+                    <span className="text-[9px] tracking-normal lowercase text-[#9E8D7E] mt-0.5">
+                      {vaultBannerCaption || "curated vaults"}
+                    </span>
+                  </div>
+                )}
+              </Link>
+            ) : (
+              <div className="w-[170px] lg:w-[185px] aspect-[16/10] bg-[#E7DDD2] border border-[#E0D1C1] rounded-none overflow-hidden shrink-0 relative flex items-center justify-center p-3 text-center group">
+                {vaultBannerUrl ? (
+                  <>
+                    <img
+                      src={vaultBannerUrl}
+                      alt="Horologe Royale Curated Vaults"
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />
+                    <div className="relative z-10 flex flex-col items-center">
+                      <span className="font-serif text-[11px] uppercase tracking-widest text-[#FAF6F0] leading-tight drop-shadow-sm">
+                        HOROLOGE ROYALE
+                      </span>
+                      <span className="text-[9px] tracking-normal lowercase text-[#E7DDD2] drop-shadow-xs mt-0.5">
+                        {vaultBannerCaption || "curated vaults"}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <span className="font-serif text-[11px] uppercase tracking-widest text-[#7A6C5E] leading-tight">
+                      HOROLOGE ROYALE
+                    </span>
+                    <span className="text-[9px] tracking-normal lowercase text-[#9E8D7E] mt-0.5">
+                      {vaultBannerCaption || "curated vaults"}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

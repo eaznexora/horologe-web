@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Header from "@/components/Header";
 import CollectionsHero from "@/components/collections/CollectionsHero";
 import CategoryCards from "@/components/collections/CategoryCards";
@@ -22,7 +23,7 @@ async function getCollectionsBanners() {
     const records = await SiteBanner.find({ page: "collections" }).lean();
     const map: Record<
       string,
-      { desktopUrl: string; mobileUrl: string; linkUrl: string; mediaType: "image" | "video" }
+      { desktopUrl: string; mobileUrl: string; linkUrl: string; mediaType: "image" | "video"; isActive?: boolean }
     > = {};
     records.forEach((item: any) => {
       map[item.slotKey] = {
@@ -30,6 +31,7 @@ async function getCollectionsBanners() {
         mobileUrl: item.mobileUrl || "",
         linkUrl: item.linkUrl || "",
         mediaType: item.mediaType || "image",
+        isActive: item.isActive !== false,
       };
     });
     return map;
@@ -48,7 +50,9 @@ export default async function CollectionsPage() {
       <div className="pt-20 md:pt-24 lg:pt-28">
         <CollectionsHero banners={banners} />
         <CategoryCards banners={banners} />
-        <ProductGrid />
+        <Suspense fallback={<div className="min-h-[400px] bg-[#E7DDD2]" />}>
+          <ProductGrid />
+        </Suspense>
         <SourcingBanner />
       </div>
       <Footer hideTopStrip />

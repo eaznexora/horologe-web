@@ -104,6 +104,9 @@ export default function MobileNavDrawer({
   const [activeParentSlug, setActiveParentSlug] = useState<string | null>("pre-owned");
   const [isDismissing, setIsDismissing] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [vaultBannerUrl, setVaultBannerUrl] = useState<string | null>(null);
+  const [vaultBannerLink, setVaultBannerLink] = useState<string | null>(null);
+  const [vaultBannerCaption, setVaultBannerCaption] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -159,6 +162,40 @@ export default function MobileNavDrawer({
     if (!initialCategories || initialCategories.length === 0) {
       loadCategories();
     }
+
+    async function loadBanners() {
+      try {
+        // 1. Check dedicated single navigation menu banner first
+        const menuRes = await fetch("/api/menu-banner");
+        if (menuRes.ok) {
+          const menuData = await menuRes.json();
+          if (menuData.success && menuData.banner?.imageUrl && isMounted) {
+            setVaultBannerUrl(menuData.banner.imageUrl);
+            setVaultBannerLink(menuData.banner.linkUrl || null);
+            setVaultBannerCaption(menuData.banner.caption || null);
+            return;
+          }
+        }
+
+        // 2. Fallback to collections page banner if defined
+        const res = await fetch("/api/banners?page=collections");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.success && data.banners && isMounted) {
+          const banner =
+            data.banners["collections-preowned"] ||
+            data.banners["collections-hero"] ||
+            data.banners["collections-brandnew"] ||
+            null;
+          if (banner && (banner.mobileUrl || banner.desktopUrl)) {
+            setVaultBannerUrl(banner.mobileUrl || banner.desktopUrl);
+          }
+        }
+      } catch {
+        // Fallback gracefully
+      }
+    }
+    loadBanners();
 
     return () => {
       isMounted = false;
@@ -220,7 +257,7 @@ export default function MobileNavDrawer({
           animate={{ opacity: isDismissing ? 0 : 1, y: isDismissing ? -8 : 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 w-full h-[100dvh] bg-[#FFF4E6] z-50 flex flex-col justify-between overflow-y-auto overflow-x-hidden font-sans select-none"
+          className="fixed inset-0 w-full h-[100dvh] bg-[#FFF4E6] z-[60] flex flex-col justify-between overflow-y-auto overflow-x-hidden font-sans select-none overscroll-contain"
         >
           {/* Sticky Top Bar inside the Menu: Mirrors the standard mobile header exactly */}
           <div className="border-b border-[#EBDCCB] px-5 py-3.5 flex items-center justify-between sticky top-0 bg-[#FFF4E6] z-10 shrink-0">
@@ -361,7 +398,7 @@ export default function MobileNavDrawer({
 
               <button
                 type="button"
-                onClick={() => handleNavigate("#about")}
+                onClick={() => handleNavigate("/about-us")}
                 className="text-[13px] tracking-[0.2em] uppercase font-medium text-[#2C241E] hover:text-[#9D7E50] active:scale-[0.99] transition-all text-left block cursor-pointer"
               >
                 ABOUT US
@@ -382,22 +419,92 @@ export default function MobileNavDrawer({
               >
                 SELL YOUR LUXURY
               </button>
+
+              {/* Hype Image Button (Matching Desktop Header) */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Hype"
+                  className="w-full h-11 sm:h-12 bg-[#181F31] border border-[#2C364D] hover:border-[#9D7E50] active:scale-[0.99] flex items-center justify-center cursor-pointer select-none rounded-none transition-all duration-200 shadow-xs"
+                >
+                  <img
+                    src="/assets/logo-button.png"
+                    alt="Logo Button"
+                    className="h-8 sm:h-9 w-auto object-contain cursor-pointer hover:opacity-95 transition-opacity"
+                  />
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Bottom Showcase Card */}
+          {/* Bottom Showcase Card - Matching Desktop Mega-Menu Editorial Aspect Ratio [16/10] */}
           <div className="px-6 pt-4 pb-8 mt-auto shrink-0">
-            <div className="w-full aspect-[16/9] bg-[#E7DDD2] border border-[#E0D1C1] rounded-sm flex items-center justify-center p-4 text-center">
-              <div className="flex flex-col items-center">
-                <span className="font-serif text-[11px] tracking-[0.25em] uppercase text-[#6D5333]">
-                  HOROLOGE ROYALE
-                </span>
-                <div className="w-6 h-[1px] bg-[#C5A880] my-1 opacity-80" />
-                <span className="font-serif text-[10px] tracking-[0.2em] uppercase text-[#8C7A6B]">
-                  Curated Vaults &bull; Est. 2016
-                </span>
+            {vaultBannerLink ? (
+              <button
+                type="button"
+                onClick={() => handleNavigate(vaultBannerLink)}
+                className="w-full aspect-[16/10] bg-[#E7DDD2] border border-[#E0D1C1] rounded-none overflow-hidden relative flex items-center justify-center p-4 text-center group block cursor-pointer"
+              >
+                {vaultBannerUrl ? (
+                  <>
+                    <img
+                      src={vaultBannerUrl}
+                      alt="Horologe Royale Curated Vaults"
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />
+                    <div className="relative z-10 flex flex-col items-center">
+                      <span className="font-serif text-[12px] uppercase tracking-widest text-[#FAF6F0] leading-tight drop-shadow-sm">
+                        HOROLOGE ROYALE
+                      </span>
+                      <span className="text-[10px] tracking-normal lowercase text-[#E7DDD2] drop-shadow-xs mt-0.5">
+                        {vaultBannerCaption || "curated vaults"}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <span className="font-serif text-[12px] uppercase tracking-widest text-[#7A6C5E] leading-tight">
+                      HOROLOGE ROYALE
+                    </span>
+                    <span className="text-[10px] tracking-normal lowercase text-[#9E8D7E] mt-0.5">
+                      {vaultBannerCaption || "curated vaults"}
+                    </span>
+                  </div>
+                )}
+              </button>
+            ) : (
+              <div className="w-full aspect-[16/10] bg-[#E7DDD2] border border-[#E0D1C1] rounded-none overflow-hidden relative flex items-center justify-center p-4 text-center group">
+                {vaultBannerUrl ? (
+                  <>
+                    <img
+                      src={vaultBannerUrl}
+                      alt="Horologe Royale Curated Vaults"
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />
+                    <div className="relative z-10 flex flex-col items-center">
+                      <span className="font-serif text-[12px] uppercase tracking-widest text-[#FAF6F0] leading-tight drop-shadow-sm">
+                        HOROLOGE ROYALE
+                      </span>
+                      <span className="text-[10px] tracking-normal lowercase text-[#E7DDD2] drop-shadow-xs mt-0.5">
+                        {vaultBannerCaption || "curated vaults"}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <span className="font-serif text-[12px] uppercase tracking-widest text-[#7A6C5E] leading-tight">
+                      HOROLOGE ROYALE
+                    </span>
+                    <span className="text-[10px] tracking-normal lowercase text-[#9E8D7E] mt-0.5">
+                      {vaultBannerCaption || "curated vaults"}
+                    </span>
+                  </div>
+                )}
               </div>
-            </div>
+            )}
           </div>
         </motion.div>
       )}

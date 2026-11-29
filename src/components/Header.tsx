@@ -1,15 +1,69 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { Menu, X, User } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import CollectionsMegaMenu from "./CollectionsMegaMenu";
 import MobileNavDrawer from "./MobileNavDrawer";
 
-export default function Header() {
+interface HeaderProps {
+  solidBg?: boolean;
+}
+
+export default function Header({ solidBg }: HeaderProps = {}) {
+  const pathname = usePathname();
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  const lastScrollYRef = useRef(0);
+  const rafIdRef = useRef<number | null>(null);
+
+  // Scroll-Direction Auto-Hide & Reveal ("Headroom") Logic
+  useEffect(() => {
+    lastScrollYRef.current = typeof window !== "undefined" ? window.scrollY : 0;
+    setIsScrolled(lastScrollYRef.current > 20);
+
+    const handleScroll = () => {
+      if (rafIdRef.current !== null) return;
+
+      rafIdRef.current = window.requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        const lastScrollY = lastScrollYRef.current;
+
+        // Subtle backdrop & hairline threshold
+        setIsScrolled(currentScrollY > 20);
+
+        // 1. Always Visible Near Top
+        if (currentScrollY <= 60) {
+          setIsHidden(false);
+        }
+        // 2. Scrolling Down: currentScrollY > lastScrollY + 8 and past top zone (> 80)
+        else if (currentScrollY > lastScrollY + 8 && currentScrollY > 80) {
+          setIsHidden(true);
+        }
+        // 3. Scrolling Up: currentScrollY < lastScrollY - 5
+        else if (currentScrollY < lastScrollY - 5) {
+          setIsHidden(false);
+        }
+
+        lastScrollYRef.current = currentScrollY;
+        rafIdRef.current = null;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -34,9 +88,28 @@ export default function Header() {
   const accountHref = isAuthenticated ? "/account" : "/login";
   const accountLabel = isAuthenticated ? "My Account" : "Sign In";
 
+  // On home ("/"), header is transparent initially and becomes solid on scroll.
+  // On all other inner pages, header is solid warm canvas bg right from initial load.
+  const isHome = pathname === "/";
+  const isSolid = solidBg !== undefined ? solidBg : (!isHome || isScrolled);
+
+  // Overlay / Drawer Safety Lock:
+  // If the mobile navigation drawer or mega-menu flyout is open, force isHidden = false
+  const shouldHide = isHidden && !isMobileMenuOpen && !isMegaMenuOpen;
+
   return (
     <>
-      <header className="w-full flex items-center justify-between py-4 px-6 lg:px-12 absolute top-0 z-50">
+      <header
+        className={`w-full flex items-center justify-between py-4 px-6 lg:px-12 fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] will-change-transform ${
+          shouldHide ? "-translate-y-full pointer-events-none" : "translate-y-0"
+        } ${
+          isSolid
+            ? isScrolled
+              ? "bg-[#E7DDD2]/95 backdrop-blur-md border-b border-[#5C4529]/15 shadow-xs"
+              : "bg-[#E7DDD2] border-b border-[#5C4529]/15 shadow-xs"
+            : "bg-transparent border-b border-transparent"
+        }`}
+      >
         <Link href="/" className="relative block ml-2 sm:ml-4 md:ml-8 lg:ml-12 xl:ml-16 w-64 h-16 md:w-80 md:h-20 lg:w-[360px] lg:h-24">
           <Image
             src="/assets/logo.png"
@@ -49,8 +122,8 @@ export default function Header() {
         </Link>
 
         <nav className="hidden md:flex items-center gap-8 lg:gap-10 text-xs lg:text-[13px] tracking-[0.16em] uppercase font-medium text-[#2C241E]">
-          <CollectionsMegaMenu />
-          <Link href="#about" className="hover:text-[#9D7E50] transition-colors cursor-pointer">
+          <CollectionsMegaMenu onOpenChange={setIsMegaMenuOpen} />
+          <Link href="/about-us" className="hover:text-[#9D7E50] transition-colors cursor-pointer">
             ABOUT US
           </Link>
           <Link href="/insights" className="hover:text-[#9D7E50] transition-colors cursor-pointer">
@@ -73,7 +146,7 @@ export default function Header() {
           <Link href={accountHref}>
             <button 
               type="button"
-              className="bg-[#6D5333] hover:bg-[#574227] text-[#FAF6F0] px-6 py-2.5 text-xs lg:text-[13px] font-medium tracking-[0.12em] transition-colors duration-300 shadow-sm cursor-pointer whitespace-nowrap"
+              className="bg-[#6D5333] hover:bg-[#574227] text-[#FAF6F0] px-6 py-2.5 text-xs lg:text-[13px] font-medium tracking-[0.12em] transition-colors duration-300 shadow-sm cursor-pointer whitespace-nowrap rounded-none"
             >
               {accountLabel}
             </button>

@@ -18,6 +18,8 @@ import {
 
 import AccountSidebar from "./AccountSidebar";
 
+const formatINR = (val: number) => "₹" + Number(val || 0).toLocaleString("en-IN");
+
 interface NavItem {
   id: string;
   label: string;

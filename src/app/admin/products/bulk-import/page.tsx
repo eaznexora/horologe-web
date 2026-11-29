@@ -19,11 +19,12 @@ import {
   CheckCircle2,
   XCircle,
   HelpCircle,
+  ChevronDown,
 } from "lucide-react";
 
-const SAMPLE_CSV_CONTENT = `sku,name,brand,model,reference,category,subCategory,watchCategory,price,originalPrice,conditionBadge,gradeBadge,scopeBadge,images,tagline,heritageHeadline,heritageStory,minorSpecs,keySpecs,pillar1Title,pillar1Desc,pillar2Title,pillar2Desc,pillar3Title,pillar3Desc,metaTitle,metaDescription,canonicalSlug,focusKeywords
-HR-DAYTONA-01,Rolex Cosmograph Daytona 116500LN Panda,Rolex,Cosmograph Daytona,116500LN,Men,Rolex,Chronograph,2450000,2650000,Preowned,Mint Condition,Full Set,rolex-front.png | rolex-back.png | rolex-side.png | rolex-clasp.png,The pinnacle motorsport chronograph engineered for relentless precision.,LEGENDARY MOTORSPORT CHRONOGRAPH,First introduced in 1963 and refined over decades to become the world's most coveted racing chronograph with an in-house calibre 4130 movement.,Chronograph | Automatic | Oystersteel,CASE SIZE: 40 mm | MOVEMENT: Calibre 4130 Automatic | POWER RESERVE: 72 Hours | WATER RESISTANCE: 100m | BEZEL: Cerachrom Ceramic,AUTHENTICATED PROVENANCE,Verified authentic through rigorous multi-point mechanical and archival appraisal.,MASTER HOROLOGIST INSPECTION,Undergoes full amplitude testing and waterproof pressure chamber verification.,INSURED ARMORED DELIVERY,Shipped via armored courier with tamper-evident seal and biometric verification.,Rolex Cosmograph Daytona 116500LN Panda | Horologe Royale,Acquire the iconic Rolex Daytona 116500LN Panda with ceramic bezel and calibre 4130 movement.,rolex-cosmograph-daytona-116500ln-panda,"rolex, daytona, panda, chronograph, luxury watch"
-HR-NAUTILUS-02,Patek Philippe Nautilus 5711/1A-010 Blue Dial,Patek Philippe,Nautilus,5711/1A-010,Men,Patek Philippe,Sports Luxury,7850000,8200000,Preowned,Pristine Condition,Archive Papers,nautilus-dial.jpg | nautilus-caseback.jpg | nautilus-profile.jpg | nautilus-wrist.jpg,The definitive luxury sports icon designed by Gérald Genta.,AN ARCHITECTURAL HOROLOGICAL ICON,Conceived by legendary designer Gérald Genta in 1976 and characterized by its rounded octagonal bezel and horizontally embossed dial.,Sports Luxury | Ultra Thin | Integrated Bracelet,CASE SIZE: 40 mm | MOVEMENT: Calibre 324 S C | CASE THICKNESS: 8.3 mm | WATER RESISTANCE: 120m | DIAL: Graduated Blue,PROVENANCE DOCUMENTATION,Delivered with verified certificate of origin and complete factory archival history.,SWISS HIGH HOROLOGY,Regulated to extreme chronometric standards under the strict Patek Philippe Seal.,SECURE VAULT COURIER,Direct delivery to your residence or priority pickup in our Kala Ghoda salon.,Patek Philippe Nautilus 5711/1A-010 Blue Dial | Horologe Royale,Authentic Patek Philippe Nautilus 5711 stainless steel with graduated blue horizontal embossed dial.,patek-philippe-nautilus-5711-blue-dial,"patek philippe, nautilus, 5711, gerald genta, sports luxury"`;
+const SAMPLE_CSV_CONTENT = `sku,name,brand,model,reference,category,subCategory,watchCategory,price,originalPrice,status,conditionBadge,gradeBadge,scopeBadge,tag1,tag2,tag3,image1,image2,image3,image4,tagline,heritageHeadline,heritageStory,keySpecs,pillar1Title,pillar1Desc,pillar2Title,pillar2Desc,pillar3Title,pillar3Desc,metaTitle,metaDescription,canonicalSlug,canonicalUrl,focusKeywords
+HR-DAYTONA-01,Rolex Cosmograph Daytona 116500LN Panda,Rolex,Cosmograph Daytona,116500LN,Men,Rolex,Chronograph,2450000,2650000,active,Preowned,Mint Condition,Full Set,Chronograph,Automatic,Oystersteel,rolex-front.png,rolex-back.png,rolex-side.png,rolex-clasp.png,The pinnacle motorsport chronograph engineered for relentless precision.,LEGENDARY MOTORSPORT CHRONOGRAPH,First introduced in 1963 and refined over decades to become the world's most coveted racing chronograph with an in-house calibre 4130 movement.,CASE SIZE: 40 mm | MOVEMENT: Calibre 4130 Automatic | POWER RESERVE: 72 Hours | WATER RESISTANCE: 100m | BEZEL: Cerachrom Ceramic,AUTHENTICATED PROVENANCE,Verified authentic through rigorous multi-point mechanical and archival appraisal.,MASTER HOROLOGIST INSPECTION,Undergoes full amplitude testing and waterproof pressure chamber verification.,INSURED ARMORED DELIVERY,Shipped via armored courier with tamper-evident seal and biometric verification.,Rolex Cosmograph Daytona 116500LN Panda | Horologe Royale,Acquire the iconic Rolex Daytona 116500LN Panda with ceramic bezel and calibre 4130 movement.,rolex-cosmograph-daytona-116500ln-panda,/timepiece/rolex-cosmograph-daytona-116500ln-panda,"rolex, daytona, panda, chronograph, luxury watch"
+HR-NAUTILUS-02,Patek Philippe Nautilus 5711/1A-010 Blue Dial,Patek Philippe,Nautilus,5711/1A-010,Men,Patek Philippe,Sports Luxury,7850000,8200000,active,Preowned,Pristine Condition,Archive Papers,Sports Luxury,Ultra Thin,Integrated Bracelet,nautilus-dial.jpg,nautilus-caseback.jpg,nautilus-profile.jpg,nautilus-wrist.jpg,The definitive luxury sports icon designed by Gérald Genta.,AN ARCHITECTURAL HOROLOGICAL ICON,Conceived by legendary designer Gérald Genta in 1976 and characterized by its rounded octagonal bezel and horizontally embossed dial.,CASE SIZE: 40 mm | MOVEMENT: Calibre 324 S C | CASE THICKNESS: 8.3 mm | WATER RESISTANCE: 120m | DIAL: Graduated Blue,PROVENANCE DOCUMENTATION,Delivered with verified certificate of origin and complete factory archival history.,SWISS HIGH HOROLOGY,Regulated to extreme chronometric standards under the strict Patek Philippe Seal.,SECURE VAULT COURIER,Direct delivery to your residence or priority pickup in our Kala Ghoda salon.,Patek Philippe Nautilus 5711/1A-010 Blue Dial | Horologe Royale,Authentic Patek Philippe Nautilus 5711 stainless steel with graduated blue horizontal embossed dial.,patek-philippe-nautilus-5711-blue-dial,/timepiece/patek-philippe-nautilus-5711-blue-dial,"patek philippe, nautilus, 5711, gerald genta, sports luxury"`;
 
 interface ImportReport {
   createdCount: number;
@@ -42,6 +43,7 @@ export default function BulkImportPage() {
   const [isImporting, setIsImporting] = useState<boolean>(false);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showFieldReference, setShowFieldReference] = useState<boolean>(false);
 
   const csvInputRef = useRef<HTMLInputElement | null>(null);
   const zipInputRef = useRef<HTMLInputElement | null>(null);
@@ -200,61 +202,285 @@ export default function BulkImportPage() {
       </div>
 
       {/* 2. Format Specification & Syntax Guide Box */}
-      <div className="border border-[#DFCFC0] bg-[#FAF6F0] rounded-none p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2.5 text-xs uppercase tracking-widest text-[#5C4529] font-semibold">
-          <Info className="w-4 h-4 shrink-0 text-[#5C4529]" />
-          <span>SPREADSHEET FORMAT SPECIFICATION &amp; PIPE (|) DELIMITER RULES</span>
+      <div className="border border-[#DFCFC0] bg-[#FAF6F0] rounded-none p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DFCFC0]">
+          <div className="flex items-center gap-2.5 text-xs uppercase tracking-widest text-[#5C4529] font-semibold">
+            <Info className="w-4 h-4 shrink-0 text-[#5C4529]" />
+            <span>SPREADSHEET FORMAT SPECIFICATION &amp; DEDICATED COLUMN RULES</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowFieldReference(!showFieldReference)}
+            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-[#5C4529] hover:text-[#2C241E] font-medium transition-colors cursor-pointer"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            <span>{showFieldReference ? "Hide" : "View"} Complete 36-Column Field Dictionary</span>
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${showFieldReference ? "rotate-180" : ""}`} />
+          </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-[#2C241E] leading-relaxed">
           <div className="p-3.5 bg-[#EFE8DD]/70 border border-[#DFCFC0] space-y-1.5">
             <span className="font-semibold block uppercase tracking-wider text-[#5C4529]">
-              1. Images (Pipe Delimited)
+              1. Dedicated Images (image1 – image4)
             </span>
             <code className="block bg-[#FAF6F0] p-2 border border-[#DFCFC0] text-[11px] font-mono text-[#2C241E] break-all">
-              rolex-front.png | rolex-back.png | rolex-side.png | rolex-clasp.png
+              image1, image2, image3, image4
             </code>
             <p className="text-[11px] text-[#7A6C5E]">
-              Up to 4 exact filenames matching images inside your <span className="font-mono text-[#2C241E]">.zip</span>. Missing slots automatically use <span className="font-mono">/logo.png</span>.
+              Dedicated columns for each photo angle matching your <span className="font-mono text-[#2C241E]">.zip</span> filenames or direct URLs. Backward-compatible with pipe-delimited <span className="font-mono text-[#2C241E]">images</span>.
             </p>
           </div>
 
           <div className="p-3.5 bg-[#EFE8DD]/70 border border-[#DFCFC0] space-y-1.5">
             <span className="font-semibold block uppercase tracking-wider text-[#5C4529]">
-              2. Category Triad
+              2. Dedicated Tags (tag1 – tag3)
             </span>
             <code className="block bg-[#FAF6F0] p-2 border border-[#DFCFC0] text-[11px] font-mono text-[#2C241E] break-all">
-              category, subCategory, watchCategory
+              tag1, tag2, tag3
             </code>
             <p className="text-[11px] text-[#7A6C5E]">
-              <span className="font-semibold text-[#2C241E]">category</span>: Parent (Men / Women). <span className="font-semibold text-[#2C241E]">subCategory</span>: Sub-brand. <span className="font-semibold text-[#2C241E]">watchCategory</span>: Filter Pill (Chronograph / Dress).
+              Dedicated columns for up to 3 showcase spec tags (e.g. <span className="font-medium text-[#2C241E]">Chronograph, Automatic, Oystersteel</span>). Backward-compatible with pipe-delimited <span className="font-mono text-[#2C241E]">minorSpecs</span>.
             </p>
           </div>
 
           <div className="p-3.5 bg-[#EFE8DD]/70 border border-[#DFCFC0] space-y-1.5">
             <span className="font-semibold block uppercase tracking-wider text-[#5C4529]">
-              3. Minor &amp; Key Specs
+              3. Category Triad &amp; Status
             </span>
             <code className="block bg-[#FAF6F0] p-2 border border-[#DFCFC0] text-[11px] font-mono text-[#2C241E] break-all">
-              CASE SIZE: 40 mm | MOVEMENT: Automatic | DIAL: Panda White
+              category, subCategory, watchCategory, status
             </code>
             <p className="text-[11px] text-[#7A6C5E]">
-              <span className="font-semibold text-[#2C241E]">minorSpecs</span>: max 3 summary tags. <span className="font-semibold text-[#2C241E]">keySpecs</span>: dynamic matrix of <span className="font-mono">LABEL: VALUE</span> pairs.
+              <span className="font-semibold text-[#2C241E]">category</span>: Parent. <span className="font-semibold text-[#2C241E]">subCategory</span>: Sub-brand. <span className="font-semibold text-[#2C241E]">watchCategory</span>: Filter Pill. <span className="font-semibold text-[#2C241E]">status</span>: <span className="font-mono text-[#2C241E]">active</span>, <span className="font-mono text-[#2C241E]">draft</span>, or <span className="font-mono text-[#2C241E]">sold</span>.
             </p>
           </div>
 
           <div className="p-3.5 bg-[#EFE8DD]/70 border border-[#DFCFC0] space-y-1.5">
             <span className="font-semibold block uppercase tracking-wider text-[#5C4529]">
-              4. SEO Suite &amp; Canonical Slug
+              4. Key Specs &amp; Full SEO Suite
             </span>
             <code className="block bg-[#FAF6F0] p-2 border border-[#DFCFC0] text-[11px] font-mono text-[#2C241E] break-all">
-              canonicalSlug: rolex-daytona-panda
+              keySpecs, canonicalSlug, canonicalUrl
             </code>
             <p className="text-[11px] text-[#7A6C5E]">
-              Optional columns: <span className="font-semibold text-[#2C241E]">metaTitle</span>, <span className="font-semibold text-[#2C241E]">metaDescription</span>, clean <span className="font-semibold text-[#2C241E]">canonicalSlug</span>, and <span className="font-semibold text-[#2C241E]">focusKeywords</span>.
+              Matrix specs (<span className="font-mono text-[#2C241E]">LABEL: VALUE</span>), custom or relative <span className="font-mono text-[#2C241E]">canonicalUrl</span>, <span className="font-mono text-[#2C241E]">metaTitle</span>, <span className="font-mono text-[#2C241E]">metaDescription</span>, and <span className="font-mono text-[#2C241E]">focusKeywords</span>.
             </p>
           </div>
         </div>
+
+        {/* Complete 100% Schema Field Reference Table */}
+        {showFieldReference && (
+          <div className="pt-4 border-t border-[#DFCFC0] space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs uppercase tracking-wider font-semibold text-[#2C241E]">
+                Complete 100% Schema Field Reference (36 Supported Columns)
+              </span>
+              <span className="text-[11px] text-[#7A6C5E]">
+                All fields match the Add Product form &amp; Timepiece MongoDB schema
+              </span>
+            </div>
+
+            <div className="overflow-x-auto max-h-96 border border-[#DFCFC0]">
+              <table className="w-full text-left text-xs border-collapse bg-[#FAF6F0]">
+                <thead className="sticky top-0 bg-[#EFE8DD] border-b border-[#DFCFC0] text-[#7A6C5E] uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th className="py-2 px-3 font-semibold">Column Header</th>
+                    <th className="py-2 px-3 font-semibold">Section</th>
+                    <th className="py-2 px-3 font-semibold">Required</th>
+                    <th className="py-2 px-3 font-semibold">Description &amp; Example Format</th>
+                    <th className="py-2 px-3 font-semibold">Default / Fallback</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#DFCFC0]/60 text-[#2C241E]">
+                  <tr>
+                    <td className="py-2 px-3 font-mono font-bold text-[#5C4529]">name</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Core Identity</td>
+                    <td className="py-2 px-3 font-semibold text-[#5C4529]">Required</td>
+                    <td className="py-2 px-3">Full timepiece title (e.g. <span className="font-mono">Rolex Cosmograph Daytona 116500LN Panda</span>). Alias: <span className="font-mono">title</span>.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">— (Fails if missing)</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono font-bold text-[#5C4529]">price</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Pricing</td>
+                    <td className="py-2 px-3 font-semibold text-[#5C4529]">Required</td>
+                    <td className="py-2 px-3">Selling price in INR (e.g. <span className="font-mono">2450000</span>). Numeric symbols stripped automatically.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">— (Fails if missing)</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">originalPrice</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Pricing</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">MSRP / Original listing price for strikethrough (e.g. <span className="font-mono">2650000</span>).</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">None</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">status</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Status</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Catalog visibility status: <span className="font-mono">active</span>, <span className="font-mono">draft</span>, or <span className="font-mono">sold</span>.</td>
+                    <td className="py-2 px-3 font-mono text-[#7A6C5E]">active</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">sku</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Core Identity</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Vault inventory SKU identifier (e.g. <span className="font-mono">HR-DAYTONA-01</span>).</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">brand</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Core Identity</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Maison / Brand manufacturer name (e.g. <span className="font-mono">Rolex</span>).</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">model</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Core Identity</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Watch model family (e.g. <span className="font-mono">Cosmograph Daytona</span>).</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">reference</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Core Identity</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Manufacturer reference number (e.g. <span className="font-mono">116500LN</span>).</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">category</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Taxonomy</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Parent category name or slug (e.g. <span className="font-mono">Men</span>, <span className="font-mono">Women</span>).</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Default Root Category</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">subCategory</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Taxonomy</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Sub-brand category name or slug under parent (e.g. <span className="font-mono">Rolex</span>).</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">None</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">watchCategory</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Taxonomy</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Storefront filter pill (e.g. <span className="font-mono">Chronograph</span>). Auto-created if new.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">None</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">conditionBadge</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Badges</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Condition status tag (e.g. <span className="font-mono">Preowned</span>, <span className="font-mono">Unworn</span>).</td>
+                    <td className="py-2 px-3 font-mono text-[#7A6C5E]">Preowned</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">gradeBadge</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Badges</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Grade quality tag (e.g. <span className="font-mono">Mint Condition</span>, <span className="font-mono">Pristine</span>).</td>
+                    <td className="py-2 px-3 font-mono text-[#7A6C5E]">Excellent Condition</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">scopeBadge</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Badges</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Scope of delivery tag (e.g. <span className="font-mono">Full Set</span>, <span className="font-mono">Watch Only</span>).</td>
+                    <td className="py-2 px-3 font-mono text-[#7A6C5E]">Full Set</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">tag1, tag2, tag3</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Showcase Tags</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Dedicated showcase tag columns. Backward-compatible with pipe <span className="font-mono">minorSpecs</span>.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">image1 – image4</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Photography</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Dedicated image columns for ZIP filenames or URLs. Backward-compatible with pipe <span className="font-mono">images</span>.</td>
+                    <td className="py-2 px-3 font-mono text-[#7A6C5E]">/logo.png</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">tagline</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Editorial</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">One-line editorial punchline / elevator pitch.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">heritageHeadline</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Editorial</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Upper-case archival heading above the heritage narrative.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">heritageStory</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Editorial</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Detailed historical provenance and horological narrative.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">keySpecs</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Specifications</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Pipe-separated key-value pairs (e.g. <span className="font-mono">CASE SIZE: 40 mm | MOVEMENT: Calibre 4130</span>).</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty array</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">pillar1Title..pillar3Desc</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Pillars</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Title &amp; description for up to 3 trust pillars.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Standard 3 Provenance Pillars</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">canonicalSlug</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">SEO</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Custom URL slug (e.g. <span className="font-mono">rolex-daytona-panda</span>). Alias: <span className="font-mono">slug</span>.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Auto from name</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">canonicalUrl</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">SEO</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Custom or external canonical URL (e.g. <span className="font-mono">/timepiece/rolex-daytona-panda</span>).</td>
+                    <td className="py-2 px-3 font-mono text-[#7A6C5E]">/timepiece/{`{slug}`}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">metaTitle</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">SEO</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Custom browser title tag.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">{`{name}`} | Horologe Royale</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">metaDescription</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">SEO</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Meta search snippet description.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Tagline or default copy</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">focusKeywords</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">SEO</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
+                    <td className="py-2 px-3">Comma-separated keyword list. Alias: <span className="font-mono">keywords</span>.</td>
+                    <td className="py-2 px-3 text-[#7A6C5E]">Empty array</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Error Banner */}
@@ -385,23 +611,38 @@ export default function BulkImportPage() {
                   <th className="py-2.5 px-4 font-semibold">#</th>
                   <th className="py-2.5 px-4 font-semibold">SKU</th>
                   <th className="py-2.5 px-4 font-semibold">Title / Model</th>
+                  <th className="py-2.5 px-4 font-semibold">Status</th>
                   <th className="py-2.5 px-4 font-semibold">Maison</th>
                   <th className="py-2.5 px-4 font-semibold">Price (INR)</th>
                   <th className="py-2.5 px-4 font-semibold">Category / Sub / Pill</th>
                   <th className="py-2.5 px-4 font-semibold">Image References</th>
-                  <th className="py-2.5 px-4 font-semibold">Specs</th>
+                  <th className="py-2.5 px-4 font-semibold">Specs &amp; Tags</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DFCFC0]/60 text-[#2C241E]">
                 {previewRows.map((row, idx) => {
-                  const imageCount = (row.images || "")
-                    .split("|")
-                    .map((s) => s.trim())
-                    .filter(Boolean).length;
+                  const dedicatedImgs = [row.image1, row.image2, row.image3, row.image4].filter(Boolean);
+                  const imageCount = dedicatedImgs.length > 0
+                    ? dedicatedImgs.length
+                    : (row.images || "")
+                        .split("|")
+                        .map((s) => s.trim())
+                        .filter(Boolean).length;
+
+                  const dedicatedTgs = [row.tag1, row.tag2, row.tag3].filter(Boolean);
+                  const tagCount = dedicatedTgs.length > 0
+                    ? dedicatedTgs.length
+                    : (row.minorSpecs || "")
+                        .split("|")
+                        .map((s) => s.trim())
+                        .filter(Boolean).length;
+
                   const specCount = (row.keySpecs || "")
                     .split("|")
                     .map((s) => s.trim())
                     .filter(Boolean).length;
+
+                  const rowStatus = (row.status || "active").toLowerCase();
 
                   return (
                     <tr key={idx} className="hover:bg-[#EFE8DD]/30 transition-colors">
@@ -411,11 +652,20 @@ export default function BulkImportPage() {
                       </td>
                       <td className="py-2.5 px-4 font-medium max-w-[240px]" title={row.name}>
                         <div className="truncate text-[#2C241E]">{row.name}</div>
-                        {row.canonicalSlug && (
+                        {(row.canonicalUrl || row.canonicalSlug) && (
                           <div className="font-mono text-[10px] text-[#8C7A6B] truncate">
-                            /timepiece/{row.canonicalSlug}
+                            {row.canonicalUrl || `/timepiece/${row.canonicalSlug}`}
                           </div>
                         )}
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <span className={`px-2 py-0.5 text-[9px] uppercase tracking-wider font-semibold border ${
+                          rowStatus === "active"
+                            ? "bg-[#5C4529] text-[#FAF6F0] border-[#5C4529]"
+                            : "bg-[#EFE8DD] text-[#7A6C5E] border-[#DFCFC0]"
+                        }`}>
+                          {rowStatus}
+                        </span>
                       </td>
                       <td className="py-2.5 px-4 text-[#7A6C5E] uppercase tracking-wider text-[11px]">
                         {row.brand || "—"}
@@ -438,9 +688,14 @@ export default function BulkImportPage() {
                         </span>
                       </td>
                       <td className="py-2.5 px-4">
-                        <span className="font-['Times_New_Roman',serif] text-xs text-[#7A6C5E]">
+                        <div className="font-['Times_New_Roman',serif] text-xs text-[#7A6C5E]">
                           {specCount} {specCount === 1 ? "spec" : "specs"}
-                        </span>
+                        </div>
+                        {tagCount > 0 && (
+                          <div className="text-[10px] text-[#5C4529] font-medium">
+                            {tagCount} {tagCount === 1 ? "tag" : "tags"}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );

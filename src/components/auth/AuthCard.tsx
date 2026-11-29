@@ -57,6 +57,7 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
   // Resolve initial mode: query parameter overrides initialMode if present
   const queryMode = searchParams.get("mode");
   const redirectParam = searchParams.get("redirect");
+  const reasonParam = searchParams.get("reason");
   const targetDestination = redirectParam && redirectParam.startsWith("/") ? redirectParam : "/account";
 
   const [mode, setMode] = useState<AuthMode>(() => {
@@ -138,7 +139,11 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
     setApiError(null);
     if (typeof window !== "undefined") {
       const base = newMode === "signin" ? "/login" : "/register";
-      const targetPath = redirectParam ? `${base}?redirect=${encodeURIComponent(redirectParam)}` : base;
+      const params = new URLSearchParams();
+      if (redirectParam) params.set("redirect", redirectParam);
+      if (reasonParam) params.set("reason", reasonParam);
+      const qs = params.toString();
+      const targetPath = qs ? `${base}?${qs}` : base;
       window.history.pushState(null, "", targetPath);
     }
   };
@@ -356,6 +361,21 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
                   : "Create an account to enjoy a seamless shopping experience, save your favourites and more."}
               </p>
             </div>
+
+            {/* Authenticated Collector Review Notice */}
+            {reasonParam === "review" && (
+              <div className="mb-5 p-4 rounded-none bg-[#EFE8DD] border border-[#DFCFC0] text-xs sm:text-[13px] text-[#5C4529] font-medium leading-relaxed tracking-wide flex items-start gap-3">
+                <span className="font-serif text-base leading-none text-[#5C4529] font-bold mt-0.5">★</span>
+                <div>
+                  <span className="font-semibold uppercase tracking-wider text-[11px] text-[#5C4529] block mb-0.5">
+                    Authenticated Collector Review
+                  </span>
+                  <span className="text-[#3E342B]">
+                    Sign in to your Collector Account to share an authenticated review for this timepiece.
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Status Notice (Strict Luxury Bronze - Zero Red Policy) */}
             {statusNotice && (

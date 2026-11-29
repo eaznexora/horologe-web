@@ -37,6 +37,7 @@ interface UserProps {
   email?: string;
   phone?: string;
   role?: string;
+  country?: string;
   createdAt?: string | Date;
   addresses?: Array<{
     country?: string;

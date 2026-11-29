@@ -54,7 +54,7 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
   };
 
   return (
-    <section className="w-full bg-[#E7DDD2] relative overflow-hidden">
+    <section id="faqs" className="w-full bg-[#E7DDD2] relative overflow-hidden scroll-mt-24">
       {/* =========================================
           DESKTOP VIEW (hidden md:flex)
           ========================================= */}

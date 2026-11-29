@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -11,6 +11,7 @@ import {
   ShoppingCart,
   Users,
   Mail,
+  Bell,
   ClipboardCheck,
   BookOpen,
   BarChart3,
@@ -33,6 +34,24 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
   const [productsOpen, setProductsOpen] = useState(true);
   const [bannersOpen, setBannersOpen] = useState(pathname?.startsWith('/admin/banners') ?? true);
 
+  const [currentUser, setCurrentUser] = useState<{
+    role: "super_admin" | "staff_admin";
+    permissions: string[];
+    name: string;
+    email: string;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.user) {
+          setCurrentUser(data.user);
+        }
+      })
+      .catch((err) => console.error("Sidebar auth fetch error:", err));
+  }, []);
+
   const handleLinkClick = () => {
     setMobileOpen(false);
     if (onNavigate) {
@@ -43,6 +62,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
   const navItems = [
     {
       label: "Dashboard",
+      sectionKey: "dashboard",
       href: "/admin",
       isDashboard: true,
       icon: LayoutGrid,
@@ -50,6 +70,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Categories",
+      sectionKey: "categories",
       href: "/admin/categories",
       isDashboard: false,
       icon: LayoutGrid,
@@ -57,6 +78,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Products",
+      sectionKey: "products",
       href: "/admin/products",
       isDashboard: false,
       icon: Package,
@@ -64,6 +86,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Orders",
+      sectionKey: "orders",
       href: "/admin/orders",
       isDashboard: false,
       icon: Inbox,
@@ -71,6 +94,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Cart Activity",
+      sectionKey: "cart-activity",
       href: "/admin/cart-activity",
       isDashboard: false,
       icon: ShoppingCart,
@@ -78,6 +102,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Users",
+      sectionKey: "users",
       href: "/admin/users",
       isDashboard: false,
       icon: Users,
@@ -85,13 +110,23 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Inquiries",
+      sectionKey: "inquiries",
       href: "/admin/inquiries",
       isDashboard: false,
       icon: Mail,
       hasChevron: false,
     },
     {
+      label: "Notifications",
+      sectionKey: "notifications",
+      href: "/admin/notifications",
+      isDashboard: false,
+      icon: Bell,
+      hasChevron: false,
+    },
+    {
       label: "Insights",
+      sectionKey: "insights",
       href: "/admin/insights",
       isDashboard: false,
       icon: BookOpen,
@@ -99,6 +134,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Analytics",
+      sectionKey: "dashboard",
       href: "/admin/analytics",
       isDashboard: false,
       icon: BarChart3,
@@ -106,6 +142,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Banners",
+      sectionKey: "banners",
       href: "/admin/banners",
       isDashboard: false,
       icon: Layers,
@@ -113,12 +150,19 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
     },
     {
       label: "Settings",
+      sectionKey: "settings",
       href: "/admin/settings",
       isDashboard: false,
       icon: Settings,
       hasChevron: false,
     },
   ];
+
+  const visibleNavItems = navItems.filter((item) => {
+    if (!currentUser) return true;
+    if (currentUser.role === "super_admin") return true;
+    return currentUser.permissions?.includes(item.sectionKey);
+  });
 
   const renderContent = () => (
     <>
@@ -146,7 +190,7 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
 
         {/* Navigation Links List */}
         <nav className="flex flex-col space-y-1 font-sans">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             // Special Accordion Handler for "Products"
             if (item.label === "Products") {
               return (
@@ -355,6 +399,19 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
                       >
                         Insights Page
                       </Link>
+
+                      {/* Submenu Item 7: About Us Page */}
+                      <Link
+                        href="/admin/banners/about-us"
+                        onClick={handleLinkClick}
+                        className={`text-[13px] transition-colors cursor-pointer block pl-2 py-1.5 ${
+                          pathname === "/admin/banners/about-us"
+                            ? "text-[#5C4529] font-semibold"
+                            : "text-[#7A6C5E] hover:text-[#2C241E] font-medium"
+                        }`}
+                      >
+                        About Us Page
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -448,6 +505,31 @@ export default function AdminSidebar({ onNavigate, className = "" }: AdminSideba
             );
           })}
         </nav>
+
+        {/* Bottom User & Sign Out Strip */}
+        {currentUser && (
+          <div className="mt-6 pt-4 border-t border-[#D4C6B3]/60 flex flex-col gap-2">
+            <div className="px-2">
+              <span className="text-xs font-semibold text-[#2C241E] block truncate">
+                {currentUser.name}
+              </span>
+              <span className="text-[10px] text-[#7A6C5E] uppercase tracking-wider block font-mono">
+                {currentUser.role === "super_admin" ? "SUPER ADMIN" : "STAFF ADMIN"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch("/api/admin/auth/logout", { method: "POST" });
+                window.location.href = "/admin/login";
+              }}
+              className="w-full text-left px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#5C4529] hover:bg-white/50 rounded-lg transition-colors cursor-pointer flex items-center justify-between"
+            >
+              <span>Sign Out</span>
+              <span>&rarr;</span>
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

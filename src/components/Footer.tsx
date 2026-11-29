@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,6 +19,27 @@ export default function Footer({
   const shouldHideContactBar =
     hideTopStrip || hideContactBar || pathname?.startsWith("/insights");
 
+  const [siteSettings, setSiteSettings] = useState({
+    footerPhone: "+91 99675 89330",
+    footerWhatsapp: "+91 99675 89330",
+    footerEmail: "info@horologe.com",
+    instagramUrl: "https://instagram.com",
+    facebookUrl: "https://facebook.com",
+    whatsappUrl: "https://wa.me/919967589330",
+    phoneCallUrl: "tel:+919967589330",
+  });
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.settings) {
+          setSiteSettings(data.settings);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const [openExplore, setOpenExplore] = useState(false);
   const [openSupport, setOpenSupport] = useState(false);
   const [email, setEmail] = useState("");
@@ -36,21 +57,21 @@ export default function Footer({
   };
 
   const exploreLinks = [
-    { label: "Home", href: "#" },
-    { label: "About Us", href: "#" },
+    { label: "Home", href: "/" },
+    { label: "About Us", href: "/about-us" },
     { label: "Our Collection", href: "/collections" },
-    { label: "Buying", href: "#" },
-    { label: "Selling", href: "/sell-your-luxury" },
+    { label: "Men's Collection", href: "/collections?sub=mens-collection" },
+    { label: "Women's Collection", href: "/collections?sub=womens-collection" },
     { label: "Insights", href: "/insights" },
   ];
 
   const supportLinks = [
     { label: "Concierge Desk", href: "/concierge" },
-    { label: "FAQs", href: "#" },
-    { label: "Shipping Information", href: "#" },
-    { label: "Return Policy", href: "#" },
-    { label: "Terms & Condition", href: "#" },
-    { label: "Privacy Policy", href: "#" },
+    { label: "FAQs", href: "/#faqs" },
+    { label: "Shipping Information", href: "/shipping-information" },
+    { label: "Return Policy", href: "/return-policy" },
+    { label: "Terms & Condition", href: "/terms-and-conditions" },
+    { label: "Privacy Policy", href: "/privacy-policy" },
   ];
 
   return (
@@ -64,16 +85,16 @@ export default function Footer({
         <div className="hidden md:flex items-center justify-around py-3.5 px-8 text-[15px] font-medium tracking-wide max-w-[1440px] w-[94%] mx-auto">
           {/* Phone */}
           <a
-            href="tel:+919967589330"
+            href={siteSettings.phoneCallUrl || `tel:${(siteSettings.footerPhone || "+919967589330").replace(/[^0-9+]/g, "")}`}
             className="flex items-center gap-2 hover:text-[#1F1914] transition-colors"
           >
             <Phone size={15} className="fill-[#3E342B] text-[#3E342B]" />
-            <span>+91 99675 89330</span>
+            <span>{siteSettings.footerPhone || "+91 99675 89330"}</span>
           </a>
 
           {/* WhatsApp */}
           <a
-            href="https://wa.me/919967589330"
+            href={siteSettings.whatsappUrl || `https://wa.me/${(siteSettings.footerWhatsapp || "919967589330").replace(/[^0-9]/g, "")}`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 hover:text-[#1F1914] transition-colors"
@@ -84,16 +105,16 @@ export default function Footer({
             >
               <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.149.929 3.182 0 5.767-2.587 5.768-5.766 0-3.18-2.586-5.771-5.768-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.694.074-1.131-.065-.286-.091-.655-.213-1.131-.418-1.999-.861-3.3-2.884-3.4-3.018-.1-.133-.812-1.08-.812-2.06 0-.98.513-1.463.694-1.664.181-.202.397-.253.53-.253.133 0 .266.002.383.007.123.006.287-.046.45.344.164.39.562 1.365.61 1.465.048.1.08.217.016.35-.064.133-.096.216-.192.332-.096.116-.201.259-.288.348-.1.101-.204.212-.088.411.116.199.516.852 1.109 1.38.763.68 1.406.89 1.605.99.199.1.316.088.433-.047.117-.135.5-.583.633-.783.133-.2.266-.167.45-.1.184.067 1.168.551 1.368.651.2.1.333.15.383.234.05.083.05.483-.094.888z" />
             </svg>
-            <span>+91 99675 89330</span>
+            <span>{siteSettings.footerWhatsapp || "+91 99675 89330"}</span>
           </a>
 
           {/* Email */}
           <a
-            href="mailto:info@horologe.com"
+            href={`mailto:${siteSettings.footerEmail || "info@horologe.com"}`}
             className="flex items-center gap-2 hover:text-[#1F1914] transition-colors"
           >
             <Globe size={15} className="text-[#3E342B]" />
-            <span>info@horologe.com</span>
+            <span>{siteSettings.footerEmail || "info@horologe.com"}</span>
           </a>
         </div>
 
@@ -101,7 +122,7 @@ export default function Footer({
         <div className="flex md:hidden flex-col items-center py-3 px-4 text-[#765733]">
           <div className="flex justify-center items-center gap-5 sm:gap-6 py-0.5 text-[15.8px] font-normal tracking-wide">
             <a
-              href="tel:+919967589330"
+              href={siteSettings.phoneCallUrl || `tel:${(siteSettings.footerPhone || "+919967589330").replace(/[^0-9+]/g, "")}`}
               className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
             >
               <svg
@@ -110,10 +131,10 @@ export default function Footer({
               >
                 <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z" />
               </svg>
-              <span>+91 99675 89330</span>
+              <span>{siteSettings.footerPhone || "+91 99675 89330"}</span>
             </a>
             <a
-              href="https://wa.me/919967589330"
+              href={siteSettings.whatsappUrl || `https://wa.me/${(siteSettings.footerWhatsapp || "919967589330").replace(/[^0-9]/g, "")}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
@@ -128,11 +149,11 @@ export default function Footer({
                   d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.432 12.382c-.301-.15-1.78-.878-2.056-.978-.276-.1-.476-.15-.676.15-.2.301-.776.978-.951 1.178-.175.201-.351.226-.651.075-1.558-.78-2.586-1.391-3.627-3.18-.275-.472.275-.438.788-1.464.088-.175.044-.326-.022-.451-.066-.125-.676-1.63-.926-2.232-.244-.588-.492-.508-.676-.517-.175-.009-.375-.01-.575-.01s-.525.075-.8.375c-.275.3-.975.952-.975 2.325 0 1.373 1.001 2.7 1.14 2.885.14.185 1.968 3.007 4.77 4.218 1.204.519 2.144.828 2.877 1.06.809.256 1.546.22 2.129.133.65-.098 1.999-.817 2.282-1.606.283-.789.283-1.465.198-1.606-.084-.14-.284-.226-.584-.376z"
                 />
               </svg>
-              <span>+91 99675 89330</span>
+              <span>{siteSettings.footerWhatsapp || "+91 99675 89330"}</span>
             </a>
           </div>
           <a
-            href="mailto:info@horologe.com"
+            href={`mailto:${siteSettings.footerEmail || "info@horologe.com"}`}
             className="flex items-center justify-center gap-2.5 pt-1.5 pb-0.5 text-[15.8px] font-normal tracking-wide hover:opacity-80 transition-opacity"
           >
             <svg
@@ -141,7 +162,7 @@ export default function Footer({
             >
               <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 3.95-3.56c-.6 1.11-1.06 2.31-1.38 3.56zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-3.95 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z" />
             </svg>
-            <span>info@horologe.com</span>
+            <span>{siteSettings.footerEmail || "info@horologe.com"}</span>
           </a>
         </div>
       </div>
@@ -212,46 +233,16 @@ export default function Footer({
               Support
             </h3>
             <ul className="space-y-4 text-[17px] text-[#5C5247]">
-              <li>
-                <Link
-                  href="#"
-                  className="hover:text-black transition-colors block"
-                >
-                  FAQs
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className="hover:text-black transition-colors block leading-[1.38]"
-                >
-                  Shipping<br />Information
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className="hover:text-black transition-colors block"
-                >
-                  Return Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className="hover:text-black transition-colors block leading-[1.38]"
-                >
-                  Terms &<br />Condition
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className="hover:text-black transition-colors block"
-                >
-                  Privacy Policy
-                </Link>
-              </li>
+              {supportLinks.map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="hover:text-black transition-colors block"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -290,7 +281,7 @@ export default function Footer({
             {/* Social Icons */}
             <div className="flex items-center justify-center gap-5 mt-6 max-w-[280px]">
               <a
-                href="https://facebook.com"
+                href={siteSettings.facebookUrl || "https://facebook.com"}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:opacity-80 transition-opacity"
@@ -304,7 +295,7 @@ export default function Footer({
                 />
               </a>
               <a
-                href="https://instagram.com"
+                href={siteSettings.instagramUrl || "https://instagram.com"}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:opacity-80 transition-opacity"
@@ -318,7 +309,7 @@ export default function Footer({
                 />
               </a>
               <a
-                href="https://wa.me/919967589330"
+                href={siteSettings.whatsappUrl || "https://wa.me/919967589330"}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:opacity-80 transition-opacity"
@@ -332,12 +323,12 @@ export default function Footer({
                 />
               </a>
               <a
-                href="tel:+919967589330"
+                href={siteSettings.phoneCallUrl || "tel:+919967589330"}
                 className="hover:opacity-80 transition-opacity"
               >
                 <Image
                   src="/assets/footer-call-icon.png"
-                  alt="Call"
+                  alt="Call Us"
                   width={28}
                   height={28}
                   className="w-7 h-7 object-contain"
@@ -513,7 +504,7 @@ export default function Footer({
           {/* Social Icons */}
           <div className="flex justify-center items-center gap-4 mt-6 mb-6">
             <a
-              href="https://facebook.com"
+              href={siteSettings.facebookUrl || "https://facebook.com"}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:opacity-80 transition-opacity"
@@ -527,7 +518,7 @@ export default function Footer({
               />
             </a>
             <a
-              href="https://instagram.com"
+              href={siteSettings.instagramUrl || "https://instagram.com"}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:opacity-80 transition-opacity"
@@ -541,7 +532,7 @@ export default function Footer({
               />
             </a>
             <a
-              href="https://wa.me/919967589330"
+              href={siteSettings.whatsappUrl || "https://wa.me/919967589330"}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:opacity-80 transition-opacity"
@@ -555,7 +546,7 @@ export default function Footer({
               />
             </a>
             <a
-              href="tel:+919967589330"
+              href={siteSettings.phoneCallUrl || "tel:+919967589330"}
               className="hover:opacity-80 transition-opacity"
             >
               <Image

@@ -101,7 +101,11 @@ export default async function DynamicTimepiecePage({ params }: PageProps) {
         <div className="pt-20 md:pt-24 lg:pt-28 flex-1">
           <DynamicTimepieceOverview product={product} />
           <DynamicTimepieceSpecifications product={product} />
-          <CustomerReviews />
+          <CustomerReviews
+            timepieceId={product._id}
+            timepieceSlug={product.slug}
+            timepieceName={product.name}
+          />
         </div>
         <Footer hideTopStrip />
       </main>
@@ -115,7 +119,7 @@ export default async function DynamicTimepiecePage({ params }: PageProps) {
       <div className="pt-20 md:pt-24 lg:pt-28 flex-1">
         <TimepieceOverview />
         <TimepieceSpecifications />
-        <CustomerReviews />
+        <CustomerReviews timepieceSlug={slug} />
       </div>
       <Footer hideTopStrip />
     </main>

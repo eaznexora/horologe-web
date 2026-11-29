@@ -106,7 +106,7 @@ export default async function InsightsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] text-[#2C241E] flex flex-col justify-between selection:bg-[#5C4529] selection:text-[#FAF6F0] relative overflow-x-hidden font-sans">
+    <div className="min-h-screen bg-[#E7DDD2] text-[#2C241E] flex flex-col justify-between selection:bg-[#5C4529] selection:text-[#FAF6F0] relative overflow-x-hidden font-sans">
       <Header />
 
       <main className="w-full flex-1 pt-24 sm:pt-28 lg:pt-32">

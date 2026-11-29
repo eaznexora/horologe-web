@@ -17,6 +17,11 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   title: "HOROLOGE ROYALE | Luxury Timepieces",
   description: "Timepieces worthy of your wrist. Discover a curated world of new and pre-owned luxury timepieces.",
+  icons: {
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/favicon.png",
+  },
 };
 
 export default function RootLayout({

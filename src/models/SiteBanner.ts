@@ -2,21 +2,22 @@ import mongoose, { Schema, Model } from 'mongoose';
 
 export interface ISiteBanner {
   _id?: mongoose.Types.ObjectId;
-  page: 'home' | 'collections' | 'sell-your-luxury' | 'concierge' | 'auth' | 'insights';
+  page: 'home' | 'collections' | 'sell-your-luxury' | 'concierge' | 'auth' | 'insights' | 'about-us';
   slotKey: string;
-  desktopUrl: string;
+  desktopUrl?: string;
   mobileUrl?: string;
   linkUrl?: string;
   mediaType: 'image' | 'video';
-  createdAt: Date;
-  updatedAt: Date;
+  isActive?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 const SiteBannerSchema = new Schema<ISiteBanner>(
   {
     page: {
       type: String,
-      enum: ['home', 'collections', 'sell-your-luxury', 'concierge', 'auth', 'insights'],
+      enum: ['home', 'collections', 'sell-your-luxury', 'concierge', 'auth', 'insights', 'about-us'],
       required: true,
       index: true,
     },
@@ -27,7 +28,6 @@ const SiteBannerSchema = new Schema<ISiteBanner>(
     },
     desktopUrl: {
       type: String,
-      required: true,
       default: '',
     },
     mobileUrl: {
@@ -42,6 +42,10 @@ const SiteBannerSchema = new Schema<ISiteBanner>(
       type: String,
       enum: ['image', 'video'],
       default: 'image',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
   {

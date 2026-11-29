@@ -30,6 +30,24 @@ h1, h2, h3, h4, h5, h6, .font-serif {
   scrollbar-width: none;
 }
 
+/* Luxury custom scrollbars for executive admin popovers */
+.luxury-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.luxury-scrollbar::-webkit-scrollbar-track {
+  background: #EFE8DD;
+}
+.luxury-scrollbar::-webkit-scrollbar-thumb {
+  background: #5C4529;
+}
+.luxury-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #47341D;
+}
+.luxury-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #5C4529 #EFE8DD;
+}
+
 /* Luxury order cards Times New Roman typography */
 .font-times-card, .font-times-card * {
   font-family: 'Times New Roman', Times, Georgia, serif !important;
@@ -59,4 +77,11 @@ h1, h2, h3, h4, h5, h6, .font-serif {
 .admin-panel .font-mono,
 .admin-panel code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+/* Allow explicit Times New Roman for counts, badges, order totals, and timestamps in admin */
+.admin-panel .font-times,
+.admin-panel .font-serif-numbers,
+.admin-times-numeral {
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
 }

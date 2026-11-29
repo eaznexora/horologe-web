@@ -11,11 +11,54 @@ import ReviewsSection from "@/components/ReviewsSection";
 import FaqSection from "@/components/FaqSection";
 import CtaSection from "@/components/CtaSection";
 import Image from "next/image";
+import type { Metadata } from "next";
 import { connectToDatabase } from "@/lib/mongodb";
 import { SiteBanner } from "@/models/SiteBanner";
+import { getSiteSettings } from "@/models/SiteSettings";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+export async function generateMetadata(): Promise<Metadata> {
+  try {
+    await connectToDatabase();
+    const settings = await getSiteSettings();
+    const keywords = settings.metaKeywords
+      ? settings.metaKeywords.split(",").map((k) => k.trim()).filter(Boolean)
+      : [];
+
+    return {
+      title: settings.metaTitle || "HOROLOGE ROYALE | Haute Horlogerie & Pre-Owned Luxury Timepieces",
+      description:
+        settings.metaDescription ||
+        "Curators of fine mechanical horology. Sourcing, authenticating, and preserving the world's most storied luxury timepieces.",
+      keywords: keywords.length > 0 ? keywords : undefined,
+      openGraph: {
+        title: settings.metaTitle,
+        description: settings.metaDescription,
+        url: "/",
+        siteName: "Horologe Royale",
+      },
+      icons: {
+        icon: "/favicon.png",
+        shortcut: "/favicon.png",
+        apple: "/favicon.png",
+      },
+    };
+  } catch (error) {
+    console.error("Error generating metadata for home:", error);
+    return {
+      title: "HOROLOGE ROYALE | Haute Horlogerie & Pre-Owned Luxury Timepieces",
+      description:
+        "Curators of fine mechanical horology. Sourcing, authenticating, and preserving the world's most storied luxury timepieces.",
+      icons: {
+        icon: "/favicon.png",
+        shortcut: "/favicon.png",
+        apple: "/favicon.png",
+      },
+    };
+  }
+}
 
 async function getHomeBanners() {
   try {

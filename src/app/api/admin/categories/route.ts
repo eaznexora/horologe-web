@@ -1,11 +1,16 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { Category } from '@/models/Category';
+import { ensureDefaultCategories } from '@/lib/seedCategories';
 
 // GET: Fetch category tree (Primary categories with populated subcategories)
 export async function GET(req: Request) {
   try {
     await connectToDatabase();
+
+    // Idempotently auto-seed default categories if database collection is empty
+    await ensureDefaultCategories();
+
     const { searchParams } = new URL(req.url);
     const isAdmin = searchParams.get('admin') === 'true' || searchParams.get('all') === 'true';
 

@@ -11,18 +11,38 @@ const NO_CACHE_HEADERS = {
   Expires: '0',
 };
 
+export const ALLOWED_BANNER_PAGES = [
+  'home',
+  'collections',
+  'sell-your-luxury',
+  'concierge',
+  'auth',
+  'insights',
+  'about-us',
+] as const;
+
 export async function GET(req: NextRequest) {
   try {
     await connectToDatabase();
 
     const { searchParams } = new URL(req.url);
-    const page = searchParams.get('page') || 'home';
+    const page = (searchParams.get('page') || 'home').trim();
 
-    const banners = await SiteBanner.find({ page }).lean();
+    if (!ALLOWED_BANNER_PAGES.includes(page as any)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Invalid page parameter: "${page}". Allowed pages: ${ALLOWED_BANNER_PAGES.join(', ')}`,
+        },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      );
+    }
+
+    const banners = await SiteBanner.find({ page: page as any }).lean();
 
     const bannerMap: Record<
       string,
-      { desktopUrl: string; mobileUrl: string; linkUrl: string; mediaType: 'image' | 'video' }
+      { desktopUrl: string; mobileUrl: string; linkUrl: string; mediaType: 'image' | 'video'; isActive?: boolean }
     > = {};
 
     banners.forEach((item: any) => {
@@ -31,6 +51,7 @@ export async function GET(req: NextRequest) {
         mobileUrl: item.mobileUrl || '',
         linkUrl: item.linkUrl || '',
         mediaType: item.mediaType || 'image',
+        isActive: item.isActive !== false,
       };
     });
 
@@ -59,23 +80,45 @@ export async function POST(req: NextRequest) {
     await connectToDatabase();
 
     const body = await req.json();
-    const { page = 'home', slotKey, desktopUrl, mobileUrl, linkUrl, mediaType = 'image' } = body;
+    const {
+      page = 'home',
+      slotKey,
+      desktopUrl = '',
+      mobileUrl = '',
+      linkUrl = '',
+      mediaType = 'image',
+      isActive = true,
+    } = body;
 
-    if (!slotKey) {
+    const trimmedPage = String(page).trim();
+    const trimmedSlotKey = String(slotKey || '').trim();
+
+    if (!trimmedSlotKey) {
       return NextResponse.json(
-        { success: false, error: 'slotKey is required' },
+        { success: false, error: 'slotKey is required to save a banner' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      );
+    }
+
+    if (!ALLOWED_BANNER_PAGES.includes(trimmedPage as any)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Invalid page: "${trimmedPage}". Allowed pages: ${ALLOWED_BANNER_PAGES.join(', ')}`,
+        },
         { status: 400, headers: NO_CACHE_HEADERS }
       );
     }
 
     const updated = await SiteBanner.findOneAndUpdate(
-      { page, slotKey },
+      { page: trimmedPage as any, slotKey: trimmedSlotKey },
       {
         $set: {
-          desktopUrl: (desktopUrl ?? '').trim(),
-          mobileUrl: (mobileUrl ?? '').trim(),
-          linkUrl: (linkUrl ?? '').trim(),
+          desktopUrl: String(desktopUrl ?? '').trim(),
+          mobileUrl: String(mobileUrl ?? '').trim(),
+          linkUrl: String(linkUrl ?? '').trim(),
           mediaType: mediaType === 'video' ? 'video' : 'image',
+          isActive: Boolean(isActive !== false),
         },
       },
       {
@@ -89,6 +132,7 @@ export async function POST(req: NextRequest) {
       {
         success: true,
         banner: updated,
+        message: `Banner slot "${trimmedSlotKey}" on page "${trimmedPage}" saved successfully.`,
       },
       {
         status: 200,
@@ -104,13 +148,17 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function PUT(req: NextRequest) {
+  return POST(req);
+}
+
 export async function DELETE(req: NextRequest) {
   try {
     await connectToDatabase();
 
     const { searchParams } = new URL(req.url);
-    const page = searchParams.get('page') || 'home';
-    const slotKey = searchParams.get('slotKey');
+    const page = (searchParams.get('page') || 'home').trim();
+    const slotKey = searchParams.get('slotKey')?.trim();
 
     if (!slotKey) {
       return NextResponse.json(
@@ -119,12 +167,19 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    await SiteBanner.findOneAndDelete({ page, slotKey });
+    if (!ALLOWED_BANNER_PAGES.includes(page as any)) {
+      return NextResponse.json(
+        { success: false, error: `Invalid page parameter: ${page}` },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      );
+    }
+
+    await SiteBanner.findOneAndDelete({ page: page as any, slotKey });
 
     return NextResponse.json(
       {
         success: true,
-        message: `Banner slot ${slotKey} reset to default`,
+        message: `Banner slot "${slotKey}" on page "${page}" reset to default`,
       },
       {
         status: 200,

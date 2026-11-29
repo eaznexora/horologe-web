@@ -37,10 +37,31 @@ export interface BannerSlotState {
   mobileUrl: string;
   linkUrl?: string;
   mediaType: "image" | "video";
+  isActive?: boolean;
+}
+
+const BANNER_PAGES = [
+  { key: "home", label: "Home Page", href: "/admin/banners/home" },
+  { key: "collections", label: "Collections Page", href: "/admin/banners/collections" },
+  { key: "sell-your-luxury", label: "Sell Your Luxury", href: "/admin/banners/sell-your-luxury" },
+  { key: "concierge", label: "Concierge & Contact", href: "/admin/banners/concierge" },
+  { key: "auth", label: "Sign In / Log In", href: "/admin/banners/auth" },
+  { key: "insights", label: "Insights Page", href: "/admin/banners/insights" },
+  { key: "about-us", label: "About Us Page", href: "/admin/banners/about-us" },
+];
+
+function isVideoExtension(url?: string): boolean {
+  if (!url) return false;
+  return Boolean(url.match(/\.(mp4|webm|mov|m4v)(\?.*)?$/i));
+}
+
+function isImageExtension(url?: string): boolean {
+  if (!url) return false;
+  return Boolean(url.match(/\.(png|jpg|jpeg|webp|gif|svg)(\?.*)?$/i));
 }
 
 interface BannerDeskLayoutProps {
-  pageKey: "collections" | "sell-your-luxury" | "concierge" | "auth" | "home" | "insights";
+  pageKey: "collections" | "sell-your-luxury" | "concierge" | "auth" | "home" | "insights" | "about-us";
   pageTitle: string;
   breadcrumbLabel: string;
   pageSubtitle: string;
@@ -105,15 +126,97 @@ export default function BannerDeskLayout({
     field: "desktopUrl" | "mobileUrl" | "linkUrl",
     value: string
   ) => {
+    setBanners((prev) => {
+      const existing = prev[slotKey];
+      let newMediaType = existing?.mediaType;
+      if (field === "desktopUrl" || field === "mobileUrl") {
+        if (isVideoExtension(value)) {
+          newMediaType = "video";
+        } else if (isImageExtension(value)) {
+          newMediaType = "image";
+        }
+      }
+
+      return {
+        ...prev,
+        [slotKey]: {
+          desktopUrl: field === "desktopUrl" ? value : existing?.desktopUrl || "",
+          mobileUrl: field === "mobileUrl" ? value : existing?.mobileUrl || "",
+          linkUrl: field === "linkUrl" ? value : existing?.linkUrl || "",
+          mediaType: newMediaType || existing?.mediaType || "image",
+          isActive: existing?.isActive !== false,
+        },
+      };
+    });
+  };
+
+  const handleSetMediaType = (slotKey: string, type: "image" | "video") => {
     setBanners((prev) => ({
       ...prev,
       [slotKey]: {
-        desktopUrl: field === "desktopUrl" ? value : prev[slotKey]?.desktopUrl || "",
-        mobileUrl: field === "mobileUrl" ? value : prev[slotKey]?.mobileUrl || "",
-        linkUrl: field === "linkUrl" ? value : prev[slotKey]?.linkUrl || "",
-        mediaType: prev[slotKey]?.mediaType || (slotKey.startsWith("gender-") ? "video" : "image"),
+        desktopUrl: prev[slotKey]?.desktopUrl || "",
+        mobileUrl: prev[slotKey]?.mobileUrl || "",
+        linkUrl: prev[slotKey]?.linkUrl || "",
+        mediaType: type,
+        isActive: prev[slotKey]?.isActive !== false,
       },
     }));
+  };
+
+  const handleToggleActive = async (slot: SlotConfig, active: boolean) => {
+    const current = banners[slot.slotKey] || {
+      desktopUrl: "",
+      mobileUrl: "",
+      linkUrl: "",
+      mediaType: slot.mediaType,
+      isActive: true,
+    };
+
+    const updatedState = {
+      ...current,
+      isActive: active,
+    };
+
+    // Update local state immediately for instant responsive feedback
+    setBanners((prev) => ({
+      ...prev,
+      [slot.slotKey]: updatedState,
+    }));
+
+    // Immediately persist to MongoDB Atlas
+    try {
+      const res = await fetch("/api/banners", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          page: pageKey,
+          slotKey: slot.slotKey,
+          desktopUrl: current.desktopUrl || slot.defaultDesktop || "",
+          mobileUrl: current.mobileUrl || slot.defaultMobile || "",
+          linkUrl: current.linkUrl || "",
+          mediaType: current.mediaType || slot.mediaType,
+          isActive: active,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update banner status");
+      }
+
+      showNotification(
+        "success",
+        `Slot "${slot.title}" is now ${active ? "ACTIVE" : "PAUSED"}.`
+      );
+    } catch (err: any) {
+      console.error("Status toggle error:", err);
+      showNotification("error", err.message || "Failed to update banner status.");
+      // Rollback on error
+      setBanners((prev) => ({
+        ...prev,
+        [slot.slotKey]: current,
+      }));
+    }
   };
 
   const handleFileUpload = async (
@@ -125,6 +228,11 @@ export default function BannerDeskLayout({
     setUploadingTarget(uploadKey);
 
     try {
+      const isVideoFile =
+        file.type.startsWith("video/") ||
+        Boolean(file.name.match(/\.(mp4|webm|mov|m4v)$/i));
+      const detectedType: "image" | "video" = isVideoFile ? "video" : "image";
+
       const formData = new FormData();
       formData.append("file", file);
 
@@ -140,8 +248,21 @@ export default function BannerDeskLayout({
       }
 
       const mediaUrl = data.url;
-      handleInputChange(slotKey, target === "desktop" ? "desktopUrl" : "mobileUrl", mediaUrl);
-      showNotification("success", `Media uploaded successfully: ${data.filename}`);
+      setBanners((prev) => ({
+        ...prev,
+        [slotKey]: {
+          desktopUrl: target === "desktop" ? mediaUrl : prev[slotKey]?.desktopUrl || "",
+          mobileUrl: target === "mobile" ? mediaUrl : prev[slotKey]?.mobileUrl || "",
+          linkUrl: prev[slotKey]?.linkUrl || "",
+          mediaType: detectedType,
+          isActive: prev[slotKey]?.isActive !== false,
+        },
+      }));
+
+      showNotification(
+        "success",
+        `Media uploaded successfully (${detectedType.toUpperCase()}): ${data.filename}`
+      );
     } catch (err: any) {
       console.error("Upload error:", err);
       showNotification("error", err.message || "File upload failed.");
@@ -158,7 +279,10 @@ export default function BannerDeskLayout({
         mobileUrl: "",
         linkUrl: "",
         mediaType: slot.mediaType,
+        isActive: true,
       };
+
+      const resolvedMediaType = current.mediaType || slot.mediaType;
 
       const res = await fetch("/api/banners", {
         method: "POST",
@@ -169,13 +293,27 @@ export default function BannerDeskLayout({
           desktopUrl: current.desktopUrl,
           mobileUrl: current.mobileUrl,
           linkUrl: current.linkUrl || "",
-          mediaType: slot.mediaType,
+          mediaType: resolvedMediaType,
+          isActive: current.isActive !== false,
         }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Save failed");
+      }
+
+      if (data.banner) {
+        setBanners((prev) => ({
+          ...prev,
+          [slot.slotKey]: {
+            desktopUrl: data.banner.desktopUrl ?? current.desktopUrl ?? "",
+            mobileUrl: data.banner.mobileUrl ?? current.mobileUrl ?? "",
+            linkUrl: data.banner.linkUrl ?? current.linkUrl ?? "",
+            mediaType: data.banner.mediaType || resolvedMediaType,
+            isActive: data.banner.isActive !== false,
+          },
+        }));
       }
 
       showNotification("success", `Slot "${slot.title}" successfully saved to MongoDB Atlas.`);
@@ -247,7 +385,28 @@ export default function BannerDeskLayout({
           <p className="text-sm text-[#7A6C5E] mt-1">{pageSubtitle}</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Page Selector Dropdown */}
+          <div className="flex items-center gap-2">
+            <label className="text-xs uppercase tracking-wider text-[#7A6C5E] font-medium hidden sm:inline">
+              Page:
+            </label>
+            <select
+              value={pageKey}
+              onChange={(e) => {
+                const target = BANNER_PAGES.find((p) => p.key === e.target.value);
+                if (target) window.location.href = target.href;
+              }}
+              className="px-3 py-2 border border-[#DFCFC0] bg-[#FAF6F0] text-[#2C241E] text-xs font-semibold uppercase tracking-wider rounded-none cursor-pointer focus:outline-none focus:border-[#5C4529] transition-colors"
+            >
+              {BANNER_PAGES.map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <Link
             href={storefrontHref}
             target="_blank"
@@ -283,27 +442,32 @@ export default function BannerDeskLayout({
           className={`p-4 border text-xs tracking-wide uppercase font-medium flex items-center justify-between rounded-none transition-all ${
             notification.type === "success"
               ? "bg-[#FAF6F0] border-[#5C4529] text-[#5C4529]"
-              : "bg-[#FDF9F3] border-[#7A6C5E] text-[#2C241E]"
+              : "bg-[#2C241E] border-[#5C4529] text-[#FAF6F0]"
           }`}
         >
           <div className="flex items-center gap-2.5">
             {notification.type === "success" ? (
-              <Check className="w-4 h-4 text-[#5C4529]" />
+              <Check className="w-4 h-4 text-[#5C4529] shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-[#7A6C5E]" />
+              <AlertCircle className="w-4 h-4 text-[#C6B29A] shrink-0" />
             )}
             <span>{notification.message}</span>
           </div>
           <button
+            type="button"
             onClick={() => setNotification(null)}
-            className="text-xs text-[#7A6C5E] hover:text-[#2C241E]"
+            className={`text-xs uppercase tracking-wider underline cursor-pointer ${
+              notification.type === "success"
+                ? "text-[#7A6C5E] hover:text-[#2C241E]"
+                : "text-[#C6B29A] hover:text-[#FAF6F0]"
+            }`}
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Section Filter Pills (rendered only when there are multiple sections) */}
+      {/* Section Filter Pills */}
       {sections.length > 1 && (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <button
@@ -338,17 +502,31 @@ export default function BannerDeskLayout({
         </div>
       )}
 
-      {/* Slots List */}
-      <div className="space-y-8">
+      {/* Banner Cards Grid */}
+      <div className="space-y-6">
         {filteredSlots.map((slot) => {
           const liveData = banners[slot.slotKey];
-          const hasCustomDesktop = !!liveData?.desktopUrl;
-          const hasCustomMobile = !!liveData?.mobileUrl;
-          const hasCustomLink = !!liveData?.linkUrl;
+          const hasCustomDesktop = Boolean(liveData?.desktopUrl && liveData.desktopUrl.trim() !== "");
+          const hasCustomMobile = Boolean(liveData?.mobileUrl && liveData.mobileUrl.trim() !== "");
+          const hasCustomLink = Boolean(liveData?.linkUrl && liveData.linkUrl.trim() !== "");
 
           const activeDesktopSrc = liveData?.desktopUrl || slot.defaultDesktop;
           const activeMobileSrc =
             liveData?.mobileUrl || slot.defaultMobile || liveData?.desktopUrl || slot.defaultDesktop;
+
+          // Auto-detect whether desktop source is video or image
+          const detectedType = isVideoExtension(activeDesktopSrc)
+            ? "video"
+            : isImageExtension(activeDesktopSrc)
+            ? "image"
+            : liveData?.mediaType || slot.mediaType;
+
+          const currentMediaType = liveData?.mediaType || detectedType;
+          // Actual video rendering check: must be marked video AND not have an image extension
+          const isActuallyVideo =
+            currentMediaType === "video" &&
+            !isImageExtension(activeDesktopSrc) &&
+            Boolean(isVideoExtension(activeDesktopSrc) || activeDesktopSrc.startsWith("blob:") || activeDesktopSrc.includes("/video"));
 
           const isSaving = savingSlot === slot.slotKey;
           const isUploadingDesktop = uploadingTarget === `${slot.slotKey}-desktop`;
@@ -360,7 +538,7 @@ export default function BannerDeskLayout({
               className="border border-[#DFCFC0] bg-[#FAF6F0] rounded-none shadow-xs overflow-hidden"
             >
               {/* Card Header Strip */}
-              <div className="bg-[#EFE8DD] px-5 py-3.5 border-b border-[#DFCFC0] flex flex-col md:flex-row md:items-center justify-between gap-2">
+              <div className="bg-[#EFE8DD] px-5 py-3.5 border-b border-[#DFCFC0] flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-2 h-2 bg-[#5C4529] inline-block" />
                   <div>
@@ -373,9 +551,54 @@ export default function BannerDeskLayout({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Active / Inactive Status Toggle with Instant MongoDB Persistence */}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleActive(slot, !(liveData?.isActive !== false))}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider rounded-none border transition-colors cursor-pointer select-none ${
+                      liveData?.isActive !== false
+                        ? "bg-[#FAF6F0] text-[#5C4529] border-[#5C4529]"
+                        : "bg-[#2C241E] text-[#C6B29A] border-[#2C241E]"
+                    }`}
+                    title="Click to toggle banner active or paused state"
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        liveData?.isActive !== false ? "bg-[#5C4529]" : "bg-[#7A6C5E]"
+                      }`}
+                    />
+                    <span>{liveData?.isActive !== false ? "Active" : "Paused"}</span>
+                  </button>
+
+                  {/* Manual Image | Video Toggle Pill */}
+                  <div className="flex items-center gap-0.5 bg-[#FAF6F0] border border-[#DFCFC0] p-0.5 rounded-none">
+                    <button
+                      type="button"
+                      onClick={() => handleSetMediaType(slot.slotKey, "image")}
+                      className={`px-2 py-0.5 text-[10px] uppercase tracking-wider font-semibold rounded-none transition-colors cursor-pointer ${
+                        currentMediaType === "image"
+                          ? "bg-[#5C4529] text-[#FAF6F0]"
+                          : "text-[#7A6C5E] hover:text-[#2C241E]"
+                      }`}
+                    >
+                      Image
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetMediaType(slot.slotKey, "video")}
+                      className={`px-2 py-0.5 text-[10px] uppercase tracking-wider font-semibold rounded-none transition-colors cursor-pointer ${
+                        currentMediaType === "video"
+                          ? "bg-[#5C4529] text-[#FAF6F0]"
+                          : "text-[#7A6C5E] hover:text-[#2C241E]"
+                      }`}
+                    >
+                      Video
+                    </button>
+                  </div>
+
                   <span className="text-xs text-[#7A6C5E] font-medium flex items-center gap-1.5">
-                    {slot.mediaType === "video" ? (
+                    {currentMediaType === "video" ? (
                       <Film className="w-3.5 h-3.5 text-[#5C4529]" />
                     ) : (
                       <ImageIcon className="w-3.5 h-3.5 text-[#5C4529]" />
@@ -407,13 +630,13 @@ export default function BannerDeskLayout({
                       Visual Preview
                     </span>
                     <span className="text-[11px] text-[#7A6C5E]">
-                      {slot.mediaType === "video" ? "HTML5 Autoloop" : "Live Frame"}
+                      {isActuallyVideo ? "HTML5 Autoloop Video" : "Live Image Frame"}
                     </span>
                   </div>
 
                   <div className="relative border border-[#DFCFC0] bg-[#2C241E] aspect-video w-full overflow-hidden flex items-center justify-center">
                     {activeDesktopSrc ? (
-                      slot.mediaType === "video" ? (
+                      isActuallyVideo ? (
                         <video
                           key={activeDesktopSrc}
                           src={activeDesktopSrc}
@@ -447,6 +670,14 @@ export default function BannerDeskLayout({
                     <div className="absolute top-2 left-2 bg-[#2C241E]/80 px-2 py-0.5 text-[10px] text-[#FAF6F0] tracking-wider uppercase font-mono">
                       {slot.slotKey}
                     </div>
+
+                    {liveData?.isActive === false && (
+                      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center">
+                        <span className="px-3 py-1 bg-[#2C241E] text-[#FAF6F0] border border-[#DFCFC0] text-xs font-semibold tracking-widest uppercase">
+                          PAUSED IN STOREFRONT
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <p className="text-xs text-[#7A6C5E] leading-relaxed">{slot.description}</p>
@@ -477,16 +708,13 @@ export default function BannerDeskLayout({
                         className="flex-1 px-3 py-2 text-xs border border-[#DFCFC0] bg-[#FAF6F0] text-[#2C241E] focus:outline-none focus:border-[#5C4529] font-mono rounded-none"
                       />
 
+                      {/* Universal file upload: accepts both images and videos */}
                       <input
                         type="file"
                         ref={(el) => {
                           desktopFileInputs.current[slot.slotKey] = el;
                         }}
-                        accept={
-                          slot.mediaType === "video"
-                            ? "video/mp4,video/webm"
-                            : "image/png,image/jpeg,image/webp"
-                        }
+                        accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime,image/*,video/*"
                         className="hidden"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
@@ -534,16 +762,13 @@ export default function BannerDeskLayout({
                           className="flex-1 px-3 py-2 text-xs border border-[#DFCFC0] bg-[#FAF6F0] text-[#2C241E] focus:outline-none focus:border-[#5C4529] font-mono rounded-none"
                         />
 
+                        {/* Universal file upload: accepts both images and videos */}
                         <input
                           type="file"
                           ref={(el) => {
                             mobileFileInputs.current[slot.slotKey] = el;
                           }}
-                          accept={
-                            slot.mediaType === "video"
-                              ? "video/mp4,video/webm"
-                              : "image/png,image/jpeg,image/webp"
-                          }
+                          accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime,image/*,video/*"
                           className="hidden"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
