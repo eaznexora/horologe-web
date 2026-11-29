@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ArrowLeft, ArrowRight, X } from "lucide-react";
-import { formatINR } from "@/components/timepiece/DynamicTimepieceOverview";
+import { formatINR } from "@/lib/currency";
 
 export interface Product {
   id: string;

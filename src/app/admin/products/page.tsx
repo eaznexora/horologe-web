@@ -15,7 +15,7 @@ import {
   Loader2,
   Pencil,
 } from "lucide-react";
-import { formatINR } from "@/components/timepiece/DynamicTimepieceOverview";
+import { formatINR } from "@/lib/currency";
 
 interface PopulatedCategory {
   _id: string;

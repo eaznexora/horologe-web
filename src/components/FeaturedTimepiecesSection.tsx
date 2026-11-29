@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Timepiece } from "@/models/Timepiece";
-import { formatINR } from "@/components/timepiece/DynamicTimepieceOverview";
+import { formatINR } from "@/lib/currency";
 
 interface FeaturedWatchCard {
   id: string;

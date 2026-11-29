@@ -27,19 +27,9 @@ export interface DynamicTimepieceData {
   keySpecs: { label: string; value: string }[];
 }
 
-// Helper to format currency in Indian format
-export function formatINR(val?: number, includeDecimals = true): string {
-  if (val === undefined || val === null || isNaN(val)) return "₹0.00";
-  const numStr = Math.floor(val).toString();
-  let lastThree = numStr.substring(numStr.length - 3);
-  const otherNumbers = numStr.substring(0, numStr.length - 3);
-  if (otherNumbers !== "") {
-    lastThree = "," + lastThree;
-  }
-  const formattedWhole =
-    otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
-  return includeDecimals ? `₹${formattedWhole}.00` : `₹${formattedWhole}`;
-}
+// Re-export pure currency formatter
+import { formatINR } from "@/lib/currency";
+export { formatINR };
 
 export default function DynamicTimepieceOverview({
   product,

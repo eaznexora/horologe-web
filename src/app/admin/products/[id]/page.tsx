@@ -22,7 +22,7 @@ import {
   AlertCircle,
   RotateCcw,
 } from "lucide-react";
-import { formatINR } from "@/components/timepiece/DynamicTimepieceOverview";
+import { formatINR } from "@/lib/currency";
 
 interface SubCategoryItem {
   _id: string;
