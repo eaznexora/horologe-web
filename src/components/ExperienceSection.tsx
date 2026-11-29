@@ -132,7 +132,8 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
                 src={card.src} 
                 alt={card.alt} 
                 fill 
-                priority 
+                loading="lazy"
+                decoding="async" 
                 unoptimized={card.src.startsWith("/api/media/")}
                 sizes="(max-width: 1440px) 50vw, 700px" 
                 className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]" 
@@ -165,6 +166,8 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
                 src={card.src} 
                 alt={card.alt} 
                 fill 
+                loading="lazy"
+                decoding="async"
                 unoptimized={card.src.startsWith("/api/media/")}
                 sizes="(max-width: 1440px) 20vw, 280px" 
                 className="object-cover transition-transform duration-700 ease-out group-hover:scale-105" 
@@ -222,6 +225,8 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
                 src={card.src} 
                 alt={card.alt} 
                 fill 
+                loading="lazy"
+                decoding="async"
                 unoptimized={card.src.startsWith("/api/media/")}
                 sizes="72vw" 
                 className="object-cover" 

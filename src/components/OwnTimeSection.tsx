@@ -55,7 +55,8 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
             alt="Every way to own time"
             width={1440}
             height={329}
-            priority
+            loading="lazy"
+            decoding="async"
             unoptimized={desktopSrc.startsWith("/api/media/")}
             className="w-full h-auto block object-cover"
           />
@@ -76,7 +77,8 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
             alt="Every way to own time"
             width={1440}
             height={329}
-            priority
+            loading="lazy"
+            decoding="async"
             unoptimized={desktopSrc.startsWith("/api/media/")}
             className="w-full h-auto block object-cover"
           />
@@ -100,7 +102,8 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
             alt="Every way to own time"
             width={428}
             height={316}
-            priority
+            loading="lazy"
+            decoding="async"
             unoptimized={mobileSrc.startsWith("/api/media/")}
             className="w-full h-auto block object-cover"
           />
@@ -121,7 +124,8 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
             alt="Every way to own time"
             width={428}
             height={316}
-            priority
+            loading="lazy"
+            decoding="async"
             unoptimized={mobileSrc.startsWith("/api/media/")}
             className="w-full h-auto block object-cover"
           />

@@ -53,6 +53,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                   <img
                     src={dImg1}
                     alt="Wrist shot"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-[480px] lg:h-[540px] object-cover"
                   />
                 </BannerLink>
@@ -60,6 +62,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                 <img
                   src={dImg1}
                   alt="Wrist shot"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[480px] lg:h-[540px] object-cover"
                 />
               )}
@@ -72,6 +76,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                   <img
                     src={dImg2}
                     alt="Watch in nature"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-[230px] lg:h-[258px] object-cover"
                   />
                 </BannerLink>
@@ -79,6 +85,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                 <img
                   src={dImg2}
                   alt="Watch in nature"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[230px] lg:h-[258px] object-cover"
                 />
               )}
@@ -87,6 +95,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                   <img
                     src={dImg3}
                     alt="Submariner close-up"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-[230px] lg:h-[258px] object-cover"
                   />
                 </BannerLink>
@@ -94,6 +104,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                 <img
                   src={dImg3}
                   alt="Submariner close-up"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[230px] lg:h-[258px] object-cover"
                 />
               )}
@@ -107,6 +119,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                 <img
                   src={dImg5}
                   alt="Vintage military dial"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[260px] lg:h-[290px] object-cover"
                 />
               </BannerLink>
@@ -114,6 +128,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
               <img
                 src={dImg5}
                 alt="Vintage military dial"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-[260px] lg:h-[290px] object-cover"
               />
             )}
@@ -122,6 +138,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                 <img
                   src={dImg4}
                   alt="Steel dive watch"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[260px] lg:h-[290px] object-cover"
                 />
               </BannerLink>
@@ -129,6 +147,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
               <img
                 src={dImg4}
                 alt="Steel dive watch"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-[260px] lg:h-[290px] object-cover"
               />
             )}
@@ -177,6 +197,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                 <img
                   src={mImg1}
                   alt="Wrist shot"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[220px] object-cover block"
                 />
               </BannerLink>
@@ -184,6 +206,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
               <img
                 src={mImg1}
                 alt="Wrist shot"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-[220px] object-cover block"
               />
             )}
@@ -193,6 +217,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                   <img
                     src={mImg2}
                     alt="Watch in nature"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-[110px] object-cover block"
                   />
                 </BannerLink>
@@ -200,6 +226,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                 <img
                   src={mImg2}
                   alt="Watch in nature"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[110px] object-cover block"
                 />
               )}
@@ -208,6 +236,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                   <img
                     src={mImg3}
                     alt="Submariner close-up"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-[110px] object-cover block"
                   />
                 </BannerLink>
@@ -215,6 +245,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
                 <img
                   src={mImg3}
                   alt="Submariner close-up"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[110px] object-cover block"
                 />
               )}
@@ -227,6 +259,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
               <img
                 src={mImg5}
                 alt="Vintage military dial"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-[180px] object-cover block"
               />
             </BannerLink>
@@ -234,6 +268,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
             <img
               src={mImg5}
               alt="Vintage military dial"
+              loading="lazy"
+              decoding="async"
               className="w-full h-[180px] object-cover block"
             />
           )}
@@ -244,6 +280,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
               <img
                 src={mImg4}
                 alt="Steel dive watch"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-[190px] object-cover block"
               />
             </BannerLink>
@@ -251,6 +289,8 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
             <img
               src={mImg4}
               alt="Steel dive watch"
+              loading="lazy"
+              decoding="async"
               className="w-full h-[190px] object-cover block"
             />
           )}

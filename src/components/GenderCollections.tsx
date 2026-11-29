@@ -1,44 +1,20 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import Link from "next/link";
 import BannerLink from "@/components/BannerLink";
+import LazyVideo from "@/components/LazyVideo";
 
 interface GenderCollectionsProps {
   banners?: Record<string, { desktopUrl?: string; mobileUrl?: string; linkUrl?: string; mediaType?: string }>;
 }
 
 function GenderCollections({ banners = {} }: GenderCollectionsProps) {
-  const menVideoRef = useRef<HTMLVideoElement>(null);
-  const womenVideoRef = useRef<HTMLVideoElement>(null);
-
   const menSrc = banners?.["gender-men"]?.desktopUrl || "/assets/men.mp4";
   const womenSrc = banners?.["gender-women"]?.desktopUrl || "/assets/women.mp4";
 
   const menHref = banners?.["gender-men"]?.linkUrl?.trim() || "/collections";
   const womenHref = banners?.["gender-women"]?.linkUrl?.trim() || "/collections";
-
-  useEffect(() => {
-    [menVideoRef, womenVideoRef].forEach((ref) => {
-      const v = ref.current;
-      if (!v) return;
-
-      // Forcibly set native properties on the DOM node to bypass browser autoplay guards
-      v.muted = true;
-      v.defaultMuted = true;
-      v.playsInline = true;
-      v.loop = true;
-
-      const playPromise = v.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          // Retry silently if throttled
-          v.muted = true;
-          v.play().catch(() => {});
-        });
-      }
-    });
-  }, [menSrc, womenSrc]);
 
   return (
     <section className="w-full bg-[#E7DDD2] py-12 sm:py-16 lg:py-20 relative">
@@ -49,20 +25,17 @@ function GenderCollections({ banners = {} }: GenderCollectionsProps) {
             href={menHref}
             className="relative overflow-hidden group cursor-pointer aspect-[16/11] sm:aspect-[4/3] md:aspect-[16/11] lg:aspect-[4/3] w-full bg-[#1A1816] block"
           >
-            <video
-              ref={menVideoRef}
+            <LazyVideo
               key={menSrc}
               src={menSrc}
               autoPlay
               loop
               muted
               playsInline
-              preload="auto"
+              rootMargin="300px"
               className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
               style={{ objectPosition: "right center" }}
-            >
-              <source src={menSrc} type={menSrc.endsWith(".webm") ? "video/webm" : "video/mp4"} />
-            </video>
+            />
 
             {/* Gradient Vignette Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
@@ -84,20 +57,17 @@ function GenderCollections({ banners = {} }: GenderCollectionsProps) {
             href={womenHref}
             className="relative overflow-hidden group cursor-pointer aspect-[16/11] sm:aspect-[4/3] md:aspect-[16/11] lg:aspect-[4/3] w-full bg-[#1A1816] block"
           >
-            <video
-              ref={womenVideoRef}
+            <LazyVideo
               key={womenSrc}
               src={womenSrc}
               autoPlay
               loop
               muted
               playsInline
-              preload="auto"
+              rootMargin="300px"
               className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
               style={{ objectPosition: "right center" }}
-            >
-              <source src={womenSrc} type={womenSrc.endsWith(".webm") ? "video/webm" : "video/mp4"} />
-            </video>
+            />
 
             {/* Gradient Vignette Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />

@@ -24,6 +24,8 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
               <img
                 src={desktopCta}
                 alt="Luxury Timepiece"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-right"
               />
               {/* Gentle gradient overlay to blend softly to the left into #E7DDD2 background */}
@@ -34,6 +36,8 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
               <img
                 src={desktopCta}
                 alt="Luxury Timepiece"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-right"
               />
               {/* Gentle gradient overlay to blend softly to the left into #E7DDD2 background */}
@@ -123,6 +127,8 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
               <img
                 src={mobileCta}
                 alt="Luxury Timepiece and Pen"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-auto object-cover object-top select-none block"
               />
             </BannerLink>
@@ -130,6 +136,8 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
             <img
               src={mobileCta}
               alt="Luxury Timepiece and Pen"
+              loading="lazy"
+              decoding="async"
               className="w-full h-auto object-cover object-top select-none pointer-events-none block"
             />
           )}

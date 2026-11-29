@@ -23,7 +23,11 @@ function generateSlug(text: string): string {
 
 function parsePrice(raw: any): number | null {
   if (raw === undefined || raw === null) return null;
-  const cleaned = String(raw).replace(/[^0-9.]/g, '').trim();
+  const str = String(raw).trim();
+  if (str === '' || str.toLowerCase() === 'n/a' || str.toLowerCase() === 'null') return null;
+  // If price says "sold", treat as 0
+  if (str.toLowerCase() === 'sold') return 0;
+  const cleaned = str.replace(/[^0-9.]/g, '').trim();
   const num = parseFloat(cleaned);
   return isNaN(num) ? null : num;
 }
@@ -60,7 +64,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Step A: Extract images from ZIP archive into lookup map
+    // Step A: Extract images from ZIP archive into fast lookup map
     const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'products');
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
@@ -141,39 +145,78 @@ export async function POST(req: NextRequest) {
     // Pre-fetch categories for fast in-memory matching
     const allCategories = await Category.find({}).lean();
     const allWatchCategories = await WatchCategory.find({}).lean();
-    const defaultParentCategory =
+    let defaultParentCategory =
       allCategories.find((c: any) => !c.parentId && c.status === 'active') ||
       allCategories[0];
 
+    // Ensure at least one default parent category exists in DB so category is never null
+    if (!defaultParentCategory) {
+      const createdRoot = await Category.findOneAndUpdate(
+        { slug: 'pre-owned' },
+        { name: 'Pre-Owned', slug: 'pre-owned', rank: 1, status: 'active', parentId: null },
+        { upsert: true, new: true }
+      );
+      defaultParentCategory = createdRoot.toObject();
+      allCategories.push(defaultParentCategory);
+    }
+
     const unmatchedImagesSet = new Set<string>();
-    const errors: Array<{ row: number; name: string; reason: string }> = [];
+    const warnings: string[] = [];
+    const skippedRows: Array<{ row: number; name: string; reason: string }> = [];
     const usedSlugs = new Set<string>();
     let createdCount = 0;
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const rowIndex = i + 2; // Row number in CSV editor (1-based + 1 for header)
-      const rawName = (row.name || row.title || '').trim();
+
+      // 1. Core Identity: Name / Title (REQUIRED)
+      const rawName = (
+        row.name ||
+        row.title ||
+        row['Product Name'] ||
+        row['product_name'] ||
+        row['Title'] ||
+        row['Watch Name'] ||
+        row['Timepiece Name'] ||
+        row.Name ||
+        ''
+      ).trim();
 
       if (!rawName) {
-        errors.push({ row: rowIndex, name: 'Empty Name', reason: 'Missing required "name" column' });
-        continue;
-      }
-
-      const parsedPrice = parsePrice(row.price);
-      if (parsedPrice === null || parsedPrice <= 0) {
-        errors.push({
+        skippedRows.push({
           row: rowIndex,
-          name: rawName,
-          reason: `Invalid or missing price "${row.price}"`,
+          name: `Row ${rowIndex}`,
+          reason: 'Missing required Product Name / Title column or empty value',
         });
         continue;
       }
 
-      const parsedOriginalPrice = parsePrice(row.originalPrice);
+      // 2. Core Pricing: Price (REQUIRED > 0, unless status is Sold)
+      const rawStatus = (row.status || row.Status || 'active').trim().toLowerCase();
+      const rawPriceField = row.price !== undefined ? row.price : (row.Price !== undefined ? row.Price : '');
+      const isSold =
+        rawStatus === 'sold' ||
+        String(rawPriceField).trim().toLowerCase() === 'sold';
 
-      // Generate unique slug
-      const customSlugInput = (row.canonicalSlug || row.slug || '').trim();
+      let parsedPrice = parsePrice(rawPriceField);
+      if (isSold && (parsedPrice === null || parsedPrice < 0)) {
+        parsedPrice = 0; // Sold items can have 0 price
+      }
+
+      if (parsedPrice === null || (!isSold && parsedPrice <= 0)) {
+        skippedRows.push({
+          row: rowIndex,
+          name: rawName,
+          reason: `Invalid or missing price "${rawPriceField}" (price must be a positive number > 0 unless status is Sold)`,
+        });
+        continue;
+      }
+
+      const parsedOriginalPrice = parsePrice(row.originalPrice || row['Original Price'] || row.compareAtPrice);
+
+      // 3. Generate unique slug
+      const customSlugInput = (row.canonicalSlug || row.slug || row.Slug || '').trim();
       let baseSlug = customSlugInput
         ? generateSlug(customSlugInput)
         : generateSlug(rawName);
@@ -186,52 +229,97 @@ export async function POST(req: NextRequest) {
       }
       usedSlugs.add(finalSlug);
 
-      // Resolve images: Dedicated image1-image4 columns or fallback to pipe-delimited 'images'
-      const dedicatedImageTokens: string[] = [
-        row.image1 || row['Image 1'] || row['image 1'] || '',
-        row.image2 || row['Image 2'] || row['image 2'] || '',
-        row.image3 || row['Image 3'] || row['image 3'] || '',
-        row.image4 || row['Image 4'] || row['image 4'] || '',
-      ]
-        .map((t) => String(t || '').trim())
+      // 4. Forgiving Image Resolution (Dedicated image1-image4, mainImage, galleryImages, or pipe-delimited)
+      const imageCandidates: string[] = [];
+
+      const colImage1 = (
+        row.image1 ||
+        row['Image 1'] ||
+        row['image 1'] ||
+        row.mainImage ||
+        row['Main Image'] ||
+        row['main_image'] ||
+        row.image ||
+        row.Image ||
+        ''
+      ).trim();
+
+      const colImage2 = (row.image2 || row['Image 2'] || row['image 2'] || '').trim();
+      const colImage3 = (row.image3 || row['Image 3'] || row['image 3'] || '').trim();
+      const colImage4 = (row.image4 || row['Image 4'] || row['image 4'] || '').trim();
+
+      [colImage1, colImage2, colImage3, colImage4].forEach((t) => {
+        if (t && !imageCandidates.includes(t)) imageCandidates.push(t);
+      });
+
+      const delimitedImages = (
+        row.galleryImages ||
+        row['Gallery Images'] ||
+        row.images ||
+        row['Images'] ||
+        row['images'] ||
+        ''
+      )
+        .split(/[|,]/)
+        .map((s) => s.trim())
         .filter(Boolean);
 
-      const rawImageTokens = dedicatedImageTokens.length > 0
-        ? dedicatedImageTokens
-        : (row.images || '')
-            .split('|')
-            .map((t) => t.trim())
-            .filter(Boolean);
+      for (const img of delimitedImages) {
+        if (!imageCandidates.includes(img)) {
+          imageCandidates.push(img);
+        }
+      }
 
-      const normalizedImages: string[] = [];
-      for (const token of rawImageTokens) {
-        if (normalizedImages.length >= 4) break;
+      const matchedImages: string[] = [];
+      const missingForThisRow: string[] = [];
 
-        const baseToken = path.basename(token).toLowerCase();
-        if (zipImageMap.has(baseToken)) {
-          normalizedImages.push(zipImageMap.get(baseToken)!);
-        } else if (
+      for (const token of imageCandidates) {
+        if (matchedImages.length >= 4) break;
+
+        // Is it already a full URL or absolute path?
+        if (
           token.startsWith('/') ||
           token.startsWith('http://') ||
           token.startsWith('https://')
         ) {
-          normalizedImages.push(token);
+          matchedImages.push(token);
+          continue;
+        }
+
+        // Filename lookup in ZIP
+        const baseFilename = path.basename(token).toLowerCase();
+        if (zipImageMap.has(baseFilename)) {
+          matchedImages.push(zipImageMap.get(baseFilename)!);
         } else {
+          missingForThisRow.push(token);
           unmatchedImagesSet.add(token);
         }
       }
 
-      // Pad missing slots up to 4 with default logo
-      while (normalizedImages.length < 4) {
-        normalizedImages.push('/logo.png');
+      if (missingForThisRow.length > 0) {
+        warnings.push(
+          `Row ${rowIndex} (${rawName}): image(s) [${missingForThisRow.join(', ')}] not found in ZIP archive — saved with ${matchedImages.length} available image(s)`
+        );
+      } else if (imageCandidates.length === 0) {
+        warnings.push(
+          `Row ${rowIndex} (${rawName}): no image filenames specified — saved with default placeholder image`
+        );
       }
 
-      // Match category triad
-      let assignedCategory: any = defaultParentCategory?._id || null;
+      // Pad up to 4 image slots for the timepiece carousel
+      const fallbackPlaceholder = '/logo.png';
+      const primaryImage = matchedImages[0] || fallbackPlaceholder;
+      const normalizedImages = [...matchedImages];
+      while (normalizedImages.length < 4) {
+        normalizedImages.push(primaryImage);
+      }
+
+      // 5. Match category triad with graceful default fallback
+      let assignedCategory: any = defaultParentCategory?._id;
       let assignedSubCategory: any = null;
       let assignedWatchCategory: any = null;
 
-      const rawCat = (row.category || '').trim().toLowerCase();
+      const rawCat = (row.category || row.Category || '').trim().toLowerCase();
       if (rawCat) {
         const matched = allCategories.find(
           (c: any) =>
@@ -249,7 +337,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Match explicit subCategory if provided
-      const rawSubCat = (row.subCategory || '').trim().toLowerCase();
+      const rawSubCat = (row.subCategory || row.SubCategory || row.subcategory || '').trim().toLowerCase();
       if (rawSubCat) {
         let matchedSub = allCategories.find(
           (c: any) =>
@@ -271,8 +359,15 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Match watchCategory (Filter Pill)
-      const rawWatchCat = (row.watchCategory || '').trim().toLowerCase();
+      // Match watchCategory (Catalog Filter Pill, e.g. Rolex, Omega)
+      const rawWatchCat = (
+        row.watchCategory ||
+        row.WatchCategory ||
+        row.brand ||
+        row.Brand ||
+        ''
+      ).trim().toLowerCase();
+
       if (rawWatchCat) {
         const matchedWatchCat = allWatchCategories.find(
           (w: any) =>
@@ -283,22 +378,25 @@ export async function POST(req: NextRequest) {
           assignedWatchCategory = matchedWatchCat._id;
         } else {
           try {
-            const newSlug = generateSlug(row.watchCategory.trim());
-            const createdWatchCat = await WatchCategory.create({
-              name: row.watchCategory.trim(),
-              slug: newSlug || `watch-cat-${Date.now()}`,
-              rank: allWatchCategories.length + 1,
-              status: 'active',
-            });
-            allWatchCategories.push(createdWatchCat.toObject());
-            assignedWatchCategory = createdWatchCat._id;
+            const watchCatName = (row.watchCategory || row.brand || '').trim();
+            if (watchCatName) {
+              const newSlug = generateSlug(watchCatName);
+              const createdWatchCat = await WatchCategory.create({
+                name: watchCatName,
+                slug: newSlug || `watch-cat-${Date.now()}`,
+                rank: allWatchCategories.length + 1,
+                status: 'active',
+              });
+              allWatchCategories.push(createdWatchCat.toObject());
+              assignedWatchCategory = createdWatchCat._id;
+            }
           } catch {
             // Silently fallback without failing row
           }
         }
       }
 
-      // Parse minorSpecs: Dedicated tag1, tag2, tag3 columns or fallback to pipe-delimited 'minorSpecs'
+      // 6. Minor Specs (Dedicated tag1, tag2, tag3 or pipe/comma delimited)
       const dedicatedTags: string[] = [
         row.tag1 || row['Tag 1'] || row['tag 1'] || '',
         row.tag2 || row['Tag 2'] || row['tag 2'] || '',
@@ -307,17 +405,18 @@ export async function POST(req: NextRequest) {
         .map((t) => String(t || '').trim())
         .filter(Boolean);
 
+      const fallbackTags = (row.minorSpecs || row.tags || row.Tags || '')
+        .split(/[|,]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
       const minorSpecs = dedicatedTags.length > 0
         ? dedicatedTags.slice(0, 3)
-        : (row.minorSpecs || '')
-            .split('|')
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .slice(0, 3);
+        : fallbackTags.slice(0, 3);
 
-      // Parse keySpecs (format: "LABEL: VALUE | LABEL: VALUE")
+      // 7. Key Specs (Dynamic specifications)
       const keySpecs: IKeySpec[] = [];
-      const specTokens = (row.keySpecs || '')
+      const specTokens = (row.keySpecs || row['Key Specs'] || row['key_specs'] || '')
         .split('|')
         .map((s) => s.trim())
         .filter(Boolean);
@@ -333,7 +432,36 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Parse pillars
+      // Map individual common technical spec columns if present in CSV
+      const commonSpecColumns: Array<{ col: string; label: string }> = [
+        { col: 'caseSize', label: 'Case Size' },
+        { col: 'Case Size', label: 'Case Size' },
+        { col: 'caseMaterial', label: 'Case Material' },
+        { col: 'Case Material', label: 'Case Material' },
+        { col: 'dialColor', label: 'Dial Color' },
+        { col: 'Dial Color', label: 'Dial Color' },
+        { col: 'movement', label: 'Movement' },
+        { col: 'Movement', label: 'Movement' },
+        { col: 'caliber', label: 'Caliber' },
+        { col: 'Caliber', label: 'Caliber' },
+        { col: 'powerReserve', label: 'Power Reserve' },
+        { col: 'Power Reserve', label: 'Power Reserve' },
+        { col: 'waterResistance', label: 'Water Resistance' },
+        { col: 'Water Resistance', label: 'Water Resistance' },
+        { col: 'strapMaterial', label: 'Strap Material' },
+        { col: 'Strap Material', label: 'Strap Material' },
+        { col: 'year', label: 'Production Year' },
+        { col: 'Year', label: 'Production Year' },
+      ];
+
+      for (const { col, label } of commonSpecColumns) {
+        const val = (row[col] || '').trim();
+        if (val && !keySpecs.some((k) => k.label.toLowerCase() === label.toLowerCase())) {
+          keySpecs.push({ label, value: val });
+        }
+      }
+
+      // 8. Pillars
       const rowPillars: IPillar[] = [];
       if (row.pillar1Title || row.pillar1Desc) {
         rowPillars.push({
@@ -356,24 +484,24 @@ export async function POST(req: NextRequest) {
 
       const finalPillars = rowPillars.length > 0 ? rowPillars : DEFAULT_PILLARS;
 
-      // Status
-      const rawStatus = (row.status || 'active').trim().toLowerCase();
+      // 9. Status
       const finalStatus = ['active', 'draft', 'sold'].includes(rawStatus)
         ? (rawStatus as 'active' | 'draft' | 'sold')
-        : 'active';
+        : (isSold ? 'sold' : 'active');
 
-      // SEO
+      // 10. SEO Metadata
       const rawCanonicalUrl = (row.canonicalUrl || row['Canonical URL'] || row['canonical_url'] || '').trim();
       const canonicalUrl = rawCanonicalUrl
         ? (rawCanonicalUrl.startsWith('/') || /^https?:\/\//i.test(rawCanonicalUrl) ? rawCanonicalUrl : `/${rawCanonicalUrl}`)
         : `/timepiece/${finalSlug}`;
 
-      const rawKeywords = row.focusKeywords || row.keywords || '';
+      const rawKeywords = row.focusKeywords || row.keywords || row.Keywords || '';
       const seo = {
-        metaTitle: (row.metaTitle || '').trim() || `${rawName} | Horologe Royale`,
+        metaTitle: (row.metaTitle || row['Meta Title'] || '').trim() || `${rawName} | Horologe Royale`,
         metaDescription: (
-          (row.metaDescription || '').trim() ||
+          (row.metaDescription || row['Meta Description'] || '').trim() ||
           row.tagline ||
+          row.subtitle ||
           `Discover the ${rawName} at Horologe Royale. Certified luxury timepieces with verified provenance.`
         ).trim(),
         canonicalUrl,
@@ -383,27 +511,28 @@ export async function POST(req: NextRequest) {
           .filter(Boolean),
       };
 
+      // 11. Database Persistence
       try {
         await Timepiece.create({
           name: rawName,
           slug: finalSlug,
-          brand: (row.brand || '').trim(),
-          model: (row.model || '').trim(),
-          reference: (row.reference || '').trim(),
-          sku: (row.sku || '').trim(),
+          brand: (row.brand || row.Brand || '').trim() || (rawName.split(' ')[0] || ''),
+          model: (row.model || row.Model || '').trim(),
+          reference: (row.reference || row.Reference || row.ref || row.Ref || '').trim(),
+          sku: (row.sku || row.SKU || row.Sku || '').trim(),
           images: normalizedImages,
           minorSpecs,
           category: assignedCategory,
           subCategory: assignedSubCategory,
           watchCategory: assignedWatchCategory,
-          conditionBadge: (row.conditionBadge || 'Preowned').trim(),
-          gradeBadge: (row.gradeBadge || 'Excellent Condition').trim(),
-          scopeBadge: (row.scopeBadge || 'Full Set').trim(),
-          tagline: (row.tagline || '').trim(),
+          conditionBadge: (row.conditionBadge || row.condition || row.Condition || row['Condition Badge'] || 'Preowned').trim(),
+          gradeBadge: (row.gradeBadge || row.grade || row.Grade || row['Grade Badge'] || 'Excellent Condition').trim(),
+          scopeBadge: (row.scopeBadge || row.scope || row.Scope || row.boxAndPapers || row['Box and Papers'] || row['Scope Badge'] || 'Full Set').trim(),
+          tagline: (row.tagline || row.subtitle || row.Subtitle || row.Tagline || '').trim(),
           price: parsedPrice,
           originalPrice: parsedOriginalPrice && parsedOriginalPrice > 0 ? parsedOriginalPrice : undefined,
-          heritageHeadline: (row.heritageHeadline || '').trim(),
-          heritageStory: (row.heritageStory || '').trim(),
+          heritageHeadline: (row.heritageHeadline || row['Heritage Headline'] || row.highlights || row.Highlights || '').trim(),
+          heritageStory: (row.heritageStory || row['Heritage Story'] || row.description || row.Description || '').trim(),
           pillars: finalPillars,
           keySpecs,
           seo,
@@ -412,7 +541,7 @@ export async function POST(req: NextRequest) {
 
         createdCount++;
       } catch (insertErr: any) {
-        errors.push({
+        skippedRows.push({
           row: rowIndex,
           name: rawName,
           reason: insertErr.message || 'Database insertion error',
@@ -422,10 +551,13 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      createdCount,
+      importedCount: createdCount,
+      createdCount, // backwards compatibility
       imagesExtractedCount,
+      warnings,
+      skippedRows,
+      errors: skippedRows, // backwards compatibility
       unmatchedImages: Array.from(unmatchedImagesSet),
-      errors,
     });
   } catch (error: any) {
     console.error('[API_BULK_IMPORT_ERROR]:', error);
@@ -435,4 +567,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

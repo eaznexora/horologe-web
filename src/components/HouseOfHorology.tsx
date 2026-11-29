@@ -113,6 +113,8 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
             <img 
               src={banners?.["house-of-horology"]?.desktopUrl || "/assets/horologe%20store%201.png"} 
               alt="Horologe Royale Storefront" 
+              loading="lazy"
+              decoding="async"
               className="w-full h-auto md:w-auto md:h-full object-contain object-right md:object-right-top"
               style={{ maxHeight: '95%' }}
             />
@@ -126,7 +128,7 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
         <div className="hidden md:flex items-center justify-around px-8 lg:px-16 max-w-7xl mx-auto w-full">
           {logos.map((logo, idx) => (
             <div key={idx} className="relative h-10 sm:h-11 lg:h-12 xl:h-14 w-36 lg:w-48 xl:w-56">
-              <Image src={logo} alt="Brand Logo" fill className="object-contain" />
+              <Image src={logo} alt="Brand Logo" fill loading="lazy" className="object-contain" />
             </div>
           ))}
         </div>
@@ -136,7 +138,7 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
           <div className="flex animate-marquee w-max items-center">
             {[...logos, ...logos].map((logo, idx) => (
               <div key={idx} className="relative h-[54px] w-[200px] -mx-4 flex-shrink-0">
-                <Image src={logo} alt="Brand Logo" fill className="object-contain" />
+                <Image src={logo} alt="Brand Logo" fill loading="lazy" className="object-contain" />
               </div>
             ))}
           </div>

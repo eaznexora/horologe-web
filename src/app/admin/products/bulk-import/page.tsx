@@ -28,8 +28,11 @@ HR-NAUTILUS-02,Patek Philippe Nautilus 5711/1A-010 Blue Dial,Patek Philippe,Naut
 
 interface ImportReport {
   createdCount: number;
+  importedCount?: number;
   imagesExtractedCount: number;
   unmatchedImages: string[];
+  warnings?: string[];
+  skippedRows?: Array<{ row: number; name: string; reason: string }>;
   errors: Array<{ row: number; name: string; reason: string }>;
 }
 
@@ -141,10 +144,13 @@ export default function BulkImportPage() {
       }
 
       setReport({
-        createdCount: data.createdCount || 0,
+        createdCount: data.importedCount ?? data.createdCount ?? 0,
+        importedCount: data.importedCount ?? data.createdCount ?? 0,
         imagesExtractedCount: data.imagesExtractedCount || 0,
         unmatchedImages: data.unmatchedImages || [],
-        errors: data.errors || [],
+        warnings: data.warnings || [],
+        skippedRows: data.skippedRows || data.errors || [],
+        errors: data.skippedRows || data.errors || [],
       });
     } catch (err: any) {
       console.error("Bulk import failed:", err);
@@ -769,10 +775,10 @@ export default function BulkImportPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 bg-[#EFE8DD]/70 border border-[#DFCFC0]">
               <span className="text-[10px] uppercase tracking-wider text-[#7A6C5E] font-semibold block mb-1">
-                Watches Registered
+                Watches Ingested
               </span>
               <span className="font-['Times_New_Roman',serif] text-3xl font-bold text-[#5C4529]">
-                {report.createdCount}
+                {report.importedCount ?? report.createdCount}
               </span>
             </div>
 
@@ -787,22 +793,42 @@ export default function BulkImportPage() {
 
             <div className="p-4 bg-[#EFE8DD]/70 border border-[#DFCFC0]">
               <span className="text-[10px] uppercase tracking-wider text-[#7A6C5E] font-semibold block mb-1">
-                Unmatched Images
+                Notices &amp; Warnings
               </span>
               <span className="font-['Times_New_Roman',serif] text-3xl font-bold text-[#7A6C5E]">
-                {report.unmatchedImages.length}
+                {report.warnings?.length || 0}
               </span>
             </div>
 
             <div className="p-4 bg-[#EFE8DD]/70 border border-[#DFCFC0]">
               <span className="text-[10px] uppercase tracking-wider text-[#7A6C5E] font-semibold block mb-1">
-                Row Failures
+                Skipped Rows
               </span>
               <span className="font-['Times_New_Roman',serif] text-3xl font-bold text-[#2C241E]">
                 {report.errors.length}
               </span>
             </div>
           </div>
+
+          {/* Non-Blocking Notices & Warnings List */}
+          {report.warnings && report.warnings.length > 0 && (
+            <div className="p-4 bg-[#EFE8DD]/50 border border-[#DFCFC0] space-y-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#5C4529] block">
+                Non-Blocking Ingestion Notices &amp; Auto-Fallbacks ({report.warnings.length})
+              </span>
+              <p className="text-[11px] text-[#7A6C5E]">
+                All affected watches were successfully registered in the vault. The notices below highlight minor ZIP omissions or fallback substitutions applied:
+              </p>
+              <div className="max-h-36 overflow-y-auto space-y-1 text-xs text-[#2C241E]">
+                {report.warnings.map((warn, i) => (
+                  <div key={i} className="p-2 bg-[#FAF6F0] border border-[#DFCFC0]/60 text-[11px] leading-relaxed flex items-start gap-2">
+                    <span className="text-[#5C4529] font-medium shrink-0">● Notice:</span>
+                    <span>{warn}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Unmatched Images List */}
           {report.unmatchedImages.length > 0 && (
@@ -826,12 +852,15 @@ export default function BulkImportPage() {
             </div>
           )}
 
-          {/* Row Errors List */}
+          {/* Skipped Rows List */}
           {report.errors.length > 0 && (
             <div className="p-4 bg-[#EFE8DD]/40 border border-[#DFCFC0] space-y-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#2C241E] block">
-                Row Ingestion Warnings / Errors ({report.errors.length})
+                Skipped Rows — Missing Essential Name or Price ({report.errors.length})
               </span>
+              <p className="text-[11px] text-[#7A6C5E]">
+                Only rows strictly missing core product identification or valid pricing were skipped:
+              </p>
               <div className="max-h-40 overflow-y-auto space-y-1.5 text-xs text-[#2C241E]">
                 {report.errors.map((err, i) => (
                   <div key={i} className="flex items-center gap-2 p-2 bg-[#FAF6F0] border border-[#DFCFC0]">

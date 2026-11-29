@@ -66,6 +66,8 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
               <img
                 src={desktopStorefront}
                 alt="Horologe Royale Storefront"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-center block"
               />
             </BannerLink>
@@ -73,6 +75,8 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
             <img
               src={desktopStorefront}
               alt="Horologe Royale Storefront"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover object-center block"
             />
           )}
@@ -139,6 +143,8 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
               <img
                 src={mobileStorefront}
                 alt="Horologe Royale Storefront"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-top block"
               />
             </BannerLink>
@@ -146,6 +152,8 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
             <img
               src={mobileStorefront}
               alt="Horologe Royale Storefront"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover object-top block"
             />
           )}

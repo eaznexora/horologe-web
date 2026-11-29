@@ -94,6 +94,7 @@ export default async function Home() {
           src="/assets/hero-bg.png"
           alt="Background Texture"
           fill
+          priority
           className="object-cover"
         />
       </div>
