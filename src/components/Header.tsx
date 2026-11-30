@@ -22,6 +22,12 @@ export default function Header({ solidBg }: HeaderProps = {}) {
 
   const lastScrollYRef = useRef(0);
   const rafIdRef = useRef<number | null>(null);
+  const pathnameRef = useRef(pathname);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    setIsHidden(false);
+  }, [pathname]);
 
   // Scroll-Direction Auto-Hide & Reveal ("Headroom") Logic
   useEffect(() => {
@@ -34,21 +40,29 @@ export default function Header({ solidBg }: HeaderProps = {}) {
       rafIdRef.current = window.requestAnimationFrame(() => {
         const currentScrollY = window.scrollY;
         const lastScrollY = lastScrollYRef.current;
+        const isTimepiecePage = pathnameRef.current?.startsWith("/timepiece");
 
         // Subtle backdrop & hairline threshold
         setIsScrolled(currentScrollY > 20);
 
-        // 1. Always Visible Near Top
-        if (currentScrollY <= 60) {
-          setIsHidden(false);
-        }
-        // 2. Scrolling Down: currentScrollY > lastScrollY + 8 and past top zone (> 80)
-        else if (currentScrollY > lastScrollY + 8 && currentScrollY > 80) {
-          setIsHidden(true);
-        }
-        // 3. Scrolling Up: currentScrollY < lastScrollY - 5
-        else if (currentScrollY < lastScrollY - 5) {
-          setIsHidden(false);
+        if (isTimepiecePage) {
+          // On timepiece details: hide smoothly on slight downward scroll (> 24 && down)
+          if (currentScrollY > 24 && currentScrollY > lastScrollY) {
+            setIsHidden(true);
+          }
+          // Reveal the instant user scrolls up or returns near the top (<= 24)
+          else if (currentScrollY < lastScrollY || currentScrollY <= 24) {
+            setIsHidden(false);
+          }
+        } else {
+          // Standard pages headroom logic
+          if (currentScrollY <= 60) {
+            setIsHidden(false);
+          } else if (currentScrollY > lastScrollY + 8 && currentScrollY > 80) {
+            setIsHidden(true);
+          } else if (currentScrollY < lastScrollY - 5) {
+            setIsHidden(false);
+          }
         }
 
         lastScrollYRef.current = currentScrollY;
@@ -93,6 +107,8 @@ export default function Header({ solidBg }: HeaderProps = {}) {
   const isHome = pathname === "/";
   const isSolid = solidBg !== undefined ? solidBg : (!isHome || isScrolled);
 
+  const isTimepiecePage = pathname?.startsWith("/timepiece");
+
   // Overlay / Drawer Safety Lock:
   // If the mobile navigation drawer or mega-menu flyout is open, force isHidden = false
   const shouldHide = isHidden && !isMobileMenuOpen && !isMegaMenuOpen;
@@ -100,7 +116,11 @@ export default function Header({ solidBg }: HeaderProps = {}) {
   return (
     <>
       <header
-        className={`w-full flex items-center justify-between py-4 px-6 lg:px-12 fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1.0)] will-change-transform ${
+        className={`w-full flex items-center justify-between py-4 px-6 lg:px-12 fixed top-0 left-0 right-0 z-50 ${
+          isTimepiecePage
+            ? "transition-transform duration-300 ease-out"
+            : "transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1.0)]"
+        } will-change-transform ${
           shouldHide ? "-translate-y-full pointer-events-none" : "translate-y-0"
         } ${
           isSolid
