@@ -8,6 +8,7 @@ import SourcingBanner from "@/components/collections/SourcingBanner";
 import Footer from "@/components/Footer";
 import { connectToDatabase } from "@/lib/mongodb";
 import { SiteBanner } from "@/models/SiteBanner";
+import { fetchCatalogProducts } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -41,8 +42,40 @@ async function getCollectionsBanners() {
   }
 }
 
-export default async function CollectionsPage() {
-  const banners = await getCollectionsBanners();
+interface CollectionsPageProps {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function CollectionsPage({ searchParams }: CollectionsPageProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const category = typeof resolvedSearchParams.category === "string" ? resolvedSearchParams.category : undefined;
+  const sub =
+    typeof resolvedSearchParams.sub === "string"
+      ? resolvedSearchParams.sub
+      : typeof resolvedSearchParams.subCategory === "string"
+      ? resolvedSearchParams.subCategory
+      : undefined;
+  const brand =
+    typeof resolvedSearchParams.brand === "string"
+      ? resolvedSearchParams.brand
+      : typeof resolvedSearchParams.watchCategory === "string"
+      ? resolvedSearchParams.watchCategory
+      : undefined;
+  const sort = typeof resolvedSearchParams.sort === "string" ? resolvedSearchParams.sort : undefined;
+  const status = typeof resolvedSearchParams.status === "string" ? resolvedSearchParams.status : undefined;
+
+  const [banners, initialCatalog] = await Promise.all([
+    getCollectionsBanners(),
+    fetchCatalogProducts({
+      page: 1,
+      limit: 12,
+      category,
+      sub,
+      brand,
+      status,
+      sort,
+    }),
+  ]);
 
   return (
     <main className="min-h-screen bg-[#E7DDD2] text-black overflow-x-hidden flex flex-col">
@@ -51,7 +84,11 @@ export default async function CollectionsPage() {
         <CollectionsHero banners={banners} />
         <CategoryCards banners={banners} />
         <Suspense fallback={<div className="min-h-[400px] bg-[#E7DDD2]" />}>
-          <ProductGrid />
+          <ProductGrid
+            initialProducts={initialCatalog.products}
+            initialTotalCount={initialCatalog.totalCount}
+            initialHasMore={initialCatalog.hasMore}
+          />
         </Suspense>
         <SourcingBanner />
       </div>
