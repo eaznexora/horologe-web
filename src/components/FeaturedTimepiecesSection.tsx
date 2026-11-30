@@ -126,16 +126,12 @@ export default async function FeaturedTimepiecesSection() {
     <section className="relative w-full bg-[#E7DDD2] py-16 md:py-24 border-t border-[#D4C6B3]/40 overflow-hidden">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-12 lg:px-16">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-10 md:mb-16">
-          <span className="text-[#8C7A6B] text-[11px] sm:text-xs tracking-[0.28em] uppercase font-semibold block mb-3">
-            CURATED VAULT HIGHLIGHTS
-          </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-serif font-normal leading-[1.08] tracking-tight uppercase">
+        <div className="text-center max-w-4xl mx-auto mb-12 md:mb-16 lg:mb-20">
+          <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-normal leading-[0.95] tracking-tight uppercase">
             <span className="text-[#2C241E] block">OUR FEATURED</span>
-            <span className="text-[#5C4529] block mt-1">TIMEPIECES.</span>
+            <span className="text-[#5C4529] block mt-1.5 sm:mt-2">TIMEPIECES.</span>
           </h2>
-          <div className="w-12 h-px bg-[#5C4529]/40 mx-auto my-4" />
-          <p className="text-[#6D5D50] font-sans text-xs sm:text-sm md:text-base leading-relaxed max-w-xl mx-auto">
+          <p className="text-[#6D5D50] font-sans text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl mx-auto mt-5 sm:mt-6">
             An exceptional assembly of master horology, authenticated provenance, and immediate insured armored dispatch.
           </p>
         </div>
