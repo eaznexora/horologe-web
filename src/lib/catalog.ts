@@ -460,7 +460,10 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
         (p.minorSpecs && p.minorSpecs.length > 0
           ? p.minorSpecs.join(' | ')
           : 'Certified luxury timepiece.'),
-      price: p.status === 'sold' || p.price === 0 ? 'ACQUIRED' : formatINR(p.price, false),
+      price:
+        p.status === 'sold'
+          ? (p.price === 0 ? 'Acquired — Archive Valuation' : 'ACQUIRED')
+          : (p.price === 0 ? 'Price Upon Request' : formatINR(p.price, false)),
       rawPrice: p.price,
       href: `/timepiece/${p.slug}`,
       status: p.status || (p.price === 0 ? 'sold' : 'active'),

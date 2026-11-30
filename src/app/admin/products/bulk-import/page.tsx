@@ -28,6 +28,7 @@ HR-NAUTILUS-02,Patek Philippe Nautilus 5711/1A-010 Blue Dial,Patek Philippe,Naut
 
 interface ImportReport {
   createdCount: number;
+  updatedCount?: number;
   importedCount?: number;
   imagesExtractedCount: number;
   unmatchedImages: string[];
@@ -144,8 +145,9 @@ export default function BulkImportPage() {
       }
 
       setReport({
-        createdCount: data.importedCount ?? data.createdCount ?? 0,
-        importedCount: data.importedCount ?? data.createdCount ?? 0,
+        createdCount: data.createdCount ?? 0,
+        updatedCount: data.updatedCount ?? 0,
+        importedCount: data.importedCount ?? ((data.createdCount || 0) + (data.updatedCount || 0)),
         imagesExtractedCount: data.imagesExtractedCount || 0,
         unmatchedImages: data.unmatchedImages || [],
         warnings: data.warnings || [],
@@ -757,7 +759,11 @@ export default function BulkImportPage() {
                   Bulk Import Execution Completed
                 </h3>
                 <span className="text-xs text-[#7A6C5E]">
-                  Vault catalog updated successfully.
+                  Vault catalog updated successfully:{" "}
+                  <strong className="text-[#5C4529] font-semibold">
+                    {report.updatedCount || 0} Updated, {report.createdCount} Created
+                  </strong>
+                  .
                 </span>
               </div>
             </div>
@@ -775,11 +781,16 @@ export default function BulkImportPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 bg-[#EFE8DD]/70 border border-[#DFCFC0]">
               <span className="text-[10px] uppercase tracking-wider text-[#7A6C5E] font-semibold block mb-1">
-                Watches Ingested
+                Watches Processed
               </span>
-              <span className="font-['Times_New_Roman',serif] text-3xl font-bold text-[#5C4529]">
-                {report.importedCount ?? report.createdCount}
-              </span>
+              <div className="flex items-baseline gap-2">
+                <span className="font-['Times_New_Roman',serif] text-3xl font-bold text-[#5C4529]">
+                  {report.importedCount ?? (report.createdCount + (report.updatedCount || 0))}
+                </span>
+                <span className="text-xs text-[#7A6C5E] font-medium">
+                  ({report.updatedCount || 0} Updated, {report.createdCount} Created)
+                </span>
+              </div>
             </div>
 
             <div className="p-4 bg-[#EFE8DD]/70 border border-[#DFCFC0]">

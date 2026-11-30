@@ -85,8 +85,11 @@ export default function DynamicTimepieceOverview({
 
   // Dual pricing calculation
   const price = product.price || 0;
+  const isZeroPrice = price === 0;
+  const isSold = product.status === "sold";
+  const zeroPriceLabel = isSold ? "Acquired — Archive Valuation" : "Price Upon Request";
   const originalPrice = product.originalPrice;
-  const hasSavings = originalPrice && originalPrice > price;
+  const hasSavings = !isZeroPrice && originalPrice && originalPrice > price;
   const savingsAmount = hasSavings ? originalPrice - price : 0;
 
   return (
@@ -169,32 +172,40 @@ export default function DynamicTimepieceOverview({
                 {/* Desktop Pricing Row */}
                 <div
                   className="hidden md:flex items-center flex-nowrap whitespace-nowrap gap-3 sm:gap-4 overflow-visible select-none"
-                  style={{ fontFamily: "'Times New Roman', Times, serif" }}
+                  style={{ fontFamily: isZeroPrice ? "inherit" : "'Times New Roman', Times, serif" }}
                 >
-                  {/* Selling Price + Info Trigger */}
+                  {/* Selling Price / Luxury Valuation */}
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[32px] sm:text-[38px] lg:text-[44px] text-[#6D5333] leading-none tracking-tight font-normal">
-                      {formatINR(price, true)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowPriceInfo(!showPriceInfo)}
-                      onMouseEnter={() => setShowPriceInfo(true)}
-                      onMouseLeave={() => setShowPriceInfo(false)}
-                      aria-label="Price Details"
-                      className="cursor-pointer flex items-center justify-center transition-transform hover:scale-105"
-                    >
-                      <svg
-                        className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] fill-[#6D5333]"
-                        viewBox="0 0 20 20"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </button>
+                    {isZeroPrice ? (
+                      <span className="font-serif uppercase tracking-widest text-[#6D5333] text-[20px] sm:text-[22px] lg:text-[24px] font-normal leading-tight">
+                        {zeroPriceLabel}
+                      </span>
+                    ) : (
+                      <>
+                        <span className="text-[32px] sm:text-[38px] lg:text-[44px] text-[#6D5333] leading-none tracking-tight font-normal">
+                          {formatINR(price, true)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowPriceInfo(!showPriceInfo)}
+                          onMouseEnter={() => setShowPriceInfo(true)}
+                          onMouseLeave={() => setShowPriceInfo(false)}
+                          aria-label="Price Details"
+                          className="cursor-pointer flex items-center justify-center transition-transform hover:scale-105"
+                        >
+                          <svg
+                            className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] fill-[#6D5333]"
+                            viewBox="0 0 20 20"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </button>
+                      </>
+                    )}
                   </div>
 
                   {/* Slashed Original Price */}
@@ -215,29 +226,37 @@ export default function DynamicTimepieceOverview({
                 {/* Mobile Pricing Block */}
                 <div
                   className="flex md:hidden flex-col gap-2 w-full select-none"
-                  style={{ fontFamily: "'Times New Roman', Times, serif" }}
+                  style={{ fontFamily: isZeroPrice ? "inherit" : "'Times New Roman', Times, serif" }}
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="text-[44px] sm:text-[48px] text-[#6D5333] leading-none tracking-tight font-normal">
-                      {formatINR(price, true)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowPriceInfo(!showPriceInfo)}
-                      aria-label="Price Details"
-                      className="cursor-pointer flex items-center justify-center p-0.5"
-                    >
-                      <svg
-                        className="w-[22px] h-[22px] fill-[#6D5333]"
-                        viewBox="0 0 20 20"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </button>
+                    {isZeroPrice ? (
+                      <span className="font-serif uppercase tracking-widest text-[#6D5333] text-[20px] sm:text-[22px] font-normal leading-tight">
+                        {zeroPriceLabel}
+                      </span>
+                    ) : (
+                      <>
+                        <span className="text-[44px] sm:text-[48px] text-[#6D5333] leading-none tracking-tight font-normal">
+                          {formatINR(price, true)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowPriceInfo(!showPriceInfo)}
+                          aria-label="Price Details"
+                          className="cursor-pointer flex items-center justify-center p-0.5"
+                        >
+                          <svg
+                            className="w-[22px] h-[22px] fill-[#6D5333]"
+                            viewBox="0 0 20 20"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </button>
+                      </>
+                    )}
                   </div>
 
                   {hasSavings && (
@@ -329,6 +348,14 @@ export default function DynamicTimepieceOverview({
                     className="h-[48px] md:h-[52px] lg:h-[56px] bg-[#5C4529]/60 text-white/80 font-medium flex items-center justify-center text-[14px] md:text-[16px] font-sans tracking-wide cursor-not-allowed"
                   >
                     Reserved / Sold
+                  </button>
+                ) : isZeroPrice ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsEnquiryModalOpen(true)}
+                    className="h-[48px] md:h-[52px] lg:h-[56px] bg-[#6D5333] hover:bg-[#574227] active:bg-[#4d3820] text-white font-medium flex items-center justify-center transition-colors cursor-pointer text-[14px] md:text-[16px] font-sans tracking-wide"
+                  >
+                    Enquire for Price
                   </button>
                 ) : (
                   <Link

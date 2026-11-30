@@ -11,6 +11,7 @@ interface FeaturedWatchCard {
   tagline: string;
   image: string;
   price: number;
+  status?: string;
   href: string;
 }
 
@@ -111,6 +112,7 @@ async function getFeaturedTimepieces(): Promise<FeaturedWatchCard[]> {
       tagline: w.tagline || (w.minorSpecs && w.minorSpecs.length > 0 ? w.minorSpecs.join(" · ") : "Certified Haute Horlogerie"),
       image: (w.images && w.images[0] && w.images[0].trim().length > 0) ? w.images[0] : "/logo.png",
       price: typeof w.price === "number" ? w.price : 0,
+      status: w.status || (w.price === 0 ? "sold" : "active"),
       href: w.slug ? `/timepiece/${w.slug}` : "/timepiece",
     }));
   } catch (error) {
@@ -168,7 +170,11 @@ export default async function FeaturedTimepiecesSection() {
                     {watch.tagline}
                   </p>
                   <div className="font-serif text-[#EFE8DD] text-base lg:text-lg font-medium mb-3 font-['Times_New_Roman',serif]">
-                    {watch.price > 0 ? formatINR(watch.price, false) : "Price Upon Request"}
+                    {watch.price > 0
+                      ? formatINR(watch.price, false)
+                      : watch.status === "sold"
+                      ? "Acquired — Archive Valuation"
+                      : "Price Upon Request"}
                   </div>
                   <div className="w-full border border-white/80 hover:border-white bg-black/40 hover:bg-white hover:text-black text-white text-[11px] lg:text-[12px] tracking-[0.16em] uppercase font-medium py-2.5 px-4 flex items-center justify-center gap-2 transition-colors duration-300 rounded-none">
                     <span>VIEW TIMEPIECE &rarr;</span>
@@ -194,7 +200,11 @@ export default async function FeaturedTimepiecesSection() {
 
                 <div>
                   <span className="font-serif text-[13px] sm:text-[14px] font-semibold text-[#2C241E] mb-2 block font-['Times_New_Roman',serif]">
-                    {watch.price > 0 ? formatINR(watch.price, false) : "Price Upon Request"}
+                    {watch.price > 0
+                      ? formatINR(watch.price, false)
+                      : watch.status === "sold"
+                      ? "Acquired — Archive Valuation"
+                      : "Price Upon Request"}
                   </span>
                   <div className="w-full border border-[#9D856D] bg-[#E7DDD2] text-[#6D5438] text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium py-2 px-2 flex items-center justify-center gap-1.5 active:bg-[#6D5438] active:text-white transition-colors rounded-none">
                     <span>VIEW TIMEPIECE &rarr;</span>

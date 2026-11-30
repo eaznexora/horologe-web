@@ -188,6 +188,7 @@ export async function POST(req: NextRequest) {
     const skippedRows: Array<{ row: number; name: string; reason: string }> = [];
     const usedSlugs = new Set<string>();
     let createdCount = 0;
+    let updatedCount = 0;
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -238,17 +239,32 @@ export async function POST(req: NextRequest) {
 
       const parsedOriginalPrice = parsePrice(row.originalPrice || row['Original Price'] || row.compareAtPrice);
 
-      // 3. Generate unique slug
+      // 3. Match Existing Record (Upsert) by SKU or Canonical Slug
+      const rowSku = (row.sku || row.SKU || row.Sku || '').trim();
       const customSlugInput = (row.canonicalSlug || row.slug || row.Slug || '').trim();
       let baseSlug = customSlugInput
         ? generateSlug(customSlugInput)
         : generateSlug(rawName);
       if (!baseSlug) baseSlug = `timepiece-${Date.now()}`;
+
+      let existingTimepiece: any = null;
+      if (rowSku) {
+        existingTimepiece = await Timepiece.findOne({ sku: rowSku });
+      }
+      if (!existingTimepiece && baseSlug) {
+        existingTimepiece = await Timepiece.findOne({ slug: baseSlug });
+      }
+
       let finalSlug = baseSlug;
-      let counter = 1;
-      while (usedSlugs.has(finalSlug) || (await Timepiece.findOne({ slug: finalSlug }))) {
-        finalSlug = `${baseSlug}-${counter}`;
-        counter++;
+      if (existingTimepiece) {
+        // PRESERVE exact existing slug so live URLs never break
+        finalSlug = existingTimepiece.slug;
+      } else {
+        let counter = 1;
+        while (usedSlugs.has(finalSlug) || (await Timepiece.findOne({ slug: finalSlug }))) {
+          finalSlug = `${baseSlug}-${counter}`;
+          counter++;
+        }
       }
       usedSlugs.add(finalSlug);
 
@@ -331,10 +347,28 @@ export async function POST(req: NextRequest) {
 
       // Pad up to 4 image slots for the timepiece carousel
       const fallbackPlaceholder = '/logo.png';
-      const primaryImage = matchedImages[0] || fallbackPlaceholder;
-      const normalizedImages = [...matchedImages];
-      while (normalizedImages.length < 4) {
-        normalizedImages.push(primaryImage);
+      let normalizedImages: string[] = [];
+
+      if (matchedImages.length > 0) {
+        const primaryImage = matchedImages[0];
+        normalizedImages = [...matchedImages];
+        while (normalizedImages.length < 4) {
+          normalizedImages.push(primaryImage);
+        }
+      } else if (
+        existingTimepiece &&
+        Array.isArray(existingTimepiece.images) &&
+        existingTimepiece.images.length > 0 &&
+        !existingTimepiece.images.every((img: string) => img === fallbackPlaceholder)
+      ) {
+        // PRESERVE existing images in MongoDB if no new images were extracted in this re-upload!
+        normalizedImages = [...existingTimepiece.images];
+      } else {
+        const primaryImage = matchedImages[0] || fallbackPlaceholder;
+        normalizedImages = [...matchedImages];
+        while (normalizedImages.length < 4) {
+          normalizedImages.push(primaryImage);
+        }
       }
 
       // 5. Match category triad with auto-registration of missing categories
@@ -594,15 +628,15 @@ export async function POST(req: NextRequest) {
       ).toString().trim().toLowerCase();
       const isFeaturedShowcase = ['true', '1', 'yes', 'y'].includes(rawFeaturedShowcase);
 
-      // 12. Database Persistence
+      // 12. Database Persistence (Upsert)
       try {
-        await Timepiece.create({
+        const timepiecePayload = {
           name: rawName,
           slug: finalSlug,
           brand: (row.brand || row.Brand || '').trim() || (rawName.split(' ')[0] || ''),
           model: (row.model || row.Model || '').trim(),
           reference: (row.reference || row.Reference || row.ref || row.Ref || '').trim(),
-          sku: (row.sku || row.SKU || row.Sku || '').trim(),
+          sku: rowSku,
           images: normalizedImages,
           minorSpecs,
           category: assignedCategory,
@@ -621,22 +655,29 @@ export async function POST(req: NextRequest) {
           seo,
           isFeaturedShowcase,
           status: finalStatus,
-        });
+        };
 
-        createdCount++;
+        if (existingTimepiece) {
+          await Timepiece.findByIdAndUpdate(existingTimepiece._id, { $set: timepiecePayload }, { new: true });
+          updatedCount++;
+        } else {
+          await Timepiece.create(timepiecePayload);
+          createdCount++;
+        }
       } catch (insertErr: any) {
         skippedRows.push({
           row: rowIndex,
           name: rawName,
-          reason: insertErr.message || 'Database insertion error',
+          reason: insertErr.message || 'Database persistence error',
         });
       }
     }
 
     return NextResponse.json({
       success: true,
-      importedCount: createdCount,
-      createdCount, // backwards compatibility
+      importedCount: createdCount + updatedCount,
+      createdCount,
+      updatedCount,
       imagesExtractedCount,
       warnings,
       skippedRows,
