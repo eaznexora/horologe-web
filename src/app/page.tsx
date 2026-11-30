@@ -16,6 +16,7 @@ import type { Metadata } from "next";
 import { connectToDatabase } from "@/lib/mongodb";
 import { SiteBanner } from "@/models/SiteBanner";
 import { getSiteSettings } from "@/models/SiteSettings";
+import { getHomepageFeaturedTimepieces } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -85,7 +86,10 @@ async function getHomeBanners() {
 }
 
 export default async function Home() {
-  const banners = await getHomeBanners();
+  const [banners, featuredWatches] = await Promise.all([
+    getHomeBanners(),
+    getHomepageFeaturedTimepieces(8),
+  ]);
 
   return (
     <main className="relative min-h-screen bg-[#E7DDD2] text-black overflow-x-hidden flex flex-col">
@@ -140,7 +144,7 @@ export default async function Home() {
       <OwnTimeSection banners={banners} />
 
       {/* Curated Featured Timepieces Section */}
-      <FeaturedTimepiecesSection />
+      <FeaturedTimepiecesSection timepieces={featuredWatches} />
 
       {/* Experience Section */}
       <ExperienceSection banners={banners} />

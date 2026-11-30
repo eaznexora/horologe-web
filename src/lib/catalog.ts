@@ -15,8 +15,11 @@ export interface Product {
   subCategoryName?: string;
   image: string;
   description: string;
+  tagline?: string;
   price?: string;
   rawPrice?: number;
+  originalPrice?: number;
+  slug?: string;
   href?: string;
   status?: string;
 }
@@ -484,4 +487,106 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
 
   // Graceful fallback for initial zero-record DB or offline/dev environment
   return getFallbackCatalogResult(options);
+}
+
+/**
+ * Server-side helper to fetch up to `limit` real watches for the Homepage Featured section.
+ * Filters out placeholder images, prioritizing:
+ * 1. isFeatured: true
+ * 2. status: 'active'
+ * 3. createdAt desc
+ */
+export async function getHomepageFeaturedTimepieces(limit = 8): Promise<Product[]> {
+  try {
+    await connectToDatabase();
+    void Category;
+    void WatchCategory;
+    void Timepiece;
+
+    const filter: any = {
+      status: { $in: ['active', 'sold'] },
+      'images.0': {
+        $exists: true,
+        $nin: ['', '/logo.png', 'logo.png'],
+        $not: /placeholder|logo\.png/i,
+      },
+    };
+
+    const rawDocs = await Timepiece.find(filter)
+      .select('name slug brand model price originalPrice images minorSpecs tagline category subCategory watchCategory isFeaturedShowcase isFeatured status createdAt')
+      .populate('category', 'name slug')
+      .populate('subCategory', 'name slug')
+      .populate('watchCategory', 'name slug')
+      .sort({
+        isFeaturedShowcase: -1,
+        isFeatured: -1,
+        status: 1, // 'active' precedes 'sold' alphabetically
+        createdAt: -1,
+        _id: -1,
+      })
+      .limit(Math.max(limit * 4, 32))
+      .lean();
+
+    const validDocs = rawDocs.filter((p: any) => {
+      const img = p.images && p.images[0] ? String(p.images[0]).trim() : '';
+      return img && !img.includes('/logo.png') && !img.includes('placeholder') && !img.endsWith('logo.png');
+    });
+
+    validDocs.sort((a: any, b: any) => {
+      // 1. Watches explicitly toggled isFeatured / isFeaturedShowcase in Admin first
+      const aFeatured = Boolean(a.isFeaturedShowcase || a.isFeatured);
+      const bFeatured = Boolean(b.isFeaturedShowcase || b.isFeatured);
+      if (aFeatured !== bFeatured) return aFeatured ? -1 : 1;
+
+      // 2. Active PRE-OWNED watches next
+      const aActive = a.status === 'active';
+      const bActive = b.status === 'active';
+      if (aActive !== bActive) return aActive ? -1 : 1;
+
+      // 3. Top photographed vault pieces by createdAt desc
+      const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return bTime - aTime;
+    });
+
+    const chosen = validDocs.slice(0, limit);
+
+    return chosen.map((p: any) => {
+      const rawPrice = typeof p.price === 'number' ? p.price : 0;
+      const brand = p.watchCategory?.name || p.brand || p.category?.name || 'Horologe';
+      const tagline = p.tagline || (p.minorSpecs && p.minorSpecs.length > 0 ? p.minorSpecs.join(' · ') : 'Certified Haute Horlogerie');
+      const image = p.images && p.images[0] ? p.images[0] : '/logo.png';
+      const status = p.status || (rawPrice === 0 ? 'sold' : 'active');
+
+      let displayPrice = '';
+      if (status === 'sold') {
+        displayPrice = rawPrice === 0 ? 'Acquired — Archive Valuation' : 'ACQUIRED';
+      } else {
+        displayPrice = rawPrice === 0 ? 'Price Upon Request' : formatINR(rawPrice, false);
+      }
+
+      return {
+        id: String(p._id),
+        name: p.name,
+        brand,
+        watchCategorySlug: p.watchCategory?.slug || '',
+        categorySlug: p.category?.slug || '',
+        categoryName: p.category?.name || '',
+        subCategorySlug: p.subCategory?.slug || '',
+        subCategoryName: p.subCategory?.name || '',
+        image,
+        description: tagline,
+        tagline,
+        price: displayPrice,
+        rawPrice,
+        originalPrice: p.originalPrice,
+        slug: p.slug,
+        href: p.slug ? `/timepiece/${p.slug}` : '/timepiece',
+        status,
+      };
+    });
+  } catch (error) {
+    console.error('[GET_HOMEPAGE_FEATURED_TIMEPIECES_ERROR]:', error);
+    return [];
+  }
 }
