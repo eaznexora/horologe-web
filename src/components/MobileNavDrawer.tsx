@@ -79,12 +79,14 @@ interface MobileNavDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   categories?: DynamicCategory[];
+  onTriggerHype?: (e: React.MouseEvent) => void;
 }
 
 export default function MobileNavDrawer({
   isOpen,
   onClose,
   categories: initialCategories,
+  onTriggerHype,
 }: MobileNavDrawerProps) {
   const router = useRouter();
 
@@ -427,7 +429,13 @@ export default function MobileNavDrawer({
               <div className="pt-2">
                 <a
                   href="/hype/"
-                  onClick={onClose}
+                  onClick={(e) => {
+                    if (onTriggerHype) {
+                      onTriggerHype(e);
+                    } else {
+                      onClose();
+                    }
+                  }}
                   aria-label="Explore Hype"
                   className="w-full h-11 sm:h-12 bg-[#181F31] border border-[#2C364D] hover:border-[#9D7E50] active:scale-[0.99] flex items-center justify-center cursor-pointer select-none rounded-none transition-all duration-200 shadow-xs"
                 >

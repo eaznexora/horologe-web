@@ -7,6 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import CollectionsMegaMenu from "./CollectionsMegaMenu";
 import MobileNavDrawer from "./MobileNavDrawer";
+import HypeTransitionOverlay, { useHypeTransition } from "./HypeTransitionOverlay";
 
 interface HeaderProps {
   solidBg?: boolean;
@@ -19,6 +20,10 @@ export default function Header({ solidBg }: HeaderProps = {}) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  const { isTransitioning: isHypeActive, triggerHype: triggerHypeTransition } = useHypeTransition(() => {
+    setIsMobileMenuOpen(false);
+  });
 
   const lastScrollYRef = useRef(0);
   const rafIdRef = useRef<number | null>(null);
@@ -157,6 +162,7 @@ export default function Header({ solidBg }: HeaderProps = {}) {
         <div className="hidden md:flex items-center gap-4">
           <a
             href="/hype/"
+            onClick={triggerHypeTransition}
             aria-label="Explore Hype"
             className="h-10 flex items-center justify-center cursor-pointer select-none"
           >
@@ -201,7 +207,11 @@ export default function Header({ solidBg }: HeaderProps = {}) {
       <MobileNavDrawer
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
+        onTriggerHype={triggerHypeTransition}
       />
+
+      {/* Luxury Full-Screen Hype Transition Curtain */}
+      <HypeTransitionOverlay isActive={isHypeActive} />
     </>
   );
 }
