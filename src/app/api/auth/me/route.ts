@@ -20,18 +20,20 @@ export async function GET() {
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
+    // Gracefully return 200 OK with authenticated: false for unauthenticated visitors
+    // to prevent console 401 errors on public pages (Header, NavDrawer, Checkout, Enquiry)
     if (!token) {
       return NextResponse.json(
-        { success: false, message: 'No active session' },
-        { status: 401, headers: NO_CACHE_HEADERS }
+        { authenticated: false, success: false, user: null, message: 'No active session' },
+        { status: 200, headers: NO_CACHE_HEADERS }
       );
     }
 
     const payload = await verifyUserToken(token);
     if (!payload || !payload.id) {
       return NextResponse.json(
-        { success: false, message: 'Invalid or expired session' },
-        { status: 401, headers: NO_CACHE_HEADERS }
+        { authenticated: false, success: false, user: null, message: 'Invalid or expired session' },
+        { status: 200, headers: NO_CACHE_HEADERS }
       );
     }
 
@@ -53,14 +55,15 @@ export async function GET() {
 
     if (!user) {
       return NextResponse.json(
-        { success: false, message: 'User not found' },
-        { status: 401, headers: NO_CACHE_HEADERS }
+        { authenticated: false, success: false, user: null, message: 'User not found' },
+        { status: 200, headers: NO_CACHE_HEADERS }
       );
     }
 
     if (user.status === 'blocked') {
       return NextResponse.json(
         {
+          authenticated: true,
           success: false,
           blocked: true,
           message: 'Vault privileges suspended',
@@ -82,7 +85,7 @@ export async function GET() {
     }
 
     return NextResponse.json(
-      { success: true, user },
+      { authenticated: true, success: true, user },
       { status: 200, headers: NO_CACHE_HEADERS }
     );
   } catch (error: unknown) {
@@ -90,10 +93,12 @@ export async function GET() {
     console.error('[API_AUTH_ME_ERROR]:', error);
     return NextResponse.json(
       {
+        authenticated: false,
         success: false,
+        user: null,
         error: errorMessage,
       },
-      { status: 500, headers: NO_CACHE_HEADERS }
+      { status: 200, headers: NO_CACHE_HEADERS }
     );
   }
 }

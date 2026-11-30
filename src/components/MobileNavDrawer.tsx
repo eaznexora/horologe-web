@@ -118,7 +118,12 @@ export default function MobileNavDrawer({
     async function checkAuth() {
       try {
         const res = await fetch("/api/auth/me");
-        if (isMounted) setIsAuthenticated(res.ok);
+        if (res.ok && isMounted) {
+          const data = await res.json();
+          setIsAuthenticated(Boolean(data.authenticated ?? (data.success && data.user)));
+        } else if (isMounted) {
+          setIsAuthenticated(false);
+        }
       } catch {
         if (isMounted) setIsAuthenticated(false);
       }
@@ -143,7 +148,7 @@ export default function MobileNavDrawer({
     let isMounted = true;
     async function loadCategories() {
       try {
-        const res = await fetch("/api/admin/categories");
+        const res = await fetch("/api/categories");
         if (!res.ok) return;
         const data = await res.json();
         if (data.success && Array.isArray(data.categories) && data.categories.length > 0) {

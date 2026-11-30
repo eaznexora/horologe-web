@@ -42,57 +42,8 @@ export interface CatalogQueryResult {
   hasMore: boolean;
 }
 
-/**
- * Normalizes a timepiece image URL.
- * Converts /api/media/products/... into direct /uploads/products/...
- * to allow direct static serving by Next.js and Nginx, while supporting
- * bare filenames, absolute URLs, and fallback to /logo.png.
- */
-export function normalizeProductImageUrl(url?: string | null): string {
-  if (!url || typeof url !== 'string') return '/logo.png';
-  const trimmed = url.trim();
-  if (!trimmed || trimmed === '/logo.png' || trimmed === 'logo.png') return '/logo.png';
-
-  // Remote external images (http/https)
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed;
-  }
-
-  // Rewrite /api/media/products/<filename> -> /uploads/products/<filename>
-  if (trimmed.startsWith('/api/media/products/')) {
-    const filename = trimmed.slice('/api/media/products/'.length);
-    return `/uploads/products/${filename}`;
-  }
-
-  // Rewrite /api/media/<subpath> -> /uploads/<subpath>
-  if (trimmed.startsWith('/api/media/')) {
-    const subpath = trimmed.slice('/api/media/'.length);
-    return `/uploads/${subpath}`;
-  }
-
-  // Already starting with /uploads/ or /assets/
-  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/assets/')) {
-    return trimmed;
-  }
-
-  // Uploads/ or assets/ without leading slash
-  if (trimmed.startsWith('uploads/') || trimmed.startsWith('assets/')) {
-    return `/${trimmed}`;
-  }
-
-  // products/ without leading slash
-  if (trimmed.startsWith('products/')) {
-    return `/uploads/${trimmed}`;
-  }
-
-  // Root-relative path (e.g. /image.jpg)
-  if (trimmed.startsWith('/')) {
-    return trimmed;
-  }
-
-  // Bare filename (e.g. "omega-speedmaster-1.webp") -> prefix with /uploads/products/
-  return `/uploads/products/${trimmed}`;
-}
+export { normalizeProductImageUrl } from '@/lib/imageUrl';
+import { normalizeProductImageUrl } from '@/lib/imageUrl';
 
 export const BENCHMARK_PRODUCT: Product = {
   id: 'p1-benchmark',
@@ -401,10 +352,9 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
       filter.status = statusParam;
     } else if (categoryParam?.toLowerCase().includes('sold') || subParam?.toLowerCase().includes('sold')) {
       filter.status = 'sold';
-    } else if (!categoryParam && !subParam) {
-      filter.status = 'active';
-    } else if (categoryParam && categoryParam !== 'all') {
-      filter.status = 'active';
+    } else {
+      // By default in catalog collections, show both active pieces and acquired references
+      filter.status = { $in: ['active', 'sold'] };
     }
 
     // 2. Category Filter
@@ -481,12 +431,12 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
       }
     }
 
-    // 5. Sorting
-    let sortObj: any = { createdAt: -1, _id: -1 };
+    // 5. Sorting: Prioritize active pieces first, then apply user-selected sort
+    let sortObj: any = { status: 1, createdAt: -1, _id: -1 };
     if (sortParam === 'price-asc') {
-      sortObj = { price: 1, createdAt: -1 };
+      sortObj = { status: 1, price: 1, createdAt: -1 };
     } else if (sortParam === 'price-desc' || sortParam === 'most-rare') {
-      sortObj = { price: -1, createdAt: -1 };
+      sortObj = { status: 1, price: -1, createdAt: -1 };
     }
 
     const totalCount = await Timepiece.countDocuments(filter);

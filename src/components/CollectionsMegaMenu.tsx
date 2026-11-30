@@ -108,7 +108,7 @@ export default function CollectionsMegaMenu({ onOpenChange }: CollectionsMegaMen
 
     async function fetchCategories() {
       try {
-        const res = await fetch("/api/admin/categories");
+        const res = await fetch("/api/categories");
         if (!res.ok) return;
         const data = await res.json();
         if (data.success && Array.isArray(data.categories) && data.categories.length > 0) {

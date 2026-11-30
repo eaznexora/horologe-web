@@ -47,7 +47,7 @@ export async function GET(
 
     let filePath: string | null = null;
     for (const cand of candidatePaths) {
-      if (fs.existsSync(cand) && fs.statSync(/*turbopackIgnore: true*/ cand).isFile()) {
+      if (fs.existsSync(/*turbopackIgnore: true*/ cand) && fs.statSync(/*turbopackIgnore: true*/ cand).isFile()) {
         filePath = cand;
         break;
       }

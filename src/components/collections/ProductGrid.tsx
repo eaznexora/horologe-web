@@ -4,7 +4,8 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, X } from "lucide-react";
-import { Product } from "@/lib/catalog";
+import type { Product } from "@/lib/catalog";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 
 export type { Product };
 
@@ -55,7 +56,12 @@ export default function ProductGrid({
   const isMountedRef = useRef(false);
 
   // Core Products & Pagination State
-  const [products, setProducts] = useState<Product[]>(initialProducts || []);
+  const [products, setProducts] = useState<Product[]>(() =>
+    (initialProducts || []).map((p) => ({
+      ...p,
+      image: normalizeProductImageUrl(p.image),
+    }))
+  );
   const [totalCount, setTotalCount] = useState<number>(initialTotalCount);
   const [hasMore, setHasMore] = useState<boolean>(initialHasMore);
   const [page, setPage] = useState<number>(1);
@@ -91,8 +97,8 @@ export default function ProductGrid({
     async function loadMetadata() {
       try {
         const [watchCatRes, catRes] = await Promise.all([
-          fetch("/api/admin/watch-categories"),
-          fetch("/api/admin/categories"),
+          fetch("/api/watch-categories"),
+          fetch("/api/categories"),
         ]);
 
         if (watchCatRes.ok) {
@@ -157,10 +163,20 @@ export default function ProductGrid({
         if (!res.ok) throw new Error("Failed to fetch products");
         const data = await res.json();
 
+        const incoming = Array.isArray(data.products)
+          ? data.products
+          : Array.isArray(data.items)
+          ? data.items
+          : [];
+
         if (!isCancelled && data.success) {
-          setProducts(data.products || []);
-          setTotalCount(data.totalCount || 0);
-          setHasMore(data.hasMore ?? false);
+          const normalizedIncoming = incoming.map((p: Product) => ({
+            ...p,
+            image: normalizeProductImageUrl(p.image),
+          }));
+          setProducts(normalizedIncoming);
+          setTotalCount(data.totalCount || data.total || 0);
+          setHasMore(data.hasMore ?? (data.nextPage !== null && data.nextPage !== undefined));
           setPage(1);
         }
       } catch (err) {
@@ -203,15 +219,27 @@ export default function ProductGrid({
       if (!res.ok) throw new Error("Failed to load more timepieces");
       const data = await res.json();
 
-      if (data.success && Array.isArray(data.products)) {
+      const incoming = Array.isArray(data.products)
+        ? data.products
+        : Array.isArray(data.items)
+        ? data.items
+        : [];
+
+      if (data.success && incoming.length > 0) {
+        const normalizedIncoming = incoming.map((p: Product) => ({
+          ...p,
+          image: normalizeProductImageUrl(p.image),
+        }));
         setProducts((prev) => {
           const existingIds = new Set(prev.map((p) => p.id));
-          const uniqueNew = data.products.filter((p: Product) => !existingIds.has(p.id));
+          const uniqueNew = normalizedIncoming.filter((p: Product) => !existingIds.has(p.id));
           return [...prev, ...uniqueNew];
         });
         setPage(nextPage);
-        setHasMore(data.hasMore ?? false);
-        setTotalCount(data.totalCount || 0);
+        setHasMore(data.hasMore ?? (data.nextPage !== null && data.nextPage !== undefined));
+        setTotalCount(data.totalCount || data.total || 0);
+      } else {
+        setHasMore(false);
       }
     } catch (err) {
       console.error("Failed to load more timepieces on scroll", err);
@@ -234,7 +262,7 @@ export default function ProductGrid({
           loadMore();
         }
       },
-      { rootMargin: "600px" }
+      { rootMargin: "800px" }
     );
 
     observer.observe(sentinel);
@@ -710,6 +738,27 @@ export default function ProductGrid({
                 ))}
               </>
             )}
+          </div>
+        )}
+
+        {/* Luxury Fallback Load More Button */}
+        {hasMore && !isLoading && (
+          <div className="flex justify-center mt-10 mb-6">
+            <button
+              type="button"
+              onClick={() => loadMore()}
+              disabled={isLoadingMore}
+              className="px-8 py-3.5 bg-[#5C4529] hover:bg-[#47341D] text-[#EFE8DD] text-xs uppercase tracking-[0.2em] font-medium transition-colors cursor-pointer border border-[#5C4529] rounded-none shadow-xs disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 select-none"
+            >
+              {isLoadingMore ? (
+                <>
+                  <span className="inline-block w-3.5 h-3.5 border-2 border-[#EFE8DD] border-t-transparent animate-spin rounded-full" />
+                  <span>CURATING TIMEPIECES...</span>
+                </>
+              ) : (
+                <span>LOAD MORE TIMEPIECES</span>
+              )}
+            </button>
           </div>
         )}
 

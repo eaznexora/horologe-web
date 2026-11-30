@@ -89,8 +89,11 @@ export default function Header({ solidBg }: HeaderProps = {}) {
     async function checkAuth() {
       try {
         const res = await fetch("/api/auth/me");
-        if (isMounted) {
-          setIsAuthenticated(res.ok);
+        if (res.ok && isMounted) {
+          const data = await res.json();
+          setIsAuthenticated(Boolean(data.authenticated ?? (data.success && data.user)));
+        } else if (isMounted) {
+          setIsAuthenticated(false);
         }
       } catch {
         if (isMounted) {
