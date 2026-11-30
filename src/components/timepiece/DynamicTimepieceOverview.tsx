@@ -92,11 +92,11 @@ export default function DynamicTimepieceOverview({
   return (
     <section className="w-full bg-[#E7DDD2] text-[#2C241E] pt-6 sm:pt-10 lg:pt-14 pb-2 md:pb-3 lg:pb-4 font-sans select-none">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
-        <div className="flex flex-col md:flex-row items-start justify-between gap-6 md:gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 items-start">
           {/* ========================================================= */}
           {/* 1. LEFT MEDIA GALLERY (TIGHT PORTRAIT & COMPACT THUMBNAILS)*/}
           {/* ========================================================= */}
-          <div className="w-full md:w-auto shrink-0 mb-4 md:mb-0">
+          <div className="w-full md:col-span-6 lg:col-span-5 mb-6 md:mb-0">
             <WatchGallery
               images={images}
               watchName={product.name}
@@ -110,7 +110,7 @@ export default function DynamicTimepieceOverview({
           {/* ========================================================= */}
           {/* 2. RIGHT DETAILS SECTION                                  */}
           {/* ========================================================= */}
-          <div className="w-full flex-1 flex flex-col justify-between py-0.5 relative">
+          <div className="w-full md:col-span-6 lg:col-span-7 flex flex-col justify-between py-0.5 relative">
             {/* Top Details Block */}
             <div>
               {/* Desktop Share Icon at top-right corner of this column */}

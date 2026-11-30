@@ -69,14 +69,14 @@ export default function WatchGallery({
 
   return (
     <div
-      className="flex flex-col sm:flex-row gap-3 items-start w-full select-none"
+      className="w-full flex flex-col-reverse sm:flex-row items-start gap-3 select-none"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* 1. COMPACT VERTICAL THUMBNAIL COLUMN (Left on sm+, Horizontal on < sm) */}
       {images.length > 1 && (
         <div
-          className="flex flex-row sm:flex-col gap-2.5 w-full sm:w-[64px] md:w-[72px] shrink-0 order-2 sm:order-1 overflow-x-auto sm:overflow-y-auto max-h-[580px] py-1 sm:py-0"
+          className="flex flex-row sm:flex-col gap-2.5 w-full sm:w-[64px] md:w-[72px] shrink-0 overflow-x-auto sm:overflow-y-auto max-h-[580px] py-1 sm:py-0"
           style={{ scrollbarWidth: "none" }}
         >
           {images.map((imgSrc, idx) => {
@@ -108,9 +108,9 @@ export default function WatchGallery({
         </div>
       )}
 
-      {/* 2. MAIN GALLERY STAGE (Tight 4:5 Portrait Frame, Zero Clutter) */}
+      {/* 2. MAIN GALLERY STAGE (Explicit flex-1 min-w-0 w-full aspect-[4/5], Zero Clutter) */}
       <div
-        className="flex-1 w-full order-1 sm:order-2 aspect-[4/5] max-w-[460px] bg-[#EFE8DD] border border-[#5C4529]/15 rounded-none relative overflow-hidden shadow-sm"
+        className="relative flex-1 min-w-0 w-full aspect-[4/5] bg-[#EFE8DD] border border-[#5C4529]/15 rounded-none overflow-hidden shadow-sm"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -143,7 +143,7 @@ export default function WatchGallery({
 
         {/* Top-Left: Sold Badge (ONLY overlay control preserved) */}
         {status === "sold" && (
-          <div className="absolute top-3 left-3 z-10 bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs rounded-none pointer-events-none">
+          <div className="absolute top-3 left-3 z-20 bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs rounded-none pointer-events-none">
             ACQUIRED
           </div>
         )}
