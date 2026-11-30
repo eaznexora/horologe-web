@@ -425,18 +425,18 @@ export default function MobileNavDrawer({
 
               {/* Hype Image Button (Matching Desktop Header) */}
               <div className="pt-2">
-                <button
-                  type="button"
+                <a
+                  href="/hype/"
                   onClick={onClose}
-                  aria-label="Hype"
+                  aria-label="Explore Hype"
                   className="w-full h-11 sm:h-12 bg-[#181F31] border border-[#2C364D] hover:border-[#9D7E50] active:scale-[0.99] flex items-center justify-center cursor-pointer select-none rounded-none transition-all duration-200 shadow-xs"
                 >
                   <img
                     src="/assets/logo-button.png"
-                    alt="Logo Button"
-                    className="h-8 sm:h-9 w-auto object-contain cursor-pointer hover:opacity-95 transition-opacity"
+                    alt="Hype"
+                    className="h-8 sm:h-9 w-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
                   />
-                </button>
+                </a>
               </div>
             </div>
           </div>

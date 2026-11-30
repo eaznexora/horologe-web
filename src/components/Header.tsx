@@ -155,13 +155,17 @@ export default function Header({ solidBg }: HeaderProps = {}) {
         </nav>
 
         <div className="hidden md:flex items-center gap-4">
-          <div className="h-10 flex items-center justify-center cursor-pointer select-none">
+          <a
+            href="/hype/"
+            aria-label="Explore Hype"
+            className="h-10 flex items-center justify-center cursor-pointer select-none"
+          >
             <img 
               src="/assets/logo-button.png" 
-              alt="Logo Button" 
-              className="h-10 w-auto object-contain cursor-pointer hover:opacity-95 transition-opacity" 
+              alt="Hype" 
+              className="h-10 w-auto object-contain cursor-pointer hover:opacity-90 transition-opacity" 
             />
-          </div>
+          </a>
 
           <Link href={accountHref}>
             <button 
