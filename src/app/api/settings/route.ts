@@ -39,15 +39,20 @@ export async function GET() {
     console.error('Public Settings API Error:', error);
     return NextResponse.json(
       {
-        success: false,
+        success: true,
         settings: {
-          footerPhone: '+91 99675 89330',
-          footerWhatsapp: '+91 99675 89330',
-          footerEmail: 'info@horologe.com',
+          metaTitle: 'HOROLOGE ROYALE | Certified Luxury Timepieces',
+          metaDescription: 'India’s premier certified luxury watch salon.',
+          metaKeywords: 'luxury watches, rolex, patek philippe, audemars piguet',
           instagramUrl: 'https://instagram.com',
           facebookUrl: 'https://facebook.com',
           whatsappUrl: 'https://wa.me/919967589330',
           phoneCallUrl: 'tel:+919967589330',
+          twitterUrl: '',
+          linkedinUrl: '',
+          footerPhone: '+91 99675 89330',
+          footerWhatsapp: '+91 99675 89330',
+          footerEmail: 'info@horologe.com',
         },
       },
       { status: 200 }

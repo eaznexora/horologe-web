@@ -12,6 +12,7 @@ const MIME_MAP: Record<string, string> = {
   '.webp': 'image/webp',
   '.avif': 'image/avif',
   '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
 };
@@ -22,15 +23,41 @@ export async function GET(
 ) {
   try {
     const { filename } = await params;
-    // Strict sanitization against directory traversal
-    const safeFilename = path.basename(filename);
-    const filePath = path.join(process.cwd(), 'public', 'uploads', 'products', safeFilename);
+    if (!filename) {
+      return new NextResponse('Product media file not specified', { status: 400 });
+    }
 
-    if (!fs.existsSync(filePath)) {
+    let decodedFilename = filename;
+    try {
+      decodedFilename = decodeURIComponent(filename);
+    } catch {
+      decodedFilename = filename;
+    }
+
+    // Strict sanitization against directory traversal
+    const safeFilename = path.basename(decodedFilename);
+
+    // Candidate lookup paths
+    const candidatePaths = [
+      path.join(process.cwd(), 'public', 'uploads', 'products', safeFilename),
+      path.join(process.cwd(), 'public', 'uploads', safeFilename),
+      path.join(process.cwd(), 'public', 'assets', safeFilename),
+      path.join(process.cwd(), 'public', safeFilename),
+    ];
+
+    let filePath: string | null = null;
+    for (const cand of candidatePaths) {
+      if (fs.existsSync(cand) && fs.statSync(/*turbopackIgnore: true*/ cand).isFile()) {
+        filePath = cand;
+        break;
+      }
+    }
+
+    if (!filePath) {
       return new NextResponse('Product media file not found', { status: 404 });
     }
 
-    const stat = fs.statSync(filePath);
+    const stat = fs.statSync(/*turbopackIgnore: true*/ filePath);
     const fileSize = stat.size;
     const ext = path.extname(safeFilename).toLowerCase();
     const contentType = MIME_MAP[ext] || 'application/octet-stream';
@@ -53,7 +80,7 @@ export async function GET(
       }
 
       const chunkSize = end - start + 1;
-      const fileStream = fs.createReadStream(filePath, { start, end });
+      const fileStream = fs.createReadStream(/*turbopackIgnore: true*/ filePath, { start, end });
       const webStream = Readable.toWeb(fileStream);
 
       return new NextResponse(webStream as any, {
@@ -69,7 +96,7 @@ export async function GET(
     }
 
     // Full binary stream for images
-    const fileStream = fs.createReadStream(filePath);
+    const fileStream = fs.createReadStream(/*turbopackIgnore: true*/ filePath);
     const webStream = Readable.toWeb(fileStream);
 
     return new NextResponse(webStream as any, {
@@ -86,4 +113,3 @@ export async function GET(
     return new NextResponse('Internal server error', { status: 500 });
   }
 }
-

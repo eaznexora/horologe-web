@@ -42,6 +42,58 @@ export interface CatalogQueryResult {
   hasMore: boolean;
 }
 
+/**
+ * Normalizes a timepiece image URL.
+ * Converts /api/media/products/... into direct /uploads/products/...
+ * to allow direct static serving by Next.js and Nginx, while supporting
+ * bare filenames, absolute URLs, and fallback to /logo.png.
+ */
+export function normalizeProductImageUrl(url?: string | null): string {
+  if (!url || typeof url !== 'string') return '/logo.png';
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '/logo.png' || trimmed === 'logo.png') return '/logo.png';
+
+  // Remote external images (http/https)
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+
+  // Rewrite /api/media/products/<filename> -> /uploads/products/<filename>
+  if (trimmed.startsWith('/api/media/products/')) {
+    const filename = trimmed.slice('/api/media/products/'.length);
+    return `/uploads/products/${filename}`;
+  }
+
+  // Rewrite /api/media/<subpath> -> /uploads/<subpath>
+  if (trimmed.startsWith('/api/media/')) {
+    const subpath = trimmed.slice('/api/media/'.length);
+    return `/uploads/${subpath}`;
+  }
+
+  // Already starting with /uploads/ or /assets/
+  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/assets/')) {
+    return trimmed;
+  }
+
+  // Uploads/ or assets/ without leading slash
+  if (trimmed.startsWith('uploads/') || trimmed.startsWith('assets/')) {
+    return `/${trimmed}`;
+  }
+
+  // products/ without leading slash
+  if (trimmed.startsWith('products/')) {
+    return `/uploads/${trimmed}`;
+  }
+
+  // Root-relative path (e.g. /image.jpg)
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+
+  // Bare filename (e.g. "omega-speedmaster-1.webp") -> prefix with /uploads/products/
+  return `/uploads/products/${trimmed}`;
+}
+
 export const BENCHMARK_PRODUCT: Product = {
   id: 'p1-benchmark',
   name: 'Rolex Cosmograph Daytona',
@@ -457,7 +509,7 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
       categoryName: p.category?.name || '',
       subCategorySlug: p.subCategory?.slug || '',
       subCategoryName: p.subCategory?.name || '',
-      image: p.images && p.images[0] ? p.images[0] : '/logo.png',
+      image: normalizeProductImageUrl(p.images && p.images[0] ? p.images[0] : '/logo.png'),
       description:
         p.tagline ||
         (p.minorSpecs && p.minorSpecs.length > 0
@@ -529,7 +581,8 @@ export async function getHomepageFeaturedTimepieces(limit = 8): Promise<Product[
 
     const validDocs = rawDocs.filter((p: any) => {
       const img = p.images && p.images[0] ? String(p.images[0]).trim() : '';
-      return img && !img.includes('/logo.png') && !img.includes('placeholder') && !img.endsWith('logo.png');
+      const normalized = normalizeProductImageUrl(img);
+      return normalized && normalized !== '/logo.png' && !normalized.includes('placeholder');
     });
 
     validDocs.sort((a: any, b: any) => {
@@ -555,7 +608,7 @@ export async function getHomepageFeaturedTimepieces(limit = 8): Promise<Product[
       const rawPrice = typeof p.price === 'number' ? p.price : 0;
       const brand = p.watchCategory?.name || p.brand || p.category?.name || 'Horologe';
       const tagline = p.tagline || (p.minorSpecs && p.minorSpecs.length > 0 ? p.minorSpecs.join(' · ') : 'Certified Haute Horlogerie');
-      const image = p.images && p.images[0] ? p.images[0] : '/logo.png';
+      const image = normalizeProductImageUrl(p.images && p.images[0] ? p.images[0] : '/logo.png');
       const status = p.status || (rawPrice === 0 ? 'sold' : 'active');
 
       let displayPrice = '';

@@ -34,8 +34,17 @@ export async function GET() {
   } catch (error: any) {
     console.error('[API_PUBLIC_MENU_BANNER_GET_ERROR]:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to fetch menu banner' },
-      { status: 500, headers: NO_CACHE_HEADERS }
+      {
+        success: true,
+        banner: {
+          key: 'navigation-menu',
+          imageUrl: '',
+          linkUrl: '',
+          caption: '',
+          updatedAt: new Date(),
+        },
+      },
+      { status: 200, headers: NO_CACHE_HEADERS }
     );
   }
 }

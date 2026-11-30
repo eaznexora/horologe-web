@@ -11,13 +11,31 @@ export interface WatchGalleryProps {
   copied?: boolean;
 }
 
+function normalizeWatchImage(url?: string | null): string {
+  if (!url || typeof url !== "string") return "/logo.png";
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === "/logo.png" || trimmed === "logo.png") return "/logo.png";
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  if (trimmed.startsWith("/api/media/products/")) {
+    return `/uploads/products/${trimmed.slice("/api/media/products/".length)}`;
+  }
+  if (trimmed.startsWith("/api/media/")) {
+    return `/uploads/${trimmed.slice("/api/media/".length)}`;
+  }
+  if (trimmed.startsWith("/uploads/") || trimmed.startsWith("/assets/")) return trimmed;
+  if (trimmed.startsWith("uploads/") || trimmed.startsWith("assets/")) return `/${trimmed}`;
+  if (trimmed.startsWith("products/")) return `/uploads/${trimmed}`;
+  if (trimmed.startsWith("/")) return trimmed;
+  return `/uploads/products/${trimmed}`;
+}
+
 export default function WatchGallery({
   images: rawImages,
   watchName,
   status,
 }: WatchGalleryProps) {
-  // Filter out falsy/empty values; guarantee at least one valid image
-  const cleanImages = (rawImages || []).filter(Boolean);
+  // Filter out falsy/empty values; normalize paths; guarantee at least one valid image
+  const cleanImages = (rawImages || []).filter(Boolean).map(normalizeWatchImage);
   const images = cleanImages.length > 0 ? cleanImages : ["/logo.png"];
 
   const [activeIndex, setActiveIndex] = useState(0);
