@@ -234,7 +234,7 @@ export default function ProductGrid({
           loadMore();
         }
       },
-      { rootMargin: "400px" }
+      { rootMargin: "600px" }
     );
 
     observer.observe(sentinel);
@@ -632,7 +632,7 @@ export default function ProductGrid({
                 <Link
                   key={product.id}
                   href={product.href && product.href !== "#" ? product.href : "/timepiece"}
-                  className="group flex flex-col bg-[#E7DDD2] h-full cursor-pointer"
+                  className="group flex flex-col bg-[#E7DDD2] h-full cursor-pointer animate-in fade-in duration-300"
                 >
                   {/* Watch Image & Desktop Hover Overlay */}
                   <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D8CCC0]/40 shadow-sm group-hover:shadow-md transition-shadow duration-500">
@@ -649,7 +649,7 @@ export default function ProductGrid({
                       }}
                     />
 
-                    {/* Status Badge for Sold Timepieces */}
+                    {/* Status Badge for Sold Timepieces - Top-Left Frame Only */}
                     {product.status === "sold" && (
                       <div className="absolute top-3 left-3 z-10 bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs">
                         ACQUIRED
@@ -673,16 +673,9 @@ export default function ProductGrid({
                   {/* Card Details Container — COMPLETELY HIDDEN ON DESKTOP (md:!hidden), VISIBLE ONLY ON MOBILE */}
                   <div className="flex flex-col md:!hidden pt-3.5 pb-2 px-1 justify-between flex-grow bg-[#E7DDD2]">
                     <div>
-                      <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                        <h3 className="font-serif text-[17px] sm:text-[18px] text-[#6D5438] leading-[1.15]">
-                          {product.name}
-                        </h3>
-                        {product.status === "sold" && (
-                          <span className="shrink-0 text-[9px] tracking-widest uppercase bg-[#2C241E] text-[#EFE8DD] px-1.5 py-0.5 border border-[#5C4529]/40 font-medium">
-                            ACQUIRED
-                          </span>
-                        )}
-                      </div>
+                      <h3 className="font-serif text-[17px] sm:text-[18px] text-[#6D5438] leading-[1.15] mb-1.5">
+                        {product.name}
+                      </h3>
                       <p className="font-sans text-[11px] sm:text-[12px] text-[#827466] leading-snug mb-3">
                         {product.description}
                       </p>
@@ -696,21 +689,32 @@ export default function ProductGrid({
                 </Link>
               );
             })}
+
+            {/* Pinterest-style Skeleton Watch Cards during scroll pagination */}
+            {isLoadingMore && (
+              <>
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={`scroll-skeleton-${idx}`}
+                    className="flex flex-col bg-[#E7DDD2] h-full rounded-none overflow-hidden animate-pulse animate-in fade-in duration-300"
+                  >
+                    <div className="relative w-full aspect-[4/5] bg-[#EFE8DD] border border-[#5C4529]/15 rounded-none flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-none bg-[#E7DDD2]/70 border border-[#5C4529]/10" />
+                    </div>
+                    <div className="pt-3.5 pb-2 px-1 space-y-2">
+                      <div className="h-4 w-3/4 bg-[#EFE8DD] rounded-none" />
+                      <div className="h-3 w-1/2 bg-[#EFE8DD]/70 rounded-none" />
+                      <div className="h-7 w-full bg-[#EFE8DD]/50 border border-[#5C4529]/10 rounded-none md:hidden" />
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         )}
 
         {/* 3. INFINITE SCROLL SENTINEL & FOOTER STATUS */}
         <div ref={sentinelRef} className="h-6 w-full pointer-events-none" />
-
-        {/* Loading More Indicator */}
-        {isLoadingMore && (
-          <div className="flex items-center justify-center gap-3 py-8">
-            <div className="w-4 h-4 border-2 border-[#5C4529]/30 border-t-[#5C4529] rounded-full animate-spin" />
-            <span className="text-xs uppercase tracking-[0.2em] text-[#5C4529] font-medium font-serif">
-              Loading more timepieces...
-            </span>
-          </div>
-        )}
 
         {/* Dynamic Item Counter & End of Catalog Marker */}
         {!isLoading && products.length > 0 && (
