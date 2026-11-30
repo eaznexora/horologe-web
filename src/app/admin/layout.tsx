@@ -13,7 +13,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="admin-panel relative min-h-screen h-screen flex flex-col md:flex-row overflow-hidden bg-[#EFE6DC] text-[#2C241E] font-sans antialiased selection:bg-[#DFD2C2] selection:text-[#2C241E]">
+    <div className="admin-panel relative min-h-screen h-screen flex flex-col md:flex-row w-full max-w-full min-w-0 overflow-hidden bg-[#EFE6DC] text-[#2C241E] font-sans antialiased selection:bg-[#DFD2C2] selection:text-[#2C241E]">
       {/* Background Editorial Canvas Texture & Atmospheric Staging */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <Image

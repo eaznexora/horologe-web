@@ -582,7 +582,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-36">
+    <div className="w-full max-w-full min-w-0 mx-auto py-2 pb-16">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-20 right-6 z-50 bg-[#2C241E] text-[#FAF6F0] px-4 py-2.5 rounded-xl shadow-xl border border-[#D4C6B3]/60 text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
@@ -716,9 +716,9 @@ export default function EditProductPage({ params }: EditProductPageProps) {
       )}
 
       {/* 2. Main Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px] gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start w-full max-w-full min-w-0">
         {/* LEFT COLUMN */}
-        <div className="space-y-6">
+        <div className="xl:col-span-8 min-w-0 space-y-6">
           {/* SECTION 1: CORE PRODUCT IDENTITY & TECHNICAL CATALOGING */}
           <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-6 shadow-[0_12px_36px_rgba(80,60,40,0.05)]">
             <div className="flex items-center gap-2 pb-3 mb-4 border-b border-[#D4C6B3]/50">
@@ -1333,7 +1333,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
         </div>
 
         {/* RIGHT COLUMN: 4 IMAGES & LIVE CARD PREVIEW */}
-        <div className="space-y-6 lg:sticky lg:top-6">
+        <div className="xl:col-span-4 min-w-0 space-y-6 xl:sticky xl:top-6">
           <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-6 shadow-[0_12px_36px_rgba(80,60,40,0.05)]">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#D4C6B3]/50">
               <div className="flex items-center gap-2">
@@ -1416,11 +1416,11 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             </div>
 
             {/* Slots 2, 3, 4 Grid */}
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2 w-full min-w-0">
               {imageSlots.slice(1).map((slot, index) => {
                 const actualIndex = index + 1;
                 return (
-                  <div key={slot.id} className="flex flex-col">
+                  <div key={slot.id} className="flex flex-col min-w-0">
                     <span className="text-[10px] text-[#7A6C5E] font-medium mb-1 truncate">
                       Slot {slot.id}
                     </span>
@@ -1497,10 +1497,10 @@ export default function EditProductPage({ params }: EditProductPageProps) {
       </div>
 
       {/* 3. Sticky Action Bar: Cancel links back to /admin/products, Update Timepiece submits PUT */}
-      <div className="fixed bottom-0 right-0 left-0 md:left-[260px] bg-white/80 backdrop-blur-xl border-t border-white/70 py-4 px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-3 z-30 shadow-[0_-4px_24px_rgba(44,36,30,0.08)]">
-        <div className="flex items-center gap-2 overflow-hidden w-full sm:w-auto">
+      <div className="sticky bottom-0 z-30 w-full max-w-full min-w-0 bg-[#EFE8DD]/95 backdrop-blur-xl border border-[#D4C6B3]/60 py-3.5 px-4 sm:px-6 rounded-none sm:rounded-2xl shadow-[0_-4px_24px_rgba(44,36,30,0.08)] mt-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-hidden w-full sm:w-auto min-w-0 flex-1">
           <span className="w-2.5 h-2.5 rounded-full bg-[#5C4529] shrink-0" />
-          <span className="text-xs font-medium text-[#2C241E] truncate">
+          <span className="text-xs font-medium text-[#2C241E] truncate min-w-0 flex-1">
             {name
               ? `${name} — ${priceNum > 0 ? formatINR(priceNum) : "Price Unassigned"}`
               : "Timepiece Record Edit"}
@@ -1512,7 +1512,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
           <Link
             href="/admin/products"
             className="text-[#8C7A6B] hover:text-[#2C241E] text-xs font-medium px-4 py-2 transition-colors cursor-pointer"
@@ -1524,7 +1524,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             type="button"
             disabled={isSubmitting}
             onClick={handleUpdate}
-            className="bg-[#5C4529] hover:bg-[#47341D] text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-2"
+            className="bg-[#5C4529] hover:bg-[#47341D] text-white text-xs font-semibold px-6 py-2.5 rounded-none sm:rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-2"
           >
             {isSubmitting && <Loader2 size={13} className="animate-spin" />}
             <span>{isSubmitting ? "Updating..." : "Update Timepiece"}</span>
