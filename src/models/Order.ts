@@ -43,7 +43,7 @@ export interface IOrderFinancials {
 
 export interface IOrderPaymentGateway {
   gateway: string; // "razorpay"
-  method?: string; // "bank_transfer_rtgs_neft" | "card" | "upi"
+  method?: string; // "bank_transfer_rtgs_neft" | "card" | "upi" | "SMART_COLLECT_RTGS"
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   razorpayVirtualAccountId?: string;
@@ -52,8 +52,10 @@ export interface IOrderPaymentGateway {
     ifsc?: string;
     bankName?: string;
     beneficiaryName?: string;
+    status?: string;
   };
-  paymentStatus: 'pending' | 'captured' | 'failed';
+  paymentStatus: 'pending' | 'captured' | 'failed' | 'PENDING' | 'PAID' | 'FAILED';
+  utrNumber?: string;
 }
 
 export interface IOrder {
@@ -63,6 +65,17 @@ export interface IOrder {
   invoiceDate?: Date;
   customerGstin?: string;
   customerPan?: string;
+  panNumber?: string; // Alias for customerPan
+  utrNumber?: string; // Bank RTGS/NEFT UTR reference
+  paymentStatus?: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'pending' | 'captured' | 'failed';
+  orderStatus?: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'DELIVERED';
+  paymentMethod?: string;
+  paidAt?: Date;
+  virtualAccountStatus?: 'active' | 'closed';
+  virtualAccountNumber?: string;
+  virtualAccountIfsc?: string;
+  razorpayVirtualAccountId?: string;
+  razorpayPaymentId?: string;
   userId?: mongoose.Types.ObjectId;
   customerSnapshot: {
     name: string;
@@ -141,9 +154,9 @@ const PaymentGatewaySchema = new Schema<IOrderPaymentGateway>(
     },
     paymentStatus: {
       type: String,
-      enum: ['pending', 'captured', 'failed'],
       default: 'pending',
     },
+    utrNumber: { type: String, default: '' },
   },
   { _id: false }
 );
@@ -155,6 +168,17 @@ const OrderSchema = new Schema<IOrder>(
     invoiceDate: { type: Date },
     customerGstin: { type: String, default: '' },
     customerPan: { type: String, default: '' },
+    panNumber: { type: String, default: '' },
+    utrNumber: { type: String, default: '' },
+    paymentStatus: { type: String, default: 'PENDING' },
+    orderStatus: { type: String, default: 'PENDING' },
+    paymentMethod: { type: String, default: 'SMART_COLLECT_RTGS' },
+    paidAt: { type: Date },
+    virtualAccountStatus: { type: String, default: 'active' },
+    virtualAccountNumber: { type: String, default: '' },
+    virtualAccountIfsc: { type: String, default: '' },
+    razorpayVirtualAccountId: { type: String, default: '' },
+    razorpayPaymentId: { type: String, default: '' },
     userId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     customerSnapshot: {
       name: { type: String, required: true },

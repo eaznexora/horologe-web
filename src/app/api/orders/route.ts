@@ -384,3 +384,53 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function GET(req: NextRequest) {
+  try {
+    await connectToDatabase();
+    const { searchParams } = new URL(req.url);
+    const orderNumber = searchParams.get('orderNumber');
+    const orderId = searchParams.get('id');
+
+    if (!orderNumber && !orderId) {
+      return NextResponse.json(
+        { success: false, error: 'orderNumber or id parameter is required.' },
+        { status: 400 }
+      );
+    }
+
+    const query: any = {};
+    if (orderNumber) query.orderNumber = orderNumber;
+    else if (orderId && mongoose.Types.ObjectId.isValid(orderId)) query._id = orderId;
+
+    const order = await Order.findOne(query).lean();
+    if (!order) {
+      return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
+    }
+
+    const isPaid =
+      order.paymentStatus === 'PAID' ||
+      order.paymentGateway?.paymentStatus === 'captured';
+
+    return NextResponse.json({
+      success: true,
+      order: {
+        orderNumber: order.orderNumber,
+        invoiceNumber: order.invoiceNumber,
+        paymentStatus: isPaid ? 'PAID' : (order.paymentStatus || 'PENDING'),
+        orderStatus: isPaid ? 'CONFIRMED' : (order.orderStatus || 'PENDING'),
+        fulfillmentStatus: order.fulfillmentStatus || 'Processing',
+        utrNumber: order.utrNumber || (order.paymentGateway as any)?.utrNumber || '',
+        paidAt: order.paidAt,
+        totalAmount: order.financials?.totalAmount || 0,
+        customerName: order.customerSnapshot?.name,
+        virtualAccountStatus: order.virtualAccountStatus || 'active',
+      },
+    });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Failed to retrieve order';
+    console.error('[API_ORDERS_GET_ERROR]:', error);
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+  }
+}
+
+

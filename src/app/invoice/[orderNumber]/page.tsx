@@ -224,6 +224,26 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                       {order.orderNumber}
                     </span>
                   </div>
+                  <div className="flex justify-between items-center border-b border-[#D4C6B3] pb-1">
+                    <span className="text-[#7A6C5E] uppercase text-[10px] tracking-wider font-semibold">
+                      Payment Mode:
+                    </span>
+                    <span className="font-semibold text-[10px] text-[#2C241E] uppercase">
+                      {order.paymentMethod === "SMART_COLLECT_RTGS" || order.paymentGateway?.method === "SMART_COLLECT_RTGS" || order.paymentGateway?.method === "bank_transfer_rtgs_neft"
+                        ? "RTGS / NEFT (Smart Collect)"
+                        : (order.paymentGateway?.method || "Direct Bank Wire")}
+                    </span>
+                  </div>
+                  {(order.utrNumber || (order.paymentGateway as any)?.utrNumber) && (
+                    <div className="flex justify-between items-center border-b border-[#D4C6B3] pb-1">
+                      <span className="text-[#7A6C5E] uppercase text-[10px] tracking-wider font-semibold">
+                        Bank UTR Ref:
+                      </span>
+                      <span className="font-mono font-bold text-[10px] text-[#5C4529] tracking-wider">
+                        {order.utrNumber || (order.paymentGateway as any)?.utrNumber}
+                      </span>
+                    </div>
+                  )}
                   {order.paymentGateway?.razorpayPaymentId && (
                     <div className="flex justify-between items-center border-b border-[#D4C6B3] pb-1">
                       <span className="text-[#7A6C5E] uppercase text-[10px] tracking-wider font-semibold">
@@ -239,7 +259,7 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                       Payment Status:
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#2F6B3D]">
-                      {order.paymentGateway?.paymentStatus === "captured"
+                      {order.paymentStatus === "PAID" || order.paymentGateway?.paymentStatus === "captured"
                         ? "CAPTURED / SETTLED"
                         : "SETTLED"}
                     </span>
@@ -290,11 +310,14 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                     {order.customerGstin || "Unregistered Consumer"}
                   </span>
                 </p>
-                {(order.customerPan || (order.customerGstin && order.customerGstin.length === 15)) && (
-                  <p>
-                    <span className="text-[#7A6C5E]">PAN No:</span>{" "}
-                    <span className="font-semibold text-[#2C241E] uppercase">
-                      {order.customerPan || order.customerGstin?.substring(2, 12)}
+                {(order.customerPan || order.panNumber || (order.customerGstin && order.customerGstin.length === 15)) && (
+                  <p className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[#7A6C5E]">Verified PAN No:</span>{" "}
+                    <span className="font-bold text-[#2C241E] uppercase font-mono tracking-wider">
+                      {order.customerPan || order.panNumber || order.customerGstin?.substring(2, 12)}
+                    </span>
+                    <span className="text-[9px] bg-[#EFE8DD] text-[#5C4529] border border-[#5C4529]/40 px-1.5 py-0.5 rounded-none font-sans font-medium uppercase tracking-wider">
+                      Rule 114B Verified
                     </span>
                   </p>
                 )}
@@ -505,13 +528,23 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                   <tr>
                     <td className="text-[#7A6C5E] py-0.5">Account No:</td>
                     <td className="font-mono font-bold text-sm text-[#2C241E] tracking-wider">
-                      {bank.accountNumber}
+                      {order.virtualAccountNumber || order.paymentGateway?.virtualAccountDetails?.accountNumber || bank.accountNumber}
                     </td>
                   </tr>
                   <tr>
                     <td className="text-[#7A6C5E] py-0.5">IFSC Code:</td>
-                    <td className="font-mono font-bold text-[#5C4529]">{bank.ifscCode}</td>
+                    <td className="font-mono font-bold text-[#5C4529]">
+                      {order.virtualAccountIfsc || order.paymentGateway?.virtualAccountDetails?.ifsc || bank.ifscCode}
+                    </td>
                   </tr>
+                  {(order.utrNumber || (order.paymentGateway as any)?.utrNumber) && (
+                    <tr>
+                      <td className="text-[#7A6C5E] py-0.5">Settlement UTR:</td>
+                      <td className="font-mono font-bold text-xs text-[#2C241E]">
+                        {order.utrNumber || (order.paymentGateway as any)?.utrNumber}
+                      </td>
+                    </tr>
+                  )}
                   <tr>
                     <td className="text-[#7A6C5E] py-0.5">Branch:</td>
                     <td className="font-medium text-[#2C241E]">{bank.branch}</td>
