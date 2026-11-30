@@ -290,6 +290,14 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                     {order.customerGstin || "Unregistered Consumer"}
                   </span>
                 </p>
+                {(order.customerPan || (order.customerGstin && order.customerGstin.length === 15)) && (
+                  <p>
+                    <span className="text-[#7A6C5E]">PAN No:</span>{" "}
+                    <span className="font-semibold text-[#2C241E] uppercase">
+                      {order.customerPan || order.customerGstin?.substring(2, 12)}
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
 

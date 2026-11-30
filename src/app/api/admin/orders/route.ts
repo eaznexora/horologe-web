@@ -31,6 +31,7 @@ export async function GET(req: NextRequest) {
         { orderNumber: { $regex: search, $options: 'i' } },
         { invoiceNumber: { $regex: search, $options: 'i' } },
         { customerGstin: { $regex: search, $options: 'i' } },
+        { customerPan: { $regex: search, $options: 'i' } },
         { 'customerSnapshot.name': { $regex: search, $options: 'i' } },
         { 'customerSnapshot.email': { $regex: search, $options: 'i' } },
         { 'customerSnapshot.phone': { $regex: search, $options: 'i' } },

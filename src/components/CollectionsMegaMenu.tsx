@@ -63,7 +63,10 @@ const STATIC_FALLBACK_CATEGORIES: DynamicCategory[] = [
     name: "Sold Watches",
     slug: "sold-watches",
     rank: 5,
-    subcategories: [],
+    subcategories: [
+      { _id: "sub-7", name: "Men's Collection", slug: "sold-watches-mens-collection" },
+      { _id: "sub-8", name: "Women's Collection", slug: "sold-watches-womens-collection" },
+    ],
   },
 ];
 

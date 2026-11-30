@@ -62,6 +62,46 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // KYC & Tax Identification Validation: PAN is mandatory if GSTIN is not provided
+    const cleanGstin = customerGstin ? String(customerGstin).trim().toUpperCase() : '';
+    let cleanPan = customerPan ? String(customerPan).trim().toUpperCase() : '';
+    const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+
+    if (!cleanGstin) {
+      if (!cleanPan) {
+        return NextResponse.json(
+          { success: false, error: 'PAN Number is mandatory when GSTIN is not provided.' },
+          { status: 400 }
+        );
+      }
+      if (!PAN_REGEX.test(cleanPan)) {
+        return NextResponse.json(
+          { success: false, error: 'Invalid PAN Number format. Must be 10 characters (e.g. ABCDE1234F).' },
+          { status: 400 }
+        );
+      }
+    } else {
+      if (!GSTIN_REGEX.test(cleanGstin)) {
+        return NextResponse.json(
+          { success: false, error: 'Invalid GSTIN format. Must be 15 characters (e.g. 27ABCDE1234F1Z5).' },
+          { status: 400 }
+        );
+      }
+      // If PAN was not provided explicitly, auto-derive from embedded characters 2..12 in GSTIN
+      if (!cleanPan && cleanGstin.length === 15) {
+        const derivedPan = cleanGstin.substring(2, 12);
+        if (PAN_REGEX.test(derivedPan)) {
+          cleanPan = derivedPan;
+        }
+      } else if (cleanPan && !PAN_REGEX.test(cleanPan)) {
+        return NextResponse.json(
+          { success: false, error: 'Invalid PAN Number format. Must be 10 characters (e.g. ABCDE1234F).' },
+          { status: 400 }
+        );
+      }
+    }
+
     // Normalize items
     const normalizedItems = items.map((it: any) => ({
       timepieceId: it.timepieceId && mongoose.Types.ObjectId.isValid(it.timepieceId)
@@ -225,8 +265,8 @@ export async function POST(req: NextRequest) {
 
     const newOrder = new Order({
       orderNumber,
-      customerGstin: customerGstin ? String(customerGstin).trim().toUpperCase() : '',
-      customerPan: customerPan ? String(customerPan).trim().toUpperCase() : '',
+      customerGstin: cleanGstin,
+      customerPan: cleanPan,
       userId: authenticatedUserId,
       customerSnapshot: {
         name: customerSnapshot.name.trim(),

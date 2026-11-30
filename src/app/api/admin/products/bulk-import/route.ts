@@ -314,14 +314,15 @@ export async function POST(req: NextRequest) {
         normalizedImages.push(primaryImage);
       }
 
-      // 5. Match category triad with graceful default fallback
+      // 5. Match category triad with auto-registration of missing categories
       let assignedCategory: any = defaultParentCategory?._id;
       let assignedSubCategory: any = null;
       let assignedWatchCategory: any = null;
 
-      const rawCat = (row.category || row.Category || '').trim().toLowerCase();
+      const rawCatOriginal = (row.category || row.Category || '').trim();
+      const rawCat = rawCatOriginal.toLowerCase();
       if (rawCat) {
-        const matched = allCategories.find(
+        let matched = allCategories.find(
           (c: any) =>
             (c.name && c.name.toLowerCase() === rawCat) ||
             (c.slug && c.slug.toLowerCase() === rawCat)
@@ -333,11 +334,33 @@ export async function POST(req: NextRequest) {
           } else {
             assignedCategory = matched._id;
           }
+        } else {
+          // Auto-register top-level category if missing (e.g. "Sold Watches", "Pre-Owned")
+          try {
+            const formattedCatName = rawCatOriginal
+              .split(/[\s_-]+/)
+              .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+              .join(' ');
+            const newCatSlug = generateSlug(rawCatOriginal);
+            const createdCat = await Category.create({
+              name: formattedCatName,
+              slug: newCatSlug || `cat-${Date.now()}`,
+              parentId: null,
+              rank: allCategories.filter((c: any) => !c.parentId).length + 1,
+              status: 'active',
+              isTopCategory: false,
+            });
+            allCategories.push(createdCat.toObject());
+            assignedCategory = createdCat._id;
+          } catch (err) {
+            console.warn('Failed to auto-create category in bulk import:', err);
+          }
         }
       }
 
-      // Match explicit subCategory if provided
-      const rawSubCat = (row.subCategory || row.SubCategory || row.subcategory || '').trim().toLowerCase();
+      // Match explicit subCategory if provided (e.g. "Men's Collection", "Women's Collection")
+      const rawSubCatOriginal = (row.subCategory || row.SubCategory || row.subcategory || '').trim();
+      const rawSubCat = rawSubCatOriginal.toLowerCase();
       if (rawSubCat) {
         let matchedSub = allCategories.find(
           (c: any) =>
@@ -356,17 +379,42 @@ export async function POST(req: NextRequest) {
         }
         if (matchedSub) {
           assignedSubCategory = matchedSub._id;
+        } else if (assignedCategory) {
+          // Auto-register subcategory under assignedCategory if missing
+          try {
+            const parentCatObj = allCategories.find((c: any) => String(c._id) === String(assignedCategory));
+            const parentSlug = parentCatObj?.slug || 'cat';
+            const formattedSubName = rawSubCatOriginal.toLowerCase().includes("men")
+              ? (rawSubCatOriginal.toLowerCase().includes("women") || rawSubCatOriginal.toLowerCase().includes("ladies")
+                  ? "Women's Collection"
+                  : "Men's Collection")
+              : rawSubCatOriginal;
+            const subSlug = `${parentSlug}-${generateSlug(formattedSubName)}`;
+            const createdSub = await Category.create({
+              name: formattedSubName,
+              slug: subSlug,
+              parentId: assignedCategory,
+              rank: allCategories.filter((c: any) => String(c.parentId) === String(assignedCategory)).length + 1,
+              status: 'active',
+              isTopCategory: false,
+            });
+            allCategories.push(createdSub.toObject());
+            assignedSubCategory = createdSub._id;
+          } catch (err) {
+            console.warn('Failed to auto-create subcategory in bulk import:', err);
+          }
         }
       }
 
-      // Match watchCategory (Catalog Filter Pill, e.g. Rolex, Omega)
-      const rawWatchCat = (
+      // Match watchCategory (Normalized Brand / Maison, e.g. Audemars Piguet, Rolex, Bvlgari)
+      const rawWatchCatOriginal = (
         row.watchCategory ||
         row.WatchCategory ||
         row.brand ||
         row.Brand ||
         ''
-      ).trim().toLowerCase();
+      ).trim();
+      const rawWatchCat = rawWatchCatOriginal.toLowerCase();
 
       if (rawWatchCat) {
         const matchedWatchCat = allWatchCategories.find(
@@ -378,7 +426,7 @@ export async function POST(req: NextRequest) {
           assignedWatchCategory = matchedWatchCat._id;
         } else {
           try {
-            const watchCatName = (row.watchCategory || row.brand || '').trim();
+            const watchCatName = rawWatchCatOriginal;
             if (watchCatName) {
               const newSlug = generateSlug(watchCatName);
               const createdWatchCat = await WatchCategory.create({

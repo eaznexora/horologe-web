@@ -48,32 +48,39 @@ export const DEFAULT_STOREFRONT_CATEGORIES: DefaultCategorySeedItem[] = [
     rank: 5,
     isTopCategory: false,
     status: 'active',
-    subcategories: [],
+    subcategories: ["Men's Collection", "Women's Collection"],
   },
 ];
 
 /**
  * Ensures that the default storefront categories and subcategories exist in MongoDB.
- * If the collection has 0 documents, it automatically seeds all 5 primary root categories
- * and their respective subcategories with matching parentId links.
- * If categories already exist (countDocuments() > 0), it skips seeding immediately.
+ * Idempotently verifies and registers root categories and their respective subcategories
+ * without overwriting custom admin-created categories.
  */
 export async function ensureDefaultCategories(): Promise<boolean> {
   try {
-    const count = await Category.countDocuments();
-    if (count > 0) {
-      return false; // Already populated, skip to preserve admin changes
-    }
+    let anyCreated = false;
 
     for (const item of DEFAULT_STOREFRONT_CATEGORIES) {
-      const parent = await Category.create({
-        name: item.name,
-        slug: item.slug,
-        parentId: null,
-        rank: item.rank,
-        isTopCategory: item.isTopCategory,
-        status: item.status,
+      // Find or create the root category
+      let parent = await Category.findOne({
+        $or: [
+          { slug: item.slug },
+          { name: { $regex: new RegExp(`^${item.name}$`, 'i') }, parentId: null },
+        ],
       });
+
+      if (!parent) {
+        parent = await Category.create({
+          name: item.name,
+          slug: item.slug,
+          parentId: null,
+          rank: item.rank,
+          isTopCategory: item.isTopCategory,
+          status: item.status,
+        });
+        anyCreated = true;
+      }
 
       let subRank = 1;
       for (const subName of item.subcategories) {
@@ -82,18 +89,28 @@ export async function ensureDefaultCategories(): Promise<boolean> {
           .replace(/[^\w\s-]/g, '')
           .replace(/\s+/g, '-')}`;
 
-        await Category.create({
-          name: subName,
-          slug: subSlug,
-          parentId: parent._id,
-          rank: subRank++,
-          isTopCategory: false,
-          status: 'active',
+        const existingSub = await Category.findOne({
+          $or: [
+            { slug: subSlug },
+            { name: { $regex: new RegExp(`^${subName}$`, 'i') }, parentId: parent._id },
+          ],
         });
+
+        if (!existingSub) {
+          await Category.create({
+            name: subName,
+            slug: subSlug,
+            parentId: parent._id,
+            rank: subRank++,
+            isTopCategory: false,
+            status: 'active',
+          });
+          anyCreated = true;
+        }
       }
     }
 
-    return true; // Newly seeded
+    return anyCreated;
   } catch (error) {
     console.error('[ENSURE_DEFAULT_CATEGORIES_ERROR]:', error);
     return false;

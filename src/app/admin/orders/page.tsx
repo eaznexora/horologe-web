@@ -39,6 +39,7 @@ interface OrderRecord {
   invoiceNumber?: string;
   invoiceDate?: string;
   customerGstin?: string;
+  customerPan?: string;
   customerSnapshot: {
     name: string;
     email: string;
@@ -297,7 +298,7 @@ export default function AdminOrdersPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by Order #, Inv #57, Client Name, GSTIN, Email, Watch..."
+              placeholder="Search by Order #, Inv #57, Client Name, GSTIN, PAN, Email, Watch..."
               className="w-full bg-[#FAF6F0] border border-[#D4C6B3] pl-10 pr-4 py-2.5 text-xs text-[#2C241E] placeholder:text-[#9E8D7E] rounded-none outline-none focus:border-[#5C4529]"
             />
           </div>
@@ -404,11 +405,15 @@ export default function AdminOrdersPage() {
                           <span className="text-[11px] text-[#7A6C5E] block font-mono">
                             {order.customerSnapshot?.email}
                           </span>
-                          {order.customerGstin && (
+                          {order.customerGstin ? (
                             <span className="text-[10px] text-[#5C4529] block font-mono font-semibold">
                               GSTIN: {order.customerGstin}
                             </span>
-                          )}
+                          ) : order.customerPan ? (
+                            <span className="text-[10px] text-[#2C241E] block font-mono font-semibold">
+                              PAN: {order.customerPan}
+                            </span>
+                          ) : null}
                         </div>
                       </td>
 
@@ -566,11 +571,22 @@ export default function AdminOrdersPage() {
                 <p className="text-[#554A40] font-mono">
                   Tel: {selectedOrder.customerSnapshot?.phone} | Email: {selectedOrder.customerSnapshot?.email}
                 </p>
-                {selectedOrder.customerGstin && (
-                  <p className="text-[#5C4529] font-mono font-bold mt-1">
-                    GSTIN: {selectedOrder.customerGstin}
-                  </p>
-                )}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 pt-1 border-t border-[#EFE8DD] text-xs">
+                  {selectedOrder.customerGstin ? (
+                    <p className="text-[#5C4529] font-mono font-bold">
+                      GSTIN: {selectedOrder.customerGstin}
+                    </p>
+                  ) : (
+                    <p className="text-[#8C7A6B] font-mono text-[11px]">
+                      GSTIN: Unregistered Consumer
+                    </p>
+                  )}
+                  {(selectedOrder.customerPan || (selectedOrder.customerGstin && selectedOrder.customerGstin.length === 15)) && (
+                    <p className="text-[#2C241E] font-mono font-bold">
+                      PAN: {selectedOrder.customerPan || selectedOrder.customerGstin?.substring(2, 12)}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Items List */}

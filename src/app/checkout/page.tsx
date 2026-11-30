@@ -69,6 +69,7 @@ function CheckoutContent() {
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [customerGstin, setCustomerGstin] = useState("");
+  const [customerPan, setCustomerPan] = useState("");
 
   const [addressLine1, setAddressLine1] = useState("");
   const [addressLine2, setAddressLine2] = useState("");
@@ -313,6 +314,32 @@ function CheckoutContent() {
       return;
     }
 
+    // KYC & Tax Identification Validation: PAN is mandatory if GSTIN is not provided
+    const cleanGstin = customerGstin.trim().toUpperCase();
+    const cleanPan = customerPan.trim().toUpperCase();
+    const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+
+    if (!cleanGstin) {
+      if (!cleanPan) {
+        setFormError("PAN Number is mandatory for individual / non-GSTIN acquisitions under Indian luxury compliance.");
+        return;
+      }
+      if (!PAN_REGEX.test(cleanPan)) {
+        setFormError("Invalid PAN Number format. Must be 10 characters (e.g. ABCDE1234F).");
+        return;
+      }
+    } else {
+      if (!GSTIN_REGEX.test(cleanGstin)) {
+        setFormError("Invalid GSTIN format. Must be 15 characters (e.g. 27ABCDE1234F1Z5).");
+        return;
+      }
+      if (cleanPan && !PAN_REGEX.test(cleanPan)) {
+        setFormError("Invalid PAN Number format. Must be 10 characters (e.g. ABCDE1234F).");
+        return;
+      }
+    }
+
     let resolvedShipping: SavedAddress;
 
     if (!isAddingNewAddress && savedAddresses.length > 0 && savedAddresses[selectedAddressIndex]) {
@@ -348,7 +375,8 @@ function CheckoutContent() {
           email: contactEmail.trim().toLowerCase(),
           phone: contactPhone.trim(),
         },
-        customerGstin: customerGstin.trim().toUpperCase() || undefined,
+        customerGstin: cleanGstin || undefined,
+        customerPan: cleanPan || (cleanGstin.length === 15 ? cleanGstin.substring(2, 12) : undefined),
         items: [
           {
             timepieceId: timepiece.id,
@@ -638,7 +666,7 @@ function CheckoutContent() {
                   />
                 </div>
 
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
                     GSTIN NUMBER (OPTIONAL — FOR BUSINESS TAX INVOICE)
                   </label>
@@ -646,12 +674,55 @@ function CheckoutContent() {
                     type="text"
                     maxLength={15}
                     value={customerGstin}
-                    onChange={(e) => setCustomerGstin(e.target.value.toUpperCase())}
-                    placeholder="e.g. 27CMVPM3742G2ZJ (15-Digit GSTIN)"
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "");
+                      setCustomerGstin(val);
+                      if (val.length === 15 && !customerPan) {
+                        const extractedPan = val.substring(2, 12);
+                        if (/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(extractedPan)) {
+                          setCustomerPan(extractedPan);
+                        }
+                      }
+                    }}
+                    placeholder="E.G. 27ABCDE1234F1Z5"
                     className="w-full bg-[#EFE8DD]/70 border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3.5 focus:border-[#5C4529] focus:ring-1 focus:ring-[#5C4529] text-xs outline-none transition-all uppercase tracking-wider font-mono"
                   />
                   <p className="text-[11px] text-[#8C7A6B] mt-1.5 font-light">
-                    If purchasing under a registered corporate entity, enter your 15-character GSTIN for input tax credit and legal Tax Invoice filing.
+                    For corporate acquisitions. Embeds your business PAN.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                    {customerGstin.trim().length === 0 ? (
+                      <>
+                        PAN NUMBER <span className="text-[#5C4529] font-bold">*</span>
+                      </>
+                    ) : (
+                      "PAN NUMBER (OPTIONAL WITH GSTIN)"
+                    )}
+                  </label>
+                  <input
+                    type="text"
+                    required={customerGstin.trim().length === 0}
+                    maxLength={10}
+                    value={customerPan}
+                    onChange={(e) => setCustomerPan(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))}
+                    placeholder="E.G. ABCDE1234F"
+                    className={`w-full bg-[#EFE8DD]/70 border ${
+                      customerGstin.trim().length === 0 && !customerPan ? "border-[#5C4529]/60" : "border-[#DFCFC0]"
+                    } text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3.5 focus:border-[#5C4529] focus:ring-1 focus:ring-[#5C4529] text-xs outline-none transition-all uppercase tracking-wider font-mono`}
+                  />
+                  <p className="text-[11px] mt-1.5 font-light">
+                    {customerGstin.trim().length === 0 ? (
+                      <span className="text-[#5C4529] font-medium">
+                        Mandatory for individual / non-GSTIN acquisitions under Indian luxury compliance.
+                      </span>
+                    ) : (
+                      <span className="text-[#8C7A6B]">
+                        Optional — Embedded in your 15-character GSTIN.
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>

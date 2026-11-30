@@ -20,6 +20,7 @@ export interface Product {
   price?: string;
   rawPrice?: number;
   href?: string;
+  status?: string;
 }
 
 // 1. Permanent Product #1 Benchmark Anchor (strictly preserved)
@@ -218,9 +219,13 @@ export interface WatchCategoryItem {
 
 const DEFAULT_WATCH_CATEGORIES: WatchCategoryItem[] = [
   { _id: "def-1", name: "ROLEX", slug: "rolex", rank: 1, status: "active" },
-  { _id: "def-2", name: "OMEGA", slug: "omega", rank: 2, status: "active" },
-  { _id: "def-3", name: "CASIO", slug: "casio", rank: 3, status: "active" },
-  { _id: "def-4", name: "EAZ NEXORA", slug: "eaz-nexora", rank: 4, status: "active" },
+  { _id: "def-2", name: "AUDEMARS PIGUET", slug: "audemars-piguet", rank: 2, status: "active" },
+  { _id: "def-3", name: "PATEK PHILIPPE", slug: "patek-philippe", rank: 3, status: "active" },
+  { _id: "def-4", name: "CARTIER", slug: "cartier", rank: 4, status: "active" },
+  { _id: "def-5", name: "FRANCK MULLER", slug: "franck-muller", rank: 5, status: "active" },
+  { _id: "def-6", name: "OMEGA", slug: "omega", rank: 6, status: "active" },
+  { _id: "def-7", name: "BVLGARI", slug: "bvlgari", rank: 7, status: "active" },
+  { _id: "def-8", name: "BREITLING", slug: "breitling", rank: 8, status: "active" },
 ];
 
 const sortOptions = [
@@ -270,7 +275,7 @@ export default function ProductGrid() {
         const [watchCatRes, catRes, productsRes] = await Promise.all([
           fetch("/api/admin/watch-categories"),
           fetch("/api/admin/categories"),
-          fetch("/api/admin/products?status=active"),
+          fetch("/api/admin/products?status=all"),
         ]);
 
         if (watchCatRes.ok) {
@@ -297,7 +302,7 @@ export default function ProductGrid() {
             const mapped: Product[] = prodData.products.map((p: any) => ({
               id: p._id,
               name: p.name,
-              brand: p.watchCategory?.name || p.category?.name || "Horologe",
+              brand: p.watchCategory?.name || p.brand || p.category?.name || "Horologe",
               watchCategorySlug: p.watchCategory?.slug || "",
               categorySlug: p.category?.slug || "",
               categoryName: p.category?.name || "",
@@ -309,9 +314,10 @@ export default function ProductGrid() {
                 (p.minorSpecs && p.minorSpecs.length > 0
                   ? p.minorSpecs.join(" | ")
                   : "Certified luxury timepiece."),
-              price: formatINR(p.price, false),
+              price: p.status === "sold" || p.price === 0 ? "ACQUIRED" : formatINR(p.price, false),
               rawPrice: p.price,
               href: `/timepiece/${p.slug}`,
+              status: p.status || (p.price === 0 ? "sold" : "active"),
             }));
             if (isMounted) setLiveProducts(mapped);
           }
@@ -448,33 +454,46 @@ export default function ProductGrid() {
 
   // Filter items based on category/sub URL params and selectedBrand tab
   let displayedProducts = mergedCatalog.filter((product) => {
-    // 1. Filter by categoryParam from URL (e.g. pre-owned, new-arrivals)
+    // 0. Default view: If no category or sub filter is active, show active vault timepieces
+    if (!categoryParam && !subParam) {
+      if (product.status === "sold") return false;
+    }
+
+    // 1. Filter by categoryParam from URL (e.g. pre-owned, sold-watches)
     if (categoryParam && categoryParam !== "all") {
       const pCat = (product.categorySlug || "").toLowerCase().trim();
       const pCatName = (product.categoryName || "").toLowerCase().trim();
       const targetCat = categoryParam.toLowerCase().trim();
+      const isTargetSold = targetCat.includes("sold");
+      const isTargetPreOwned = targetCat.includes("pre-owned") || targetCat.includes("preowned");
+
       const matchesCat =
         pCat === targetCat ||
         pCatName === targetCat ||
-        pCat.includes(targetCat) ||
-        targetCat.includes(pCat);
+        pCat.replace(/\s+/g, "-") === targetCat.replace(/\s+/g, "-") ||
+        (isTargetSold && (product.status === "sold" || pCat.includes("sold") || pCatName.includes("sold"))) ||
+        (isTargetPreOwned && (pCat.includes("pre-owned") || pCat.includes("preowned") || pCatName.includes("pre-owned") || (product.status === "active" && !pCat.includes("sold"))));
       if (!matchesCat) return false;
     }
 
-    // 2. Filter by subParam from URL (e.g. pre-owned-mens-collection)
+    // 2. Filter by subParam from URL (e.g. pre-owned-mens-collection, sold-watches-mens-collection, mens-collection)
     if (subParam && subParam !== "all") {
       const pSub = (product.subCategorySlug || "").toLowerCase().trim();
       const pSubName = (product.subCategoryName || "").toLowerCase().trim();
       const targetSub = subParam.toLowerCase().trim();
+      const isTargetMen = targetSub.includes("men") && !targetSub.includes("women");
+      const isTargetWomen = targetSub.includes("women") || targetSub.includes("ladies");
+
       const matchesSub =
         pSub === targetSub ||
         pSubName === targetSub ||
-        pSub.includes(targetSub) ||
-        targetSub.includes(pSub);
+        pSub.replace(/\s+/g, "-") === targetSub.replace(/\s+/g, "-") ||
+        (isTargetMen && (pSub.includes("men") || pSubName.includes("men"))) ||
+        (isTargetWomen && (pSub.includes("women") || pSubName.includes("women")));
       if (!matchesSub) return false;
     }
 
-    // 3. Filter by selectedBrand tab (ALL, ROLEX, OMEGA, etc.)
+    // 3. Filter by selectedBrand tab (ALL, ROLEX, OMEGA, AUDEMARS PIGUET, etc.)
     if (selectedBrand !== "ALL" && selectedBrand !== "all") {
       const active = selectedBrand.toLowerCase().trim();
       const brand = (product.brand || "").toLowerCase().trim();
@@ -485,7 +504,8 @@ export default function ProductGrid() {
         brand === active ||
         watchCat === active ||
         name.includes(active) ||
-        active.includes(brand);
+        active.includes(brand) ||
+        active.replace(/\s+/g, "-") === watchCat;
       if (!matchesBrand) return false;
     }
 
@@ -786,6 +806,13 @@ export default function ProductGrid() {
                       }}
                     />
 
+                    {/* Status Badge for Sold Timepieces */}
+                    {product.status === "sold" && (
+                      <div className="absolute top-3 left-3 z-10 bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs">
+                        ACQUIRED
+                      </div>
+                    )}
+
                     {/* Desktop Dark Gradient Hover Overlay — Visible only on md+ on hover */}
                     <div className="hidden md:flex absolute inset-0 flex-col justify-end p-5 lg:p-6 z-10 pointer-events-none bg-gradient-to-t from-black/95 via-black/70 to-transparent opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto transition-all duration-500 ease-out">
                       <h3 className="font-serif text-white text-[20px] lg:text-[23px] xl:text-[24px] leading-[1.15] mb-2 font-normal">
@@ -803,9 +830,16 @@ export default function ProductGrid() {
                   {/* Card Details Container — COMPLETELY HIDDEN ON DESKTOP (md:!hidden), VISIBLE ONLY ON MOBILE */}
                   <div className="flex flex-col md:!hidden pt-3.5 pb-2 px-1 justify-between flex-grow bg-[#E7DDD2]">
                     <div>
-                      <h3 className="font-serif text-[17px] sm:text-[18px] text-[#6D5438] leading-[1.15] mb-1.5">
-                        {product.name}
-                      </h3>
+                      <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                        <h3 className="font-serif text-[17px] sm:text-[18px] text-[#6D5438] leading-[1.15]">
+                          {product.name}
+                        </h3>
+                        {product.status === "sold" && (
+                          <span className="shrink-0 text-[9px] tracking-widest uppercase bg-[#2C241E] text-[#EFE8DD] px-1.5 py-0.5 border border-[#5C4529]/40 font-medium">
+                            ACQUIRED
+                          </span>
+                        )}
+                      </div>
                       <p className="font-sans text-[11px] sm:text-[12px] text-[#827466] leading-snug mb-3">
                         {product.description}
                       </p>

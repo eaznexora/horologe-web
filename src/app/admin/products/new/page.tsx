@@ -759,10 +759,10 @@ export default function AddProductPage() {
                   </div>
                 </div>
 
-                {/* Watch Category Filter Pill */}
+                {/* Watch Category (Brand / Maison) */}
                 <div>
                   <label className="text-xs font-semibold text-[#2C241E] mb-1.5 block">
-                    Watch Category Filter Pill
+                    Watch Brand / Maison <span className="text-[#5C4529]">*</span>
                   </label>
                   <div className="relative">
                     <select
@@ -770,7 +770,7 @@ export default function AddProductPage() {
                       onChange={(e) => setWatchCategory(e.target.value)}
                       className="w-full bg-white/50 backdrop-blur-md border border-white/60 rounded-xl px-3.5 py-2.5 text-xs text-[#2C241E] cursor-pointer outline-none appearance-none pr-7 shadow-xs focus:border-[#5C4529]/60 transition-colors uppercase font-medium"
                     >
-                      <option value="">Select Watch Category...</option>
+                      <option value="">Select Watch Brand / Maison...</option>
                       {watchCategories.map((wc) => (
                         <option key={wc._id} value={wc._id}>
                           {wc.name}
