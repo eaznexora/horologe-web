@@ -289,6 +289,14 @@ export default function AdminHeader() {
     }
   };
 
+  // Unified search navigation handler
+  const navigateToSearchItem = (url: string) => {
+    setIsSearchOpen(false);
+    setSearchQuery("");
+    searchInputRef.current?.blur();
+    router.push(url);
+  };
+
   // Search input keydown handler
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
@@ -309,11 +317,9 @@ export default function AdminHeader() {
       );
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const target = flattenedItems[highlightedIndex];
+      const target = flattenedItems[highlightedIndex] || flattenedItems[0];
       if (target) {
-        setIsSearchOpen(false);
-        setSearchQuery("");
-        router.push(target.url);
+        navigateToSearchItem(target.url);
       }
     }
   };
@@ -434,10 +440,13 @@ export default function AdminHeader() {
                             <button
                               key={item.id}
                               type="button"
-                              onClick={() => {
-                                setIsSearchOpen(false);
-                                setSearchQuery("");
-                                router.push(item.url);
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                navigateToSearchItem(item.url);
+                              }}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                navigateToSearchItem(item.url);
                               }}
                               onMouseEnter={() => setHighlightedIndex(itemGlobalIndex)}
                               className={`w-full px-4 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer rounded-none border-l-2 ${
@@ -474,7 +483,7 @@ export default function AdminHeader() {
                               <div className="flex items-center gap-2 shrink-0">
                                 {item.badge && (
                                   <span className="font-times text-xs font-semibold text-[#5C4529] px-2 py-0.5 bg-[#FAF6F0] border border-[#5C4529]/20 rounded-none whitespace-nowrap">
-                                    {item.badge}
+                                    {item.badge === "₹0" ? (item.meta === "SOLD" ? "ARCHIVE" : "POA") : item.badge}
                                   </span>
                                 )}
                                 {item.meta && (

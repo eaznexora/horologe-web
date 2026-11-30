@@ -14,6 +14,8 @@ import {
   AlertCircle,
   Loader2,
   Pencil,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
 
@@ -70,6 +72,7 @@ export default function AdminProductsPage() {
   // Custom Glass Delete Modal State
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Toast Notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -77,6 +80,38 @@ export default function AdminProductsPage() {
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3200);
+  };
+
+  // Toggle Timepiece Visibility (Active <-> Draft)
+  const handleToggleVisibility = async (item: ProductItem) => {
+    try {
+      setTogglingId(item._id);
+      const newStatus: "active" | "draft" = item.status === "active" ? "draft" : "active";
+      const res = await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item._id, status: newStatus }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast(
+          newStatus === "active"
+            ? `"${item.name}" published to vault`
+            : `"${item.name}" hidden (moved to draft)`
+        );
+        setProducts((prev) =>
+          prev.map((p) => (p._id === item._id ? { ...p, status: newStatus } : p))
+        );
+        fetchProducts();
+      } else {
+        showToast(data.error || "Failed to update visibility");
+      }
+    } catch (err) {
+      console.error("Error toggling product visibility:", err);
+      showToast("Network error updating visibility");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   // Fetch Categories for Filter Dropdown
@@ -341,7 +376,7 @@ export default function AdminProductsPage() {
         </div>
 
         {/* Catalog Table */}
-        <div className="overflow-x-auto no-scrollbar">
+        <div className="overflow-x-auto luxury-scrollbar relative">
           {isLoading ? (
             <div className="py-16 flex flex-col items-center justify-center text-[#7A6C5E]">
               <Loader2 className="w-6 h-6 animate-spin text-[#5C4529] mb-2" />
@@ -362,23 +397,25 @@ export default function AdminProductsPage() {
               </Link>
             </div>
           ) : (
-            <table className="w-full text-left text-xs min-w-[850px]">
+            <table className="w-full text-left text-xs min-w-[760px] lg:min-w-full">
               <thead>
-                <tr className="text-[10px] uppercase tracking-[0.18em] text-[#786B5D] border-b border-[#D4C6B3]/60">
-                  <th className="py-4 pl-1 pr-3 w-8">
+                <tr className="text-[10px] uppercase tracking-[0.18em] text-[#786B5D] border-b border-[#D4C6B3]/60 bg-[#EFE8DD]">
+                  <th className="py-3 pl-3 pr-2 w-8">
                     <input
                       type="checkbox"
                       className="rounded accent-[#5C4529] w-3.5 h-3.5 cursor-pointer"
                       aria-label="Select all"
                     />
                   </th>
-                  <th className="py-4 px-3 font-semibold">TIMEPIECE</th>
-                  <th className="py-4 px-4 font-semibold">CATEGORY / MAISON</th>
-                  <th className="py-4 px-4 font-semibold">SLUG / PATH</th>
-                  <th className="py-4 px-4 font-semibold">CONDITION</th>
-                  <th className="py-4 px-4 font-semibold">STATUS</th>
-                  <th className="py-4 px-4 font-semibold">PRICE (INR)</th>
-                  <th className="py-4 pl-4 pr-1 text-right font-semibold">ACTIONS</th>
+                  <th className="py-3 px-3 font-semibold max-w-[260px]">TIMEPIECE</th>
+                  <th className="py-3 px-3 font-semibold whitespace-nowrap">CATEGORY / MAISON</th>
+                  <th className="py-3 px-3 font-semibold max-w-[180px]">SLUG / PATH</th>
+                  <th className="py-3 px-3 font-semibold whitespace-nowrap hidden lg:table-cell">CONDITION</th>
+                  <th className="py-3 px-3 font-semibold whitespace-nowrap">STATUS</th>
+                  <th className="py-3 px-3 font-semibold whitespace-nowrap">PRICE (INR)</th>
+                  <th className="py-3 px-3 text-right font-semibold sticky right-0 bg-[#EFE8DD] shadow-[-6px_0_12px_-4px_rgba(44,36,30,0.06)] z-10 whitespace-nowrap">
+                    ACTIONS
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D4C6B3]/40">
@@ -394,7 +431,7 @@ export default function AdminProductsPage() {
                       className="hover:bg-white/35 transition-colors group"
                     >
                       {/* Selector Checkbox */}
-                      <td className="py-4 pl-1 pr-3">
+                      <td className="py-3 pl-3 pr-2">
                         <input
                           type="checkbox"
                           className="rounded accent-[#5C4529] w-3.5 h-3.5 cursor-pointer"
@@ -403,9 +440,9 @@ export default function AdminProductsPage() {
                       </td>
 
                       {/* Timepiece & Square Horology Frame Thumbnail */}
-                      <td className="py-4 px-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-xl bg-[#F5EFE6] border border-[#E0D5C7] shadow-2xs relative overflow-hidden shrink-0">
+                      <td className="py-3 px-3 max-w-[260px]">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-10 h-10 rounded-none bg-[#F5EFE6] border border-[#E0D5C7] shadow-2xs relative overflow-hidden shrink-0">
                             <img
                               src={thumbnail}
                               alt={item.name}
@@ -416,18 +453,24 @@ export default function AdminProductsPage() {
                               }}
                             />
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-semibold text-[#2C241E] text-xs leading-snug">
+                              <span
+                                className="font-semibold text-[#2C241E] text-xs leading-snug truncate block max-w-[190px]"
+                                title={item.name}
+                              >
                                 {item.name}
                               </span>
                               {item.isFeaturedShowcase && (
-                                <span className="bg-[#5C4529]/15 text-[#5C4529] border border-[#5C4529]/30 text-[9px] uppercase tracking-wider font-mono px-1.5 py-0.5 rounded-none font-semibold">
+                                <span className="bg-[#5C4529]/15 text-[#5C4529] border border-[#5C4529]/30 text-[8px] uppercase tracking-wider font-mono px-1 py-0.2 rounded-none font-semibold shrink-0">
                                   FEATURED
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-[#7A6C5E] font-normal truncate block max-w-[220px]">
+                            <span
+                              className="text-[11px] text-[#7A6C5E] font-normal truncate block max-w-[190px]"
+                              title={item.minorSpecs?.join(" | ") || item.tagline || "Luxury Reference"}
+                            >
                               {item.minorSpecs?.join(" | ") || item.tagline || "Luxury Reference"}
                             </span>
                           </div>
@@ -435,24 +478,26 @@ export default function AdminProductsPage() {
                       </td>
 
                       {/* Maison / Category */}
-                      <td className="py-4 px-4 whitespace-nowrap">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span className="font-serif tracking-wider font-semibold text-xs text-[#2C241E] uppercase">
                           {maison}
                         </span>
                       </td>
 
                       {/* Slug / Path */}
-                      <td className="py-4 px-4 font-mono text-[#7A6C5E] text-[11px] whitespace-nowrap">
-                        /{item.slug}
+                      <td className="py-3 px-3 font-mono text-[#7A6C5E] text-[11px] max-w-[180px]">
+                        <span className="truncate block" title={`/${item.slug}`}>
+                          /{item.slug}
+                        </span>
                       </td>
 
                       {/* Condition Badge */}
-                      <td className="py-4 px-4 text-[#2C241E] text-xs font-medium whitespace-nowrap">
+                      <td className="py-3 px-3 text-[#2C241E] text-xs font-medium whitespace-nowrap hidden lg:table-cell">
                         {item.conditionBadge || "Preowned"}
                       </td>
 
                       {/* Status Pill (Strict ZERO-RED Policy) */}
-                      <td className="py-4 px-4 whitespace-nowrap">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         {item.status === "active" && (
                           <span className="bg-[#5C4529]/15 text-[#5C4529] border border-[#5C4529]/30 text-[11px] px-2.5 py-0.5 rounded-full font-medium inline-flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#5C4529]" />
@@ -474,40 +519,75 @@ export default function AdminProductsPage() {
                       </td>
 
                       {/* Price (INR) */}
-                      <td className="py-4 px-4 font-serif text-[15px] font-semibold text-[#2C241E] whitespace-nowrap">
-                        {formatINR(item.price)}
+                      <td className="py-3 px-3 font-serif text-[14px] font-semibold text-[#2C241E] whitespace-nowrap font-['Times_New_Roman',serif]">
+                        {item.price > 0
+                          ? formatINR(item.price)
+                          : item.status === "sold"
+                          ? "ARCHIVE"
+                          : "POA"}
                       </td>
 
-                      {/* Actions */}
-                      <td className="py-4 pl-4 pr-1 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-2">
+                      {/* Actions (Always visible, sticky right edge) */}
+                      <td className="py-3 px-3 text-right whitespace-nowrap sticky right-0 bg-[#EFE8DD] group-hover:bg-[#E9DFD3] shadow-[-6px_0_12px_-4px_rgba(44,36,30,0.06)] transition-colors z-10">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Visibility Toggle Button */}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleVisibility(item)}
+                            disabled={togglingId === item._id}
+                            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-none border border-[#5C4529]/25 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
+                              item.status === "active"
+                                ? "bg-[#FAF6F0] text-[#5C4529] hover:bg-[#5C4529] hover:text-[#FAF6F0]"
+                                : "bg-[#E7DDD2] text-[#8C7A6B] hover:bg-[#5C4529] hover:text-[#FAF6F0]"
+                            }`}
+                            title={
+                              item.status === "active"
+                                ? "Hide Timepiece (Set to Draft)"
+                                : "Unhide Timepiece (Publish Active)"
+                            }
+                            aria-label={item.status === "active" ? "Hide Timepiece" : "Unhide Timepiece"}
+                          >
+                            {togglingId === item._id ? (
+                              <Loader2 size={13} className="animate-spin text-[#5C4529]" />
+                            ) : item.status === "active" ? (
+                              <Eye size={13} />
+                            ) : (
+                              <EyeOff size={13} />
+                            )}
+                          </button>
+
+                          {/* Edit Timepiece */}
                           <Link
                             href={`/admin/products/${item._id}`}
-                            className="bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] text-xs px-2.5 py-1.5 rounded-lg font-medium transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
+                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-none border border-[#5C4529]/25 bg-[#5C4529] text-[#FAF6F0] hover:bg-[#47341D] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
                             title="Edit Timepiece Record"
+                            aria-label={`Edit ${item.name}`}
                           >
-                            <Pencil size={12} />
-                            <span>Edit</span>
+                            <Pencil size={13} />
                           </Link>
+
+                          {/* View Live Showcase */}
                           <Link
                             href={`/timepiece/${item.slug}`}
                             target="_blank"
-                            className="bg-[#2C241E] hover:bg-[#1E1814] text-[#FAF6F0] text-xs px-3 py-1.5 rounded-lg font-medium transition-colors shadow-2xs inline-flex items-center gap-1"
+                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-none border border-[#5C4529]/25 bg-[#FAF6F0] text-[#2C241E] hover:bg-[#2C241E] hover:text-[#FAF6F0] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
                             title="Open Live Showcase"
+                            aria-label={`View ${item.name}`}
                           >
-                            <span>View</span>
-                            <ExternalLink size={12} />
+                            <ExternalLink size={13} />
                           </Link>
+
+                          {/* Delete from Vault */}
                           <button
                             type="button"
                             onClick={() =>
                               setDeleteTarget({ id: item._id, name: item.name })
                             }
-                            className="w-8 h-8 rounded-lg border border-white/60 bg-white/40 hover:bg-[#5C4529]/15 flex items-center justify-center text-[#7A6C5E] hover:text-[#5C4529] transition-colors cursor-pointer"
+                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-none border border-[#5C4529]/25 bg-[#FAF6F0] text-[#7A6C5E] hover:bg-[#2C241E] hover:text-[#FAF6F0] flex items-center justify-center transition-colors cursor-pointer"
                             aria-label={`Delete ${item.name}`}
                             title="Remove from vault"
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={13} />
                           </button>
                         </div>
                       </td>

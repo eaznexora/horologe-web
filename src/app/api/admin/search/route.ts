@@ -145,15 +145,25 @@ export async function GET(req: NextRequest) {
       groups.push({
         category: 'timepieces',
         label: 'Vault Timepieces',
-        items: timepieces.map((t: any) => ({
-          id: String(t._id),
-          title: t.name || 'Untitled Reference',
-          subtitle: `${t.brand || 'Horologe'} • Ref: ${t.reference || t.sku || 'N/A'}`,
-          badge: typeof t.price === 'number' ? `₹${t.price.toLocaleString('en-IN')}` : undefined,
-          meta: t.status ? t.status.toUpperCase() : 'ACTIVE',
-          image: t.images?.[0] || undefined,
-          url: `/admin/products?search=${encodeURIComponent(t.reference || t.name)}`,
-        })),
+        items: timepieces.map((t: any) => {
+          let badge: string | undefined;
+          if (typeof t.price === 'number') {
+            if (t.price === 0) {
+              badge = t.status === 'sold' ? 'ARCHIVE' : 'POA';
+            } else {
+              badge = `₹${t.price.toLocaleString('en-IN')}`;
+            }
+          }
+          return {
+            id: String(t._id),
+            title: t.name || 'Untitled Reference',
+            subtitle: `${t.brand || 'Horologe'} • Ref: ${t.reference || t.sku || 'N/A'}`,
+            badge,
+            meta: t.status ? t.status.toUpperCase() : 'ACTIVE',
+            image: t.images?.[0] || undefined,
+            url: `/admin/products/${t._id}`,
+          };
+        }),
       });
     }
 

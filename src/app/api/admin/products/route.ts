@@ -518,7 +518,43 @@ export async function PUT(req: Request) {
   }
 }
 
-export const PATCH = PUT;
+// PATCH: Toggle status or partial update (e.g. visibility hide/unhide)
+export async function PATCH(req: Request) {
+  try {
+    await connectToDatabase();
+    const body = await req.json();
+    const { id, _id, status, isFeaturedShowcase } = body;
+    const targetId = id || _id;
+
+    if (!targetId || !mongoose.Types.ObjectId.isValid(targetId)) {
+      return NextResponse.json(
+        { success: false, error: 'Valid timepiece ID is required' },
+        { status: 400 }
+      );
+    }
+
+    const updateData: any = {};
+    if (status && ['active', 'draft', 'sold'].includes(status)) {
+      updateData.status = status;
+    }
+    if (typeof isFeaturedShowcase === 'boolean') {
+      updateData.isFeaturedShowcase = isFeaturedShowcase;
+    }
+
+    const updated = await Timepiece.findByIdAndUpdate(targetId, updateData, { new: true });
+    if (!updated) {
+      return NextResponse.json(
+        { success: false, error: 'Timepiece not found in vault' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ success: true, timepiece: updated }, { status: 200 });
+  } catch (error: any) {
+    console.error('Error partially updating timepiece:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
 
 // DELETE: Remove a timepiece from the vault
 export async function DELETE(req: Request) {
