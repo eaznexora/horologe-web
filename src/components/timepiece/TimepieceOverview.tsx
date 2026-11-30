@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Share2, ArrowLeft, ArrowRight, Info, Check } from "lucide-react";
+import { Share2, Info, Check } from "lucide-react";
 import TimepieceEnquiryModal from "./TimepieceEnquiryModal";
+import WatchGallery from "./WatchGallery";
 
 const galleryImages = [
   {
@@ -30,18 +31,11 @@ const galleryImages = [
 ];
 
 export default function TimepieceOverview() {
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const [showPriceInfo, setShowPriceInfo] = useState(false);
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
 
-  const handlePrevImage = () => {
-    setActiveImageIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
-  };
-
-  const handleNextImage = () => {
-    setActiveImageIndex((prev) => (prev + 1) % galleryImages.length);
-  };
+  const images = galleryImages.map((g) => g.src);
 
   const handleShare = async () => {
     if (typeof window !== "undefined" && navigator.share) {
@@ -68,142 +62,23 @@ export default function TimepieceOverview() {
     }
   };
 
-  const activeImage = galleryImages[activeImageIndex];
-
   return (
     <section className="w-full bg-[#E7DDD2] text-[#2C241E] pt-6 sm:pt-10 lg:pt-14 pb-2 md:pb-3 lg:pb-4 font-sans select-none">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
         <div className="flex flex-col md:flex-row items-stretch">
 
           {/* ========================================================= */}
-          {/* 1. LEFT MEDIA GALLERY                                     */}
+          {/* 1. LEFT MEDIA GALLERY (UNCROPPED PORTRAIT & AUTO-CAROUSEL)*/}
           {/* ========================================================= */}
-
-          {/* 1A. DESKTOP GALLERY (hidden md:block) — Full-Bleed Landscape with Overlaid Thumbnails */}
-          <div className="hidden md:block w-[55%] lg:w-[56%] xl:w-[57%] md:-ml-4 lg:-ml-8 h-[410px] lg:h-[440px] relative overflow-hidden bg-black shadow-md">
-            {/* Main Watch Image filling 100% width and height, shifted to the left */}
-            <img
-              src={activeImage.src}
-              alt={activeImage.alt}
-              className="w-full h-full object-cover object-[25%_center]"
+          <div className="w-full md:w-[55%] lg:w-[56%] xl:w-[57%] mb-6 md:mb-0">
+            <WatchGallery
+              images={images}
+              watchName="ROLEX COSMOGRAPH DAYTONA"
+              status="active"
+              tagline="The Definitive Benchmark in High-Performance Motor Racing Chronographs."
+              onShare={handleShare}
+              copied={copied}
             />
-
-            {/* 4 Small Thumbnails Overlaid on the Left of the Big Image: moved a little left */}
-            <div className="absolute left-[48px] lg:left-[52px] top-1/2 -translate-y-1/2 z-10 flex flex-col gap-2.5 lg:gap-3 w-[72px] lg:w-[80px]">
-              {galleryImages.map((img, idx) => {
-                const isActive = idx === activeImageIndex;
-                return (
-                  <button
-                    key={img.id}
-                    type="button"
-                    onClick={() => setActiveImageIndex(idx)}
-                    aria-label={`View image ${idx + 1}`}
-                    className={`relative w-full aspect-square overflow-hidden transition-all duration-200 cursor-pointer shadow-md ${isActive
-                        ? "border-2 border-white ring-1 ring-black/40 scale-105"
-                        : "border border-white/50 hover:border-white opacity-85 hover:opacity-100"
-                      }`}
-                  >
-                    <img
-                      src={img.src}
-                      alt={img.alt}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Navigation Arrows at bottom-right of image frame */}
-            <div className="absolute bottom-5 right-5 flex gap-2.5 z-10">
-              <button
-                type="button"
-                onClick={handlePrevImage}
-                aria-label="Previous timepiece photo"
-                className="w-10 h-10 rounded-full border border-white/30 bg-black/40 text-white flex items-center justify-center backdrop-blur-sm hover:bg-black/60 active:scale-95 transition-all cursor-pointer"
-              >
-                <ArrowLeft size={18} strokeWidth={1.8} />
-              </button>
-              <button
-                type="button"
-                onClick={handleNextImage}
-                aria-label="Next timepiece photo"
-                className="w-10 h-10 rounded-full border border-white/30 bg-black/40 text-white flex items-center justify-center backdrop-blur-sm hover:bg-black/60 active:scale-95 transition-all cursor-pointer"
-              >
-                <ArrowRight size={18} strokeWidth={1.8} />
-              </button>
-            </div>
-          </div>
-
-          {/* 1B. MOBILE GALLERY (flex flex-col md:hidden) */}
-          <div className="flex flex-col md:hidden w-full mb-5">
-            {/* Main Visual Frame (Full Bleed Image) */}
-            <div className="relative w-full h-[360px] sm:h-[420px] overflow-hidden bg-[#D8CBBA]/40">
-              <Image
-                src={activeImage.src}
-                alt={activeImage.alt}
-                fill
-                sizes="100vw"
-                className="object-cover transition-opacity duration-300"
-                priority
-              />
-
-              {/* Mobile Floating Share Icon (Top-Right) */}
-              <button
-                type="button"
-                onClick={handleShare}
-                aria-label="Share timepiece"
-                className="absolute top-4 right-4 z-10 text-white p-2.5 rounded-full bg-black/25 backdrop-blur-xs hover:bg-black/40 transition-colors cursor-pointer"
-              >
-                {copied ? <Check size={20} className="text-[#E7DDD2]" /> : <Share2 size={20} />}
-              </button>
-
-              {/* Mobile Floating Navigation Arrows (Bottom-Left) */}
-              <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 p-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/15 shadow-lg">
-                <button
-                  type="button"
-                  onClick={handlePrevImage}
-                  aria-label="Previous timepiece photo"
-                  className="w-9 h-9 rounded-full border border-white/35 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
-                >
-                  <ArrowLeft size={16} strokeWidth={1.8} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextImage}
-                  aria-label="Next timepiece photo"
-                  className="w-9 h-9 rounded-full border border-white/35 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
-                >
-                  <ArrowRight size={16} strokeWidth={1.8} />
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile Thumbnails Row Below Main Image */}
-            <div className="grid grid-cols-4 gap-2 mt-3 px-1 sm:px-0">
-              {galleryImages.map((img, idx) => {
-                const isActive = idx === activeImageIndex;
-                return (
-                  <button
-                    key={img.id}
-                    type="button"
-                    onClick={() => setActiveImageIndex(idx)}
-                    aria-label={`View image ${idx + 1}`}
-                    className={`relative aspect-square w-full overflow-hidden transition-all duration-200 cursor-pointer ${isActive
-                        ? "border border-[#6D5333] shadow-xs"
-                        : "border border-transparent opacity-85 hover:opacity-100"
-                      }`}
-                  >
-                    <Image
-                      src={img.src}
-                      alt={img.alt}
-                      fill
-                      sizes="25vw"
-                      className="object-cover"
-                    />
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* ========================================================= */}

@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Share2, ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { Share2, Check } from "lucide-react";
 import TimepieceEnquiryModal from "./TimepieceEnquiryModal";
+import WatchGallery from "./WatchGallery";
 
 export interface DynamicTimepieceData {
   _id?: string;
@@ -37,27 +38,11 @@ export default function DynamicTimepieceOverview({
 }: {
   product: DynamicTimepieceData;
 }) {
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const [showPriceInfo, setShowPriceInfo] = useState(false);
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
 
-  // Normalize images to exactly 4 items with fallback to /logo.png
   const images = (product.images || []).filter(Boolean);
-  const normalizedImages: string[] = [];
-  for (let i = 0; i < 4; i++) {
-    normalizedImages.push(images[i] || "/logo.png");
-  }
-
-  const handlePrevImage = () => {
-    setActiveImageIndex(
-      (prev) => (prev - 1 + normalizedImages.length) % normalizedImages.length
-    );
-  };
-
-  const handleNextImage = () => {
-    setActiveImageIndex((prev) => (prev + 1) % normalizedImages.length);
-  };
 
   const handleShare = async () => {
     if (typeof window !== "undefined" && navigator.share) {
@@ -84,8 +69,6 @@ export default function DynamicTimepieceOverview({
     }
   };
 
-  const currentImage = normalizedImages[activeImageIndex] || "/logo.png";
-
   // Category name display
   const categoryName =
     typeof product.category === "object" && product.category?.name
@@ -111,147 +94,17 @@ export default function DynamicTimepieceOverview({
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
         <div className="flex flex-col md:flex-row items-stretch">
           {/* ========================================================= */}
-          {/* 1. LEFT MEDIA GALLERY (EXACTLY 4 SLOTS & FALLBACK)        */}
+          {/* 1. LEFT MEDIA GALLERY (UNCROPPED PORTRAIT & AUTO-CAROUSEL)*/}
           {/* ========================================================= */}
-
-          {/* 1A. DESKTOP GALLERY — Landscape Frame with 4 Vertical Overlaid Thumbnails */}
-          <div className="hidden md:block w-[55%] lg:w-[56%] xl:w-[57%] md:-ml-4 lg:-ml-8 h-[410px] lg:h-[440px] relative overflow-hidden bg-black shadow-md">
-            {/* Main Watch Image */}
-            <img
-              src={currentImage}
-              alt={`${product.name} - View ${activeImageIndex + 1}`}
-              className="w-full h-full object-cover object-[25%_center]"
-              onError={(e) => {
-                const target = e.currentTarget as HTMLImageElement;
-                if (target.src !== "/logo.png") target.src = "/logo.png";
-              }}
+          <div className="w-full md:w-[55%] lg:w-[56%] xl:w-[57%] mb-6 md:mb-0">
+            <WatchGallery
+              images={images}
+              watchName={product.name}
+              status={product.status}
+              tagline={product.tagline}
+              onShare={handleShare}
+              copied={copied}
             />
-
-            {/* 4 Small Thumbnails Overlaid on the Left of the Big Image */}
-            <div className="absolute left-[48px] lg:left-[52px] top-1/2 -translate-y-1/2 z-10 flex flex-col gap-2.5 lg:gap-3 w-[72px] lg:w-[80px]">
-              {normalizedImages.map((imgSrc, idx) => {
-                const isActive = idx === activeImageIndex;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setActiveImageIndex(idx)}
-                    aria-label={`View image ${idx + 1}`}
-                    className={`relative w-full aspect-square overflow-hidden transition-all duration-200 cursor-pointer shadow-md bg-[#2C241E] ${
-                      isActive
-                        ? "border-2 border-white ring-1 ring-black/40 scale-105"
-                        : "border border-white/50 hover:border-white opacity-85 hover:opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={imgSrc}
-                      alt={`Thumbnail ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        const target = e.currentTarget as HTMLImageElement;
-                        if (target.src !== "/logo.png") target.src = "/logo.png";
-                      }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Navigation Arrows at bottom-right of image frame */}
-            <div className="absolute bottom-5 right-5 flex gap-2.5 z-10">
-              <button
-                type="button"
-                onClick={handlePrevImage}
-                aria-label="Previous timepiece photo"
-                className="w-10 h-10 rounded-full border border-white/30 bg-black/40 text-white flex items-center justify-center backdrop-blur-sm hover:bg-black/60 active:scale-95 transition-all cursor-pointer"
-              >
-                <ArrowLeft size={18} strokeWidth={1.8} />
-              </button>
-              <button
-                type="button"
-                onClick={handleNextImage}
-                aria-label="Next timepiece photo"
-                className="w-10 h-10 rounded-full border border-white/30 bg-black/40 text-white flex items-center justify-center backdrop-blur-sm hover:bg-black/60 active:scale-95 transition-all cursor-pointer"
-              >
-                <ArrowRight size={18} strokeWidth={1.8} />
-              </button>
-            </div>
-          </div>
-
-          {/* 1B. MOBILE GALLERY */}
-          <div className="flex flex-col md:hidden w-full mb-5">
-            {/* Main Visual Frame */}
-            <div className="relative w-full h-[360px] sm:h-[420px] overflow-hidden bg-[#D8CBBA]/40">
-              <img
-                src={currentImage}
-                alt={`${product.name} - View ${activeImageIndex + 1}`}
-                className="w-full h-full object-cover transition-opacity duration-300"
-                onError={(e) => {
-                  const target = e.currentTarget as HTMLImageElement;
-                  if (target.src !== "/logo.png") target.src = "/logo.png";
-                }}
-              />
-
-              {/* Mobile Floating Share Icon */}
-              <button
-                type="button"
-                onClick={handleShare}
-                aria-label="Share timepiece"
-                className="absolute top-4 right-4 z-10 text-white p-2.5 rounded-full bg-black/25 backdrop-blur-xs hover:bg-black/40 transition-colors cursor-pointer"
-              >
-                {copied ? <Check size={20} className="text-[#E7DDD2]" /> : <Share2 size={20} />}
-              </button>
-
-              {/* Mobile Floating Navigation Arrows */}
-              <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 p-1.5 bg-black/40 backdrop-blur-md rounded-full border border-white/15 shadow-lg">
-                <button
-                  type="button"
-                  onClick={handlePrevImage}
-                  aria-label="Previous timepiece photo"
-                  className="w-9 h-9 rounded-full border border-white/35 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
-                >
-                  <ArrowLeft size={16} strokeWidth={1.8} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextImage}
-                  aria-label="Next timepiece photo"
-                  className="w-9 h-9 rounded-full border border-white/35 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
-                >
-                  <ArrowRight size={16} strokeWidth={1.8} />
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile Thumbnails Row Below Main Image */}
-            <div className="grid grid-cols-4 gap-2 mt-3 px-1 sm:px-0">
-              {normalizedImages.map((imgSrc, idx) => {
-                const isActive = idx === activeImageIndex;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setActiveImageIndex(idx)}
-                    aria-label={`View image ${idx + 1}`}
-                    className={`relative aspect-square w-full overflow-hidden transition-all duration-200 cursor-pointer bg-[#2C241E] ${
-                      isActive
-                        ? "border border-[#6D5333] shadow-xs"
-                        : "border border-transparent opacity-85 hover:opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={imgSrc}
-                      alt={`Thumbnail ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        const target = e.currentTarget as HTMLImageElement;
-                        if (target.src !== "/logo.png") target.src = "/logo.png";
-                      }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* ========================================================= */}
