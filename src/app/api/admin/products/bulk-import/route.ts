@@ -9,8 +9,9 @@ import { Category } from '@/models/Category';
 import { WatchCategory } from '@/models/WatchCategory';
 
 export const dynamic = 'force-dynamic';
-// Max execution time for large imports
-export const maxDuration = 120;
+export const runtime = 'nodejs';
+// Max execution time for large imports & ZIP image extractions (5 minutes)
+export const maxDuration = 300;
 
 function generateSlug(text: string): string {
   return text
@@ -53,7 +54,29 @@ export async function POST(req: NextRequest) {
     void Category;
     void WatchCategory;
 
-    const formData = await req.formData();
+    let formData: FormData;
+    try {
+      formData = await req.formData();
+    } catch (formErr: any) {
+      console.error('[BULK_IMPORT_FORMDATA_PARSE_ERROR]:', formErr);
+      const isSizeLimit =
+        formErr?.message?.toLowerCase().includes('maxbodysize') ||
+        formErr?.message?.toLowerCase().includes('limit') ||
+        formErr?.message?.toLowerCase().includes('too large') ||
+        formErr?.code === 'LIMIT_FILE_SIZE' ||
+        formErr?.code === 'ERR_BODY_TOO_LARGE';
+      return NextResponse.json(
+        {
+          success: false,
+          error: isSizeLimit
+            ? 'The uploaded archive exceeded the server body size limit. Please ensure the images ZIP is under 200MB.'
+            : `Failed to parse upload FormData: ${formErr?.message || 'Payload was truncated or interrupted'}. Please verify your files and try again.`,
+          details: formErr?.message || String(formErr),
+        },
+        { status: 400 }
+      );
+    }
+
     const csvFile = formData.get('csvFile') as File | null;
     const imagesZip = formData.get('imagesZip') as File | null;
 
