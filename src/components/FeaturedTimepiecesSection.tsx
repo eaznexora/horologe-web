@@ -85,10 +85,6 @@ export default async function FeaturedTimepiecesSection({
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out rounded-none"
-                    onError={(e) => {
-                      const target = e.currentTarget as HTMLImageElement;
-                      if (target.src !== "/logo.png") target.src = "/logo.png";
-                    }}
                   />
 
                   {/* Desktop Dark Gradient Hover Overlay — Visible only on md+ on hover */}
