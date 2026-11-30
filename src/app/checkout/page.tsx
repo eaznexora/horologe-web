@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Loader2,
   Plus,
+  FileText,
 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -64,6 +65,7 @@ function CheckoutContent() {
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [customerGstin, setCustomerGstin] = useState("");
 
   const [addressLine1, setAddressLine1] = useState("");
   const [addressLine2, setAddressLine2] = useState("");
@@ -329,6 +331,7 @@ function CheckoutContent() {
           email: contactEmail.trim().toLowerCase(),
           phone: contactPhone.trim(),
         },
+        customerGstin: customerGstin.trim().toUpperCase() || undefined,
         items: [
           {
             timepieceId: timepiece.id,
@@ -492,6 +495,23 @@ function CheckoutContent() {
                     placeholder="+91 98765 43210"
                     className="w-full bg-[#EFE8DD]/70 border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3.5 focus:border-[#5C4529] focus:ring-1 focus:ring-[#5C4529] text-sm outline-none transition-all font-['Times_New_Roman',serif]"
                   />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                    GSTIN NUMBER (OPTIONAL — FOR BUSINESS TAX INVOICE)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={customerGstin}
+                    onChange={(e) => setCustomerGstin(e.target.value.toUpperCase())}
+                    placeholder="e.g. 27CMVPM3742G2ZJ (15-Digit GSTIN)"
+                    className="w-full bg-[#EFE8DD]/70 border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3.5 focus:border-[#5C4529] focus:ring-1 focus:ring-[#5C4529] text-xs outline-none transition-all uppercase tracking-wider font-mono"
+                  />
+                  <p className="text-[11px] text-[#8C7A6B] mt-1.5 font-light">
+                    If purchasing under a registered corporate entity, enter your 15-character GSTIN for input tax credit and legal Tax Invoice filing.
+                  </p>
                 </div>
               </div>
             </section>
@@ -954,19 +974,31 @@ function CheckoutContent() {
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Link
-                    href="/account?tab=orders"
-                    className="flex-1 bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] py-4 text-xs font-semibold uppercase tracking-[0.2em] text-center transition-colors rounded-none"
+                <div className="flex flex-col gap-3">
+                  <a
+                    href={`/invoice/${confirmedOrder.orderNumber}?print=true`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] py-4 text-xs font-semibold uppercase tracking-[0.2em] text-center transition-colors rounded-none flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                   >
-                    View Private Vault Ledger →
-                  </Link>
-                  <Link
-                    href="/collections"
-                    className="flex-1 border border-[#DFCFC0] hover:bg-[#EFE8DD]/50 text-[#2C241E] py-4 text-xs font-semibold uppercase tracking-[0.2em] text-center transition-colors rounded-none"
-                  >
-                    Continue Exploring
-                  </Link>
+                    <FileText size={16} />
+                    <span>Download Tax Invoice →</span>
+                  </a>
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Link
+                      href="/account?tab=orders"
+                      className="flex-1 border border-[#5C4529] bg-[#EFE8DD] hover:bg-[#E5DCCF] text-[#2C241E] py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-center transition-colors rounded-none"
+                    >
+                      View Private Vault Ledger →
+                    </Link>
+                    <Link
+                      href="/collections"
+                      className="flex-1 border border-[#DFCFC0] hover:bg-[#EFE8DD]/50 text-[#2C241E] py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-center transition-colors rounded-none"
+                    >
+                      Continue Exploring
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>

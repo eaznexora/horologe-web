@@ -460,14 +460,15 @@ export default function ClientOrdersView({
                           <Truck size={14} className="text-[#6E5034] stroke-[1.5] shrink-0" />
                           <span>Track Again</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => alert(`Downloading Invoice for ${order.orderNumber}`)}
+                        <a
+                          href={`/invoice/${order.orderNumber}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="flex items-center gap-2.5 text-[13px] text-[#524538] hover:text-[#2C241E] transition-colors cursor-pointer text-left mt-0.5"
                         >
                           <FileText size={14} className="text-[#6E5034] stroke-[1.5] shrink-0" />
                           <span>Download Invoice</span>
-                        </button>
+                        </a>
                       </div>
                     </div>
                   </div>
@@ -553,14 +554,15 @@ export default function ClientOrdersView({
                         <Truck size={13} className="text-[#6E5034]" />
                         <span>Track Again</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => alert(`Downloading Invoice for ${order.orderNumber}`)}
+                      <a
+                        href={`/invoice/${order.orderNumber}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="flex items-center gap-1.5 hover:text-[#2C241E] transition-colors"
                       >
                         <FileText size={13} className="text-[#6E5034]" />
                         <span>Download Invoice</span>
-                      </button>
+                      </a>
                     </div>
                   </div>
                 </div>
@@ -651,13 +653,15 @@ export default function ClientOrdersView({
 
             {/* Modal Actions */}
             <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => alert(`Downloading Invoice for ${selectedOrder.orderNumber}`)}
-                className="border border-[#D4C6B3] hover:bg-[#DFD2C2]/40 text-[#524538] text-xs uppercase tracking-wider px-4 py-2 transition-colors cursor-pointer"
+              <a
+                href={`/invoice/${selectedOrder.orderNumber}?print=true`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-[#D4C6B3] hover:bg-[#DFD2C2]/40 text-[#524538] text-xs uppercase tracking-wider px-4 py-2 transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
-                Download PDF Invoice
-              </button>
+                <FileText size={13} />
+                <span>Download Tax Invoice</span>
+              </a>
               <button
                 type="button"
                 onClick={() => setSelectedOrder(null)}

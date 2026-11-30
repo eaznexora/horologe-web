@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Order } from "@/models/Order";
 import { verifyRazorpayWebhookSignature } from "@/lib/razorpay";
+import { ensureOrderInvoice } from "@/lib/invoice";
 
 export async function POST(req: NextRequest) {
   try {
@@ -56,6 +57,11 @@ export async function POST(req: NextRequest) {
             razorpayPaymentId: paymentId || order.paymentGateway?.razorpayPaymentId,
           };
           await order.save();
+          try {
+            await ensureOrderInvoice(order);
+          } catch (e) {
+            console.error("Error generating invoice in webhook:", e);
+          }
           console.log(`Order ${order.orderNumber} successfully marked as captured via Smart Collect webhook.`);
         }
       }

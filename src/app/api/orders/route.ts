@@ -6,6 +6,7 @@ import { Order } from '@/models/Order';
 import { User } from '@/models/User';
 import { AbandonedCheckout } from '@/models/AbandonedCheckout';
 import { verifyUserToken, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { ensureOrderInvoice } from '@/lib/invoice';
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       customerSnapshot,
+      customerGstin,
+      customerPan,
       items,
       shippingAddress,
       financials,
@@ -91,15 +94,23 @@ export async function POST(req: NextRequest) {
       reference: it.reference || it.slug || 'HR-REF-VAULT',
       price: Number(it.price) || 0,
       image: it.image || '/assets/admin-hero-watch.jpg',
+      hsnCode: it.hsnCode || '910121',
+      quantity: Number(it.quantity) || 1,
+      caseSize: it.caseSize || '',
+      year: it.year || '',
     }));
 
     // Normalize financials
     const subtotal = Number(financials?.subtotal) || normalizedItems.reduce((acc: number, cur: any) => acc + cur.price, 0);
     const tax = Number(financials?.tax) || 0;
-    const totalAmount = Number(financials?.totalAmount) || subtotal + tax;
+    const discountAmount = Number(financials?.discountAmount) || 0;
+    const tcsAmount = Number(financials?.tcsAmount) || 0;
+    const totalAmount = Number(financials?.totalAmount) || Math.max(0, subtotal - discountAmount) + tax + tcsAmount;
 
     const newOrder = new Order({
       orderNumber,
+      customerGstin: customerGstin ? String(customerGstin).trim().toUpperCase() : '',
+      customerPan: customerPan ? String(customerPan).trim().toUpperCase() : '',
       userId: authenticatedUserId,
       customerSnapshot: {
         name: customerSnapshot.name.trim(),
@@ -120,6 +131,8 @@ export async function POST(req: NextRequest) {
       financials: {
         subtotal,
         tax,
+        discountAmount,
+        tcsAmount,
         totalAmount,
         currency: 'INR',
       },
@@ -133,6 +146,13 @@ export async function POST(req: NextRequest) {
     });
 
     await newOrder.save();
+
+    // Auto-generate official sequential Tax Invoice immediately
+    try {
+      await ensureOrderInvoice(newOrder);
+    } catch (invoiceErr) {
+      console.error('Error auto-generating tax invoice for order:', invoiceErr);
+    }
 
     // Mark matching abandoned checkouts as recovered
     try {
