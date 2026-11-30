@@ -621,7 +621,7 @@ export default function AdminOrdersPage() {
 
               <div className="flex items-center gap-2">
                 <a
-                  href={`/invoice/${selectedOrder.orderNumber}?print=true`}
+                  href={`/invoice/${selectedOrder.orderNumber}?download=true`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-none inline-flex items-center gap-1.5 transition-colors shadow-xs"

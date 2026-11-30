@@ -74,6 +74,16 @@ function CheckoutContent() {
   const [addressPostalCode, setAddressPostalCode] = useState("400001");
   const [addressCountry, setAddressCountry] = useState("India");
 
+  // State: Billing Address (Invoice To)
+  const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
+  const [billingName, setBillingName] = useState("");
+  const [billingLine1, setBillingLine1] = useState("");
+  const [billingLine2, setBillingLine2] = useState("");
+  const [billingCity, setBillingCity] = useState("Mumbai");
+  const [billingState, setBillingState] = useState("Maharashtra");
+  const [billingPostalCode, setBillingPostalCode] = useState("400001");
+  const [billingCountry, setBillingCountry] = useState("India");
+
   // State: Dedicated Logistics & Payment (Streamlined Single Options)
   const deliveryOption = "courier";
   const paymentMethod = "razorpay";
@@ -344,6 +354,19 @@ function CheckoutContent() {
           },
         ],
         shippingAddress: resolvedShipping,
+        billingAddress: billingSameAsShipping
+          ? resolvedShipping
+          : {
+              name: billingName.trim() || contactName.trim(),
+              line1: billingLine1.trim() || addressLine1.trim(),
+              line2: billingLine2.trim(),
+              city: billingCity.trim() || addressCity.trim(),
+              state: billingState.trim() || addressState.trim(),
+              postalCode: billingPostalCode.trim() || addressPostalCode.trim(),
+              country: billingCountry.trim() || addressCountry.trim(),
+              phone: contactPhone.trim(),
+            },
+        billingSameAsShipping,
         financials: {
           subtotal,
           tax,
@@ -670,6 +693,124 @@ function CheckoutContent() {
                   </div>
                 </div>
               )}
+
+              {/* BILLING ADDRESS TOGGLE & FIELDS (INVOICE TO) */}
+              <div className="mt-6 pt-5 border-t border-[#DFCFC0]">
+                <label className="flex items-center gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={billingSameAsShipping}
+                    onChange={(e) => setBillingSameAsShipping(e.target.checked)}
+                    className="w-4 h-4 rounded-none accent-[#5C4529] cursor-pointer"
+                  />
+                  <span className="text-xs sm:text-sm font-medium uppercase tracking-wider text-[#2C241E]">
+                    Billing address is the same as shipping address
+                  </span>
+                </label>
+
+                {!billingSameAsShipping && (
+                  <div className="mt-5 p-4 sm:p-5 bg-[#EFE8DD]/40 border border-[#DFCFC0] space-y-4 animate-in fade-in duration-200">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.2em] font-bold text-[#5C4529] block">
+                      BILLING ENTITY &amp; REGISTERED TAX ADDRESS (INVOICE TO)
+                    </span>
+
+                    <div>
+                      <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                        BILLING NAME / REGISTERED COMPANY NAME *
+                      </label>
+                      <input
+                        type="text"
+                        value={billingName}
+                        onChange={(e) => setBillingName(e.target.value)}
+                        placeholder="e.g. Lord Charles Sterling or Sterling Holdings Pvt Ltd"
+                        className="w-full bg-[#FAF6F0] border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3 text-sm outline-none focus:border-[#5C4529]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                          BILLING ADDRESS LINE 1 *
+                        </label>
+                        <input
+                          type="text"
+                          value={billingLine1}
+                          onChange={(e) => setBillingLine1(e.target.value)}
+                          placeholder="Suite, Building, Street"
+                          className="w-full bg-[#FAF6F0] border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3 text-sm outline-none focus:border-[#5C4529]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                          BILLING ADDRESS LINE 2 (OPTIONAL)
+                        </label>
+                        <input
+                          type="text"
+                          value={billingLine2}
+                          onChange={(e) => setBillingLine2(e.target.value)}
+                          placeholder="Landmark or Floor"
+                          className="w-full bg-[#FAF6F0] border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3 text-sm outline-none focus:border-[#5C4529]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                          CITY / DISTRICT *
+                        </label>
+                        <input
+                          type="text"
+                          value={billingCity}
+                          onChange={(e) => setBillingCity(e.target.value)}
+                          placeholder="Mumbai"
+                          className="w-full bg-[#FAF6F0] border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3 text-sm outline-none focus:border-[#5C4529]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                          STATE / PROVINCE *
+                        </label>
+                        <input
+                          type="text"
+                          value={billingState}
+                          onChange={(e) => setBillingState(e.target.value)}
+                          placeholder="Maharashtra"
+                          className="w-full bg-[#FAF6F0] border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3 text-sm outline-none focus:border-[#5C4529]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                          PIN / POSTAL CODE *
+                        </label>
+                        <input
+                          type="text"
+                          value={billingPostalCode}
+                          onChange={(e) => setBillingPostalCode(e.target.value)}
+                          placeholder="400001"
+                          className="w-full bg-[#FAF6F0] border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3 text-sm outline-none focus:border-[#5C4529] font-['Times_New_Roman',serif]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63] mb-2">
+                        COUNTRY *
+                      </label>
+                      <input
+                        type="text"
+                        value={billingCountry}
+                        onChange={(e) => setBillingCountry(e.target.value)}
+                        placeholder="India"
+                        className="w-full bg-[#FAF6F0] border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none px-4 py-3 text-sm outline-none focus:border-[#5C4529]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             </section>
 
             {/* STEP 3: BESPOKE LOGISTICS & DELIVERY OPTIONS */}
@@ -976,7 +1117,7 @@ function CheckoutContent() {
                 {/* Actions */}
                 <div className="flex flex-col gap-3">
                   <a
-                    href={`/invoice/${confirmedOrder.orderNumber}?print=true`}
+                    href={`/invoice/${confirmedOrder.orderNumber}?download=true`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] py-4 text-xs font-semibold uppercase tracking-[0.2em] text-center transition-colors rounded-none flex items-center justify-center gap-2 shadow-sm cursor-pointer"

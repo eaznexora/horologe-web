@@ -14,7 +14,7 @@ export interface IOrderItem {
   year?: string;
 }
 
-export interface IOrderShippingAddress {
+export interface IOrderAddress {
   name: string;
   line1: string;
   line2?: string;
@@ -24,6 +24,9 @@ export interface IOrderShippingAddress {
   country: string;
   phone: string;
 }
+
+export type IOrderShippingAddress = IOrderAddress;
+export type IOrderBillingAddress = IOrderAddress;
 
 export interface IOrderFinancials {
   subtotal: number;
@@ -68,6 +71,7 @@ export interface IOrder {
   };
   items: IOrderItem[];
   shippingAddress: IOrderShippingAddress;
+  billingAddress?: IOrderBillingAddress;
   financials: IOrderFinancials;
   paymentGateway: IOrderPaymentGateway;
   fulfillmentStatus: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
@@ -159,6 +163,7 @@ const OrderSchema = new Schema<IOrder>(
     },
     items: [OrderItemSchema],
     shippingAddress: { type: ShippingAddressSchema, required: true },
+    billingAddress: { type: ShippingAddressSchema, default: null },
     financials: { type: FinancialsSchema, required: true },
     paymentGateway: { type: PaymentGatewaySchema, default: () => ({}) },
     fulfillmentStatus: {

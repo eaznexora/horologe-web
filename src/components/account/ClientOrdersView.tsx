@@ -654,7 +654,7 @@ export default function ClientOrdersView({
             {/* Modal Actions */}
             <div className="flex items-center justify-end gap-3 pt-2">
               <a
-                href={`/invoice/${selectedOrder.orderNumber}?print=true`}
+                href={`/invoice/${selectedOrder.orderNumber}?download=true`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="border border-[#D4C6B3] hover:bg-[#DFD2C2]/40 text-[#524538] text-xs uppercase tracking-wider px-4 py-2 transition-colors cursor-pointer inline-flex items-center gap-1.5"

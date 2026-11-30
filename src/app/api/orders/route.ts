@@ -34,6 +34,8 @@ export async function POST(req: NextRequest) {
       customerPan,
       items,
       shippingAddress,
+      billingAddress,
+      billingSameAsShipping,
       financials,
       paymentGateway,
     } = body;
@@ -107,6 +109,34 @@ export async function POST(req: NextRequest) {
     const tcsAmount = Number(financials?.tcsAmount) || 0;
     const totalAmount = Number(financials?.totalAmount) || Math.max(0, subtotal - discountAmount) + tax + tcsAmount;
 
+    const resolvedShipping = {
+      name: shippingAddress.name?.trim() || customerSnapshot.name.trim(),
+      line1: shippingAddress.line1.trim(),
+      line2: shippingAddress.line2?.trim() || '',
+      city: shippingAddress.city.trim(),
+      state: shippingAddress.state?.trim() || 'Maharashtra',
+      postalCode: shippingAddress.postalCode?.trim() || '400001',
+      country: shippingAddress.country?.trim() || 'India',
+      phone: shippingAddress.phone?.trim() || customerSnapshot.phone.trim(),
+    };
+
+    const isBillingSame = billingSameAsShipping !== false;
+    const resolvedBilling = isBillingSame
+      ? {
+          ...resolvedShipping,
+          name: billingAddress?.name?.trim() || resolvedShipping.name,
+        }
+      : {
+          name: billingAddress?.name?.trim() || customerSnapshot.name.trim(),
+          line1: billingAddress?.line1?.trim() || resolvedShipping.line1,
+          line2: billingAddress?.line2?.trim() || '',
+          city: billingAddress?.city?.trim() || resolvedShipping.city,
+          state: billingAddress?.state?.trim() || resolvedShipping.state,
+          postalCode: billingAddress?.postalCode?.trim() || resolvedShipping.postalCode,
+          country: billingAddress?.country?.trim() || 'India',
+          phone: billingAddress?.phone?.trim() || customerSnapshot.phone.trim(),
+        };
+
     const newOrder = new Order({
       orderNumber,
       customerGstin: customerGstin ? String(customerGstin).trim().toUpperCase() : '',
@@ -118,16 +148,8 @@ export async function POST(req: NextRequest) {
         phone: customerSnapshot.phone.trim(),
       },
       items: normalizedItems,
-      shippingAddress: {
-        name: shippingAddress.name?.trim() || customerSnapshot.name.trim(),
-        line1: shippingAddress.line1.trim(),
-        line2: shippingAddress.line2?.trim() || '',
-        city: shippingAddress.city.trim(),
-        state: shippingAddress.state?.trim() || 'Maharashtra',
-        postalCode: shippingAddress.postalCode?.trim() || '400001',
-        country: shippingAddress.country?.trim() || 'India',
-        phone: shippingAddress.phone.trim(),
-      },
+      shippingAddress: resolvedShipping,
+      billingAddress: resolvedBilling,
       financials: {
         subtotal,
         tax,

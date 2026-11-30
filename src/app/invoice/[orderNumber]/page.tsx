@@ -40,6 +40,18 @@ function formatDateDDMMYYYY(dateInput?: Date | string | number): string {
   return `${day}-${month}-${year}`;
 }
 
+function formatDigitalSignatureDate(dateInput?: Date | string | number): string {
+  const d = dateInput ? new Date(dateInput) : new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const year = d.getFullYear();
+  const month = pad(d.getMonth() + 1);
+  const day = pad(d.getDate());
+  const hours = pad(d.getHours());
+  const mins = pad(d.getMinutes());
+  const secs = pad(d.getSeconds());
+  return `${year}.${month}.${day} ${hours}:${mins}:${secs} +05'30'`;
+}
+
 export default async function InvoicePage({ params }: InvoicePageProps) {
   const { orderNumber } = await params;
 
@@ -85,10 +97,13 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
   }
 
   const { supplier, bank } = INVOICE_CONFIG;
-  const destState = order.shippingAddress?.state || "Maharashtra";
+  const billing = order.billingAddress || order.shippingAddress;
+  const shipping = order.shippingAddress;
+  const destState = shipping?.state || billing?.state || "Maharashtra";
   const intraState = isIntraState(destState);
 
   const subtotal = Number(order.financials?.subtotal) || 0;
+  const taxAmount = Number(order.financials?.tax) || 0;
   const discountAmount = Number(order.financials?.discountAmount) || 0;
   const tcsAmount = Number(order.financials?.tcsAmount) || 0;
   const totalAmount = Number(order.financials?.totalAmount) || subtotal;
@@ -126,12 +141,15 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
 
       {/* Screen-Only Sticky Action Bar */}
       <Suspense fallback={null}>
-        <InvoicePrintTrigger orderNumber={order.orderNumber} />
+        <InvoicePrintTrigger orderNumber={order.orderNumber} invoiceNumber={invoiceNumber} />
       </Suspense>
 
       {/* Main Invoice Canvas */}
       <main className="py-6 sm:py-10 px-3 sm:px-6 flex justify-center">
-        <div className="invoice-sheet w-full max-w-[850px] bg-[#FFFFFF] border-2 border-[#5C4529]/80 shadow-[0_12px_48px_rgba(44,36,30,0.12)] p-6 sm:p-10 rounded-none relative">
+        <div
+          id="horologe-invoice-sheet"
+          className="invoice-sheet w-full max-w-[850px] bg-[#FFFFFF] border-2 border-[#5C4529]/80 shadow-[0_12px_48px_rgba(44,36,30,0.12)] p-6 sm:p-10 rounded-none relative"
+        >
           
           {/* 1. TOP HEADER: BRAND CREST + SUPPLIER & INVOICE METADATA */}
           <div className="border-b-2 border-[#5C4529] pb-6 mb-6">
@@ -240,26 +258,26 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                 INVOICE TO (BUYER / CLIENT)
               </span>
               <p className="font-semibold text-sm text-[#2C241E] mb-1">
-                {order.customerSnapshot?.name}
+                {billing?.name || order.customerSnapshot?.name}
               </p>
               <p className="text-[#554A40] leading-relaxed">
-                {order.shippingAddress?.line1}
-                {order.shippingAddress?.line2 ? `, ${order.shippingAddress.line2}` : ""}
+                {billing?.line1}
+                {billing?.line2 ? `, ${billing.line2}` : ""}
               </p>
               <p className="text-[#554A40]">
-                {order.shippingAddress?.city}, {order.shippingAddress?.state} -{" "}
+                {billing?.city}, {billing?.state} -{" "}
                 <span className="font-['Times_New_Roman',serif]">
-                  {order.shippingAddress?.postalCode}
+                  {billing?.postalCode}
                 </span>
               </p>
               <p className="text-[#554A40]">
-                <span className="text-[#7A6C5E]">Country:</span> {order.shippingAddress?.country || "India"}
+                <span className="text-[#7A6C5E]">Country:</span> {billing?.country || "India"}
               </p>
               <div className="mt-2.5 pt-2 border-t border-[#D4C6B3]/60 space-y-1 font-mono text-[11px]">
                 <p>
                   <span className="text-[#7A6C5E]">Phone:</span>{" "}
                   <span className="font-['Times_New_Roman',serif] text-xs">
-                    {order.customerSnapshot?.phone}
+                    {billing?.phone || order.customerSnapshot?.phone}
                   </span>
                 </p>
                 <p>
@@ -281,19 +299,22 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                 SHIP TO (CONSIGNEE / DESTINATION)
               </span>
               <p className="font-semibold text-sm text-[#2C241E] mb-1">
-                {order.shippingAddress?.name || order.customerSnapshot?.name}
+                {shipping?.name || order.customerSnapshot?.name}
               </p>
               <p className="text-[#554A40] leading-relaxed">
-                {order.shippingAddress?.line1}
-                {order.shippingAddress?.line2 ? `, ${order.shippingAddress.line2}` : ""}
+                {shipping?.line1}
+                {shipping?.line2 ? `, ${shipping.line2}` : ""}
               </p>
               <p className="text-[#554A40]">
-                {order.shippingAddress?.city}, {order.shippingAddress?.state} -{" "}
+                {shipping?.city}, {shipping?.state} -{" "}
                 <span className="font-['Times_New_Roman',serif]">
-                  {order.shippingAddress?.postalCode}
+                  {shipping?.postalCode}
                 </span>
               </p>
               <p className="text-[#554A40]">
+                <span className="text-[#7A6C5E]">Country:</span> {shipping?.country || "India"}
+              </p>
+              <p className="text-[#554A40] mt-1">
                 <span className="text-[#7A6C5E]">Dispatch Protocol:</span> Insured Armored Logistics Escort
               </p>
               <div className="mt-2.5 pt-2 border-t border-[#D4C6B3]/60 space-y-1 font-mono text-[11px]">
@@ -392,6 +413,34 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                   {formatINR(subtotal, true)}
                 </span>
               </div>
+
+              {/* Transparent Tax Breakdown Row */}
+              {taxAmount > 0 && intraState && (
+                <>
+                  <div className="flex justify-between p-2 border-b border-[#D4C6B3] bg-[#FAF6F0]/40">
+                    <span className="text-[#554A40]">Add: CGST (9%)</span>
+                    <span className="font-['Times_New_Roman',serif]">
+                      {formatINR(taxAmount / 2, true)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between p-2 border-b border-[#D4C6B3] bg-[#FAF6F0]/40">
+                    <span className="text-[#554A40]">Add: SGST (9%)</span>
+                    <span className="font-['Times_New_Roman',serif]">
+                      {formatINR(taxAmount / 2, true)}
+                    </span>
+                  </div>
+                </>
+              )}
+
+              {taxAmount > 0 && !intraState && (
+                <div className="flex justify-between p-2 border-b border-[#D4C6B3] bg-[#FAF6F0]/40">
+                  <span className="text-[#554A40]">Add: IGST (18%)</span>
+                  <span className="font-['Times_New_Roman',serif]">
+                    {formatINR(taxAmount, true)}
+                  </span>
+                </div>
+              )}
+
               <div className="flex justify-between p-2 border-b border-[#D4C6B3] bg-[#FAF6F0]/40">
                 <span className="text-[#554A40]">Add: TCS 0%</span>
                 <span className="font-['Times_New_Roman',serif]">
@@ -466,7 +515,7 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
             {/* Right: Terms & Authorized Signatory Block */}
             <div className="flex flex-col justify-between text-xs text-right">
               <div>
-                <p className="text-[11px] text-[#554A40] italic mb-2">
+                <p className="text-[11px] text-[#554A40] italic mb-1">
                   Thanking you.
                 </p>
                 <p className="font-serif font-bold text-sm text-[#2C241E] uppercase tracking-wider">
@@ -481,10 +530,16 @@ export default async function InvoicePage({ params }: InvoicePageProps) {
                   alt="Certified Authenticity Seal"
                   className="w-12 h-12 object-contain opacity-90"
                 />
-                <div className="w-36 h-12 border-b border-dashed border-[#5C4529] flex items-end justify-center pb-1">
-                  <span className="text-[9px] uppercase font-mono text-[#8C7A6B]">
-                    [DIGITALLY VERIFIED]
-                  </span>
+                <div className="border border-[#5C4529]/40 bg-[#FAF6F0] p-2.5 text-left min-w-[210px] shadow-xs">
+                  <p className="font-mono text-[9px] uppercase tracking-wider text-[#5C4529] font-bold">
+                    Digitally signed by IBRAHEEM MERCHANT
+                  </p>
+                  <p className="font-mono text-[9px] text-[#7A6C5E] mt-0.5">
+                    Date: {formatDigitalSignatureDate(invoiceDate)}
+                  </p>
+                  <p className="font-serif text-[10px] text-[#2C241E] font-semibold mt-1">
+                    Authorized Signatory
+                  </p>
                 </div>
               </div>
 
