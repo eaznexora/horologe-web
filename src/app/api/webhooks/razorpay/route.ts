@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Order } from "@/models/Order";
+import { Timepiece } from "@/models/Timepiece";
 import { verifyRazorpayWebhookSignature } from "@/lib/razorpay";
 import { ensureOrderInvoice } from "@/lib/invoice";
 
@@ -57,6 +58,20 @@ export async function POST(req: NextRequest) {
             razorpayPaymentId: paymentId || order.paymentGateway?.razorpayPaymentId,
           };
           await order.save();
+
+          // Mark purchased timepieces as sold in catalog
+          try {
+            if (Array.isArray(order.items)) {
+              for (const it of order.items) {
+                if (it.timepieceId) {
+                  await Timepiece.findByIdAndUpdate(it.timepieceId, { $set: { status: "sold" } });
+                }
+              }
+            }
+          } catch (itemErr) {
+            console.error("Error updating timepiece status to sold in webhook:", itemErr);
+          }
+
           try {
             await ensureOrderInvoice(order);
           } catch (e) {

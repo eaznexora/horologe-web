@@ -4,8 +4,9 @@ import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongodb';
 import { Order } from '@/models/Order';
 import { User } from '@/models/User';
+import { Timepiece } from '@/models/Timepiece';
 import { AbandonedCheckout } from '@/models/AbandonedCheckout';
-import { verifyUserToken, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { verifyUserToken, signUserToken, setSessionCookie, hashPassword, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { ensureOrderInvoice } from '@/lib/invoice';
 
 export async function POST(req: NextRequest) {
@@ -61,30 +62,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verify collector governance status (Block check)
-    if (authenticatedUserId) {
-      const existingUser = await User.findById(authenticatedUserId);
-      if (existingUser && existingUser.status === 'blocked') {
-        return NextResponse.json(
-          { success: false, error: 'Your collector privileges have been suspended by the Salon Directorate. Timepiece reservations are locked.' },
-          { status: 403 }
-        );
-      }
-    } else if (customerSnapshot?.email) {
-      const existingUser = await User.findOne({ email: customerSnapshot.email.toLowerCase().trim() });
-      if (existingUser && existingUser.status === 'blocked') {
-        return NextResponse.json(
-          { success: false, error: 'This collector account has been suspended by the Salon Directorate. Timepiece reservations are locked.' },
-          { status: 403 }
-        );
-      }
-    }
-
-    // Generate bespoke order reference
-    const timestampStr = Date.now().toString(36).toUpperCase();
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const orderNumber = `HR-VAULT-${timestampStr}-${randomSuffix}`;
-
     // Normalize items
     const normalizedItems = items.map((it: any) => ({
       timepieceId: it.timepieceId && mongoose.Types.ObjectId.isValid(it.timepieceId)
@@ -102,13 +79,7 @@ export async function POST(req: NextRequest) {
       year: it.year || '',
     }));
 
-    // Normalize financials
-    const subtotal = Number(financials?.subtotal) || normalizedItems.reduce((acc: number, cur: any) => acc + cur.price, 0);
-    const tax = Number(financials?.tax) || 0;
-    const discountAmount = Number(financials?.discountAmount) || 0;
-    const tcsAmount = Number(financials?.tcsAmount) || 0;
-    const totalAmount = Number(financials?.totalAmount) || Math.max(0, subtotal - discountAmount) + tax + tcsAmount;
-
+    // Normalize delivery destination and billing
     const resolvedShipping = {
       name: shippingAddress.name?.trim() || customerSnapshot.name.trim(),
       line1: shippingAddress.line1.trim(),
@@ -136,6 +107,121 @@ export async function POST(req: NextRequest) {
           country: billingAddress?.country?.trim() || 'India',
           phone: billingAddress?.phone?.trim() || customerSnapshot.phone.trim(),
         };
+
+    const normalizedEmail = customerSnapshot.email.toLowerCase().trim();
+
+    // Verify collector governance status and resolve or auto-enroll Collector Account
+    let orderUser: any = null;
+    if (authenticatedUserId) {
+      orderUser = await User.findById(authenticatedUserId);
+      if (orderUser && orderUser.status === 'blocked') {
+        return NextResponse.json(
+          { success: false, error: 'Your collector privileges have been suspended by the Salon Directorate. Timepiece reservations are locked.' },
+          { status: 403 }
+        );
+      }
+    } else {
+      orderUser = await User.findOne({ email: normalizedEmail });
+      if (orderUser && orderUser.status === 'blocked') {
+        return NextResponse.json(
+          { success: false, error: 'This collector account has been suspended by the Salon Directorate. Timepiece reservations are locked.' },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Auto-create Collector Vault Account if none exists
+    if (!orderUser) {
+      try {
+        const randomSecret = typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        const passwordHash = await hashPassword(randomSecret);
+
+        orderUser = await User.create({
+          name: customerSnapshot.name.trim(),
+          email: normalizedEmail,
+          phone: customerSnapshot.phone.trim(),
+          passwordHash,
+          role: 'customer',
+          status: 'active',
+          country: resolvedShipping.country || 'India',
+          addresses: [
+            {
+              tag: 'Primary Vault Residence',
+              isDefault: true,
+              name: resolvedShipping.name,
+              line1: resolvedShipping.line1,
+              line2: resolvedShipping.line2,
+              city: resolvedShipping.city,
+              state: resolvedShipping.state,
+              postalCode: resolvedShipping.postalCode,
+              country: resolvedShipping.country,
+              phone: resolvedShipping.phone,
+            },
+          ],
+          wishlist: [],
+        });
+      } catch (userCreateErr) {
+        console.error('Error auto-enrolling collector during order creation:', userCreateErr);
+        orderUser = await User.findOne({ email: normalizedEmail });
+      }
+    } else {
+      // Sync phone and address to existing profile if empty
+      let updatedUser = false;
+      if (!orderUser.phone && customerSnapshot.phone) {
+        orderUser.phone = customerSnapshot.phone.trim();
+        updatedUser = true;
+      }
+      if (!Array.isArray(orderUser.addresses) || orderUser.addresses.length === 0) {
+        orderUser.addresses = [
+          {
+            tag: 'Primary Vault Residence',
+            isDefault: true,
+            name: resolvedShipping.name,
+            line1: resolvedShipping.line1,
+            line2: resolvedShipping.line2,
+            city: resolvedShipping.city,
+            state: resolvedShipping.state,
+            postalCode: resolvedShipping.postalCode,
+            country: resolvedShipping.country,
+            phone: resolvedShipping.phone,
+          },
+        ];
+        updatedUser = true;
+      }
+      if (updatedUser) {
+        await orderUser.save();
+      }
+    }
+
+    if (orderUser?._id) {
+      authenticatedUserId = orderUser._id;
+
+      // Auto-login buyer by issuing session JWT & setting session cookie
+      try {
+        const sessionToken = await signUserToken({
+          id: orderUser._id.toString(),
+          email: orderUser.email,
+          role: orderUser.role || 'customer',
+        });
+        await setSessionCookie(sessionToken);
+      } catch (cookieErr) {
+        console.error('Error setting session cookie in POST /api/orders:', cookieErr);
+      }
+    }
+
+    // Generate bespoke order reference
+    const timestampStr = Date.now().toString(36).toUpperCase();
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const orderNumber = `HR-VAULT-${timestampStr}-${randomSuffix}`;
+
+    // Normalize financials
+    const subtotal = Number(financials?.subtotal) || normalizedItems.reduce((acc: number, cur: any) => acc + cur.price, 0);
+    const tax = Number(financials?.tax) || 0;
+    const discountAmount = Number(financials?.discountAmount) || 0;
+    const tcsAmount = Number(financials?.tcsAmount) || 0;
+    const totalAmount = Number(financials?.totalAmount) || Math.max(0, subtotal - discountAmount) + tax + tcsAmount;
 
     const newOrder = new Order({
       orderNumber,
@@ -168,6 +254,33 @@ export async function POST(req: NextRequest) {
     });
 
     await newOrder.save();
+
+    // Mark purchased timepiece(s) as Sold in MongoDB so they cannot be double-purchased
+    try {
+      for (const item of normalizedItems) {
+        if (item.timepieceId && mongoose.Types.ObjectId.isValid(item.timepieceId)) {
+          await Timepiece.findByIdAndUpdate(item.timepieceId, {
+            $set: { status: 'sold' },
+          });
+        }
+        if (item.reference) {
+          await Timepiece.updateMany(
+            {
+              $or: [
+                { slug: String(item.reference).toLowerCase() },
+                { reference: item.reference },
+              ],
+              status: { $ne: 'sold' },
+            },
+            {
+              $set: { status: 'sold' },
+            }
+          );
+        }
+      }
+    } catch (stockErr) {
+      console.error('Error marking purchased timepiece as sold:', stockErr);
+    }
 
     // Auto-generate official sequential Tax Invoice immediately
     try {
@@ -217,6 +330,12 @@ export async function POST(req: NextRequest) {
       success: true,
       message: 'Vault order successfully created and recorded.',
       order: newOrder,
+      user: orderUser ? {
+        id: orderUser._id.toString(),
+        name: orderUser.name,
+        email: orderUser.email,
+        phone: orderUser.phone,
+      } : null,
     }, { status: 201 });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Failed to finalize vault order';

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
   ShieldCheck,
   Truck,
@@ -16,6 +16,8 @@ import {
   Loader2,
   Plus,
   FileText,
+  Clock,
+  X,
 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -52,6 +54,7 @@ interface SavedAddress {
 }
 
 function CheckoutContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const slugParam = searchParams.get("slug");
 
@@ -91,6 +94,8 @@ function CheckoutContent() {
   // State: Timepiece Item
   const [timepiece, setTimepiece] = useState<TimepieceCheckoutItem | null>(null);
   const [isLoadingTimepiece, setIsLoadingTimepiece] = useState(true);
+  const [isSoldOut, setIsSoldOut] = useState(false);
+  const [soldWatchName, setSoldWatchName] = useState("");
 
   // Interaction State
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -143,6 +148,9 @@ function CheckoutContent() {
   useEffect(() => {
     async function loadTimepiece() {
       setIsLoadingTimepiece(true);
+      setIsSoldOut(false);
+      setSoldWatchName("");
+
       if (slugParam) {
         try {
           const res = await fetch(`/api/timepiece/${encodeURIComponent(slugParam)}`);
@@ -150,6 +158,13 @@ function CheckoutContent() {
             const data = await res.json();
             if (data.success && data.timepiece) {
               const tp = data.timepiece;
+              if (String(tp.status).toLowerCase() === "sold") {
+                setIsSoldOut(true);
+                setSoldWatchName(tp.name || "Curated Timepiece");
+                setTimepiece(null);
+                setIsLoadingTimepiece(false);
+                return;
+              }
               setTimepiece({
                 id: tp._id,
                 slug: tp.slug,
@@ -198,16 +213,8 @@ function CheckoutContent() {
         }
       }
 
-      // Default Showcase Fallback Watch for direct checkout visits
-      setTimepiece({
-        slug: "rolex-cosmograph-daytona",
-        name: "Cosmograph Daytona 116508",
-        brand: "Rolex Master Collection",
-        reference: "116508-0009",
-        price: 2000000,
-        conditionBadge: "Certified Pre-Owned",
-        image: "/assets/Rolex Daytona.png",
-      });
+      // If no valid slug and bag is empty, do not inject dummy fallback
+      setTimepiece(null);
       setIsLoadingTimepiece(false);
     }
 
@@ -392,6 +399,23 @@ function CheckoutContent() {
         throw new Error(data.error || "Failed to finalize vault reservation");
       }
 
+      // Immediately clear client bag and checkout tracking session
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("horologe_bag");
+          localStorage.removeItem("horologe_checkout_session");
+          window.dispatchEvent(new Event("storage"));
+          window.dispatchEvent(new CustomEvent("horologe_bag_updated"));
+        } catch {
+          // ignore
+        }
+      }
+
+      // If user was auto-enrolled or updated, reflect in user state
+      if (data.user) {
+        setUser((prev: any) => ({ ...(prev || {}), ...data.user }));
+      }
+
       setConfirmedOrder(data.order);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to record vault order";
@@ -435,40 +459,134 @@ function CheckoutContent() {
           </div>
         )}
 
-        {/* 2-Column Editorial Desk */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* ============================================================= */}
-          {/* LEFT COLUMN: 4-STEP PROGRESSION ACCORDION (lg:col-span-8)     */}
-          {/* ============================================================= */}
-          <div className="lg:col-span-8">
-            {/* STEP 1: COLLECTOR CONTACT & VERIFICATION */}
-            <section className="bg-[#FAF6F0] border border-[#DFCFC0] rounded-none p-6 sm:p-8 mb-6">
-              <span className="text-[11px] font-semibold tracking-[0.25em] uppercase text-[#8C6D46] mb-1.5 block">
-                STEP <span className="font-['Times_New_Roman',serif] text-xs">01</span>
-              </span>
-              <div className="flex items-center justify-between border-b border-[#DFCFC0] pb-3 mb-6">
-                <h2 className="font-serif text-2xl text-[#2C241E] uppercase tracking-wider">
-                  Collector Contact & Verification
-                </h2>
-                {user && (
-                  <span className="text-[10px] bg-[#EFE8DD] text-[#5C4529] border border-[#DFCFC0] px-3 py-1 uppercase tracking-widest font-semibold rounded-none">
-                    Authenticated Patron
-                  </span>
-                )}
-              </div>
-
-              {user ? (
-                <div className="bg-[#EFE8DD]/70 border border-[#DFCFC0] p-4 text-xs space-y-1 mb-5 rounded-none">
-                  <p className="font-semibold text-sm text-[#2C241E]">{user.name}</p>
-                  <p className="text-[#6C5E52]">{user.email}</p>
-                  <p className="text-[#6C5E52]">
-                    Contact Tel:{" "}
-                    <span className="font-['Times_New_Roman',serif]">
-                      {user.phone || "Not recorded (add below)"}
+        {/* Guard 1: Loading state */}
+        {isLoadingTimepiece ? (
+          <div className="py-24 text-center">
+            <Loader2 size={36} className="animate-spin text-[#5C4529] mx-auto mb-4" />
+            <p className="font-serif text-lg text-[#2C241E] uppercase tracking-wider">
+              Verifying Vault Provenance...
+            </p>
+          </div>
+        ) : isSoldOut ? (
+          /* Guard 2: Timepiece has already been reserved / sold */
+          <div className="max-w-2xl mx-auto py-16 px-4 text-center">
+            <div className="w-16 h-16 bg-[#FAF6F0] border border-[#5C4529]/40 text-[#5C4529] flex items-center justify-center mx-auto mb-6 rounded-none shadow-xs">
+              <Clock size={32} />
+            </div>
+            <span className="text-[11px] font-semibold tracking-[0.25em] uppercase text-[#8C6D46] block mb-2">
+              ACQUISITION STATUS · ALLOCATED
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#2C241E] mb-3 uppercase tracking-wide">
+              This Timepiece Has Been Reserved
+            </h2>
+            <p className="text-sm text-[#7A6C5E] max-w-lg mx-auto leading-relaxed mb-8 font-light">
+              {soldWatchName ? `The reference "${soldWatchName}"` : "This master horological reference"} has already been secured and allocated to a private vault. Please explore our active salon collections for available certified timepieces.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link
+                href="/collections"
+                className="w-full sm:w-auto bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] transition-colors rounded-none"
+              >
+                Explore Curated Timepieces →
+              </Link>
+              <Link
+                href="/"
+                className="w-full sm:w-auto border border-[#5C4529]/40 hover:bg-[#FAF6F0] text-[#2C241E] px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] transition-colors rounded-none"
+              >
+                Return to Salon
+              </Link>
+            </div>
+          </div>
+        ) : !timepiece && !confirmedOrder ? (
+          /* Guard 3: Bag is empty */
+          <div className="max-w-2xl mx-auto py-16 px-4 text-center">
+            <div className="w-16 h-16 bg-[#FAF6F0] border border-[#5C4529]/40 text-[#5C4529] flex items-center justify-center mx-auto mb-6 rounded-none shadow-xs">
+              <Package size={32} />
+            </div>
+            <span className="text-[11px] font-semibold tracking-[0.25em] uppercase text-[#8C6D46] block mb-2">
+              VAULT BAG STATUS · EMPTY
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#2C241E] mb-3 uppercase tracking-wide">
+              No Timepiece Selected
+            </h2>
+            <p className="text-sm text-[#7A6C5E] max-w-lg mx-auto leading-relaxed mb-8 font-light">
+              Your acquisition bag is currently empty. Please choose a certified timepiece from our salon collections to initiate checkout.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link
+                href="/collections"
+                className="w-full sm:w-auto bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] transition-colors rounded-none"
+              >
+                Discover Curated Vaults →
+              </Link>
+              <Link
+                href="/"
+                className="w-full sm:w-auto border border-[#5C4529]/40 hover:bg-[#FAF6F0] text-[#2C241E] px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] transition-colors rounded-none"
+              >
+                Return to Salon
+              </Link>
+            </div>
+          </div>
+        ) : (
+          /* 2-Column Editorial Desk */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* ============================================================= */}
+            {/* LEFT COLUMN: 4-STEP PROGRESSION ACCORDION (lg:col-span-8)     */}
+            {/* ============================================================= */}
+            <div className="lg:col-span-8">
+              {/* STEP 1: COLLECTOR CONTACT & VERIFICATION */}
+              <section className="bg-[#FAF6F0] border border-[#DFCFC0] rounded-none p-6 sm:p-8 mb-6">
+                <span className="text-[11px] font-semibold tracking-[0.25em] uppercase text-[#8C6D46] mb-1.5 block">
+                  STEP <span className="font-['Times_New_Roman',serif] text-xs">01</span>
+                </span>
+                <div className="flex items-center justify-between border-b border-[#DFCFC0] pb-3 mb-6">
+                  <h2 className="font-serif text-2xl text-[#2C241E] uppercase tracking-wider">
+                    Collector Contact & Verification
+                  </h2>
+                  {user ? (
+                    <span className="text-[10px] bg-[#EFE8DD] text-[#5C4529] border border-[#DFCFC0] px-3 py-1 uppercase tracking-widest font-semibold rounded-none">
+                      Authenticated Patron
                     </span>
-                  </p>
+                  ) : (
+                    <span className="text-[10px] bg-[#FAF6F0] text-[#8C6D46] border border-[#DFCFC0] px-3 py-1 uppercase tracking-widest font-semibold rounded-none">
+                      Private Vault Enrollment
+                    </span>
+                  )}
                 </div>
-              ) : null}
+
+                {user ? (
+                  <div className="bg-[#EFE8DD]/70 border border-[#DFCFC0] p-4 text-xs space-y-1 mb-5 rounded-none">
+                    <p className="font-semibold text-sm text-[#2C241E]">{user.name}</p>
+                    <p className="text-[#6C5E52]">{user.email}</p>
+                    <p className="text-[#6C5E52]">
+                      Contact Tel:{" "}
+                      <span className="font-['Times_New_Roman',serif]">
+                        {user.phone || "Not recorded (add below)"}
+                      </span>
+                    </p>
+                  </div>
+                ) : (
+                  <div className="bg-[#EFE8DD]/70 border border-[#DFCFC0] p-4 text-xs mb-5 rounded-none space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-[#DFCFC0] pb-2">
+                      <span className="font-serif font-bold text-sm text-[#2C241E] uppercase tracking-wider">
+                        Private Vault Account Enrollment
+                      </span>
+                      <Link
+                        href={`/signin?redirect=${encodeURIComponent(
+                          typeof window !== "undefined"
+                            ? window.location.pathname + window.location.search
+                            : "/checkout"
+                        )}`}
+                        className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#5C4529] hover:underline"
+                      >
+                        Already a Collector? Sign In →
+                      </Link>
+                    </div>
+                    <p className="text-[#6C5E52] leading-relaxed">
+                      New collectors are automatically enrolled in a Private Vault Account using this email & phone so you can access your orders and Tax Invoices anytime.
+                    </p>
+                  </div>
+                )}
 
               {/* Input Fields strictly matching contact page */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1065,13 +1183,31 @@ function CheckoutContent() {
             </div>
           </aside>
         </div>
+        )}
 
         {/* ============================================================= */}
         {/* ORDER CONFIRMATION MODAL                                      */}
         {/* ============================================================= */}
         {confirmedOrder && (
-          <div className="fixed inset-0 z-50 bg-[#2C241E]/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                router.replace("/account?tab=orders");
+              }
+            }}
+            className="fixed inset-0 z-50 bg-[#2C241E]/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+          >
             <div className="bg-[#FAF6F0] border border-[#DFCFC0] rounded-none max-w-xl w-full p-6 sm:p-8 shadow-2xl relative">
+              {/* Close Button Redirecting to Account Vault Ledger */}
+              <button
+                type="button"
+                onClick={() => router.replace("/account?tab=orders")}
+                aria-label="Close modal and view vault orders"
+                className="absolute top-4 right-4 text-[#8C7A6B] hover:text-[#2C241E] p-1.5 transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+
               <div className="text-center">
                 <div className="w-14 h-14 rounded-none bg-[#5C4529] text-[#FAF6F0] flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 size={32} />
@@ -1123,22 +1259,24 @@ function CheckoutContent() {
                     className="w-full bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] py-4 text-xs font-semibold uppercase tracking-[0.2em] text-center transition-colors rounded-none flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                   >
                     <FileText size={16} />
-                    <span>Download Tax Invoice →</span>
+                    <span>DOWNLOAD TAX INVOICE ↓</span>
                   </a>
 
                   <div className="flex flex-col sm:flex-row gap-3">
-                    <Link
-                      href="/account?tab=orders"
-                      className="flex-1 border border-[#5C4529] bg-[#EFE8DD] hover:bg-[#E5DCCF] text-[#2C241E] py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-center transition-colors rounded-none"
+                    <button
+                      type="button"
+                      onClick={() => router.replace("/account?tab=orders")}
+                      className="flex-1 border border-[#5C4529] bg-[#EFE8DD] hover:bg-[#E5DCCF] text-[#2C241E] py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-center transition-colors rounded-none cursor-pointer"
                     >
-                      View Private Vault Ledger →
-                    </Link>
-                    <Link
-                      href="/collections"
-                      className="flex-1 border border-[#DFCFC0] hover:bg-[#EFE8DD]/50 text-[#2C241E] py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-center transition-colors rounded-none"
+                      VIEW MY ORDERS & VAULT LEDGER →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => router.replace("/collections")}
+                      className="flex-1 border border-[#DFCFC0] hover:bg-[#EFE8DD]/50 text-[#2C241E] py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-center transition-colors rounded-none cursor-pointer"
                     >
-                      Continue Exploring
-                    </Link>
+                      EXPLORE MORE TIMEPIECES →
+                    </button>
                   </div>
                 </div>
               </div>

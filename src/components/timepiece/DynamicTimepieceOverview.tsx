@@ -10,6 +10,7 @@ export interface DynamicTimepieceData {
   _id?: string;
   name: string;
   slug: string;
+  status?: 'active' | 'draft' | 'sold';
   images: string[];
   minorSpecs: string[];
   category?: { name: string; slug: string } | string;
@@ -468,12 +469,22 @@ export default function DynamicTimepieceOverview({
                 >
                   Enquire
                 </button>
-                <Link
-                  href={`/checkout?slug=${product.slug}`}
-                  className="h-[48px] md:h-[52px] lg:h-[56px] bg-[#6D5333] hover:bg-[#574227] active:bg-[#4d3820] text-white font-medium flex items-center justify-center transition-colors cursor-pointer text-[14px] md:text-[16px] font-sans tracking-wide"
-                >
-                  Buy Now
-                </Link>
+                {product.status === "sold" ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="h-[48px] md:h-[52px] lg:h-[56px] bg-[#5C4529]/60 text-white/80 font-medium flex items-center justify-center text-[14px] md:text-[16px] font-sans tracking-wide cursor-not-allowed"
+                  >
+                    Reserved / Sold
+                  </button>
+                ) : (
+                  <Link
+                    href={`/checkout?slug=${product.slug}`}
+                    className="h-[48px] md:h-[52px] lg:h-[56px] bg-[#6D5333] hover:bg-[#574227] active:bg-[#4d3820] text-white font-medium flex items-center justify-center transition-colors cursor-pointer text-[14px] md:text-[16px] font-sans tracking-wide"
+                  >
+                    Buy Now
+                  </Link>
+                )}
               </div>
             </div>
           </div>
