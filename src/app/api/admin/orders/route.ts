@@ -19,7 +19,27 @@ export async function GET(req: NextRequest) {
     const query: Record<string, unknown> = {};
 
     if (paymentStatus && paymentStatus !== 'all') {
-      query['paymentGateway.paymentStatus'] = paymentStatus;
+      if (paymentStatus === 'captured' || paymentStatus === 'paid') {
+        query.$and = [
+          ...(Array.isArray(query.$and) ? query.$and : []),
+          {
+            $or: [
+              { paymentStatus: 'PAID' },
+              { 'paymentGateway.paymentStatus': 'captured' },
+            ],
+          },
+        ];
+      } else if (paymentStatus === 'pending') {
+        query.$and = [
+          ...(Array.isArray(query.$and) ? query.$and : []),
+          {
+            paymentStatus: { $ne: 'PAID' },
+            'paymentGateway.paymentStatus': 'pending',
+          },
+        ];
+      } else {
+        query['paymentGateway.paymentStatus'] = paymentStatus;
+      }
     }
 
     if (fulfillmentStatus && fulfillmentStatus !== 'all') {
@@ -30,6 +50,7 @@ export async function GET(req: NextRequest) {
       query.$or = [
         { orderNumber: { $regex: search, $options: 'i' } },
         { invoiceNumber: { $regex: search, $options: 'i' } },
+        { utrNumber: { $regex: search, $options: 'i' } },
         { customerGstin: { $regex: search, $options: 'i' } },
         { customerPan: { $regex: search, $options: 'i' } },
         { 'customerSnapshot.name': { $regex: search, $options: 'i' } },
@@ -50,8 +71,16 @@ export async function GET(req: NextRequest) {
     const [orders, total, capturedCount, pendingCount, deliveredCount] = await Promise.all([
       Order.find(query).sort(sortOption).lean(),
       Order.countDocuments({}),
-      Order.countDocuments({ 'paymentGateway.paymentStatus': 'captured' }),
-      Order.countDocuments({ 'paymentGateway.paymentStatus': 'pending' }),
+      Order.countDocuments({
+        $or: [
+          { paymentStatus: 'PAID' },
+          { 'paymentGateway.paymentStatus': 'captured' },
+        ],
+      }),
+      Order.countDocuments({
+        paymentStatus: { $ne: 'PAID' },
+        'paymentGateway.paymentStatus': 'pending',
+      }),
       Order.countDocuments({ fulfillmentStatus: 'Delivered' }),
     ]);
 

@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongodb';
 import { Order } from '@/models/Order';
 import { ensureOrderInvoice } from '@/lib/invoice';
+import { finalizeVerifiedOrderPayment } from '@/lib/orderSettlement';
+import { verifyAdminToken, ADMIN_COOKIE_NAME } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -44,13 +47,33 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Defense-in-depth: explicitly verify authenticated Admin session
+    const cookieStore = await cookies();
+    const adminToken = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
+    const adminSession = adminToken ? await verifyAdminToken(adminToken) : null;
+    if (!adminSession || !adminSession.id) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Admin authentication required.' },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
     const body = await req.json();
-    const { fulfillmentStatus, paymentStatus } = body;
+    const { fulfillmentStatus, paymentStatus, confirmPayment, utrNumber } = body;
 
     await connectToDatabase();
 
-    const updateFields: Record<string, any> = {};
+    let orderDoc = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      orderDoc = await Order.findById(id);
+    }
+    if (!orderDoc) {
+      orderDoc = await Order.findOne({ orderNumber: id });
+    }
+    if (!orderDoc) {
+      return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
+    }
 
     if (fulfillmentStatus) {
       if (!['Processing', 'Shipped', 'Delivered', 'Cancelled'].includes(fulfillmentStatus)) {
@@ -59,28 +82,46 @@ export async function PATCH(
           { status: 400 }
         );
       }
-      updateFields.fulfillmentStatus = fulfillmentStatus;
+      orderDoc.fulfillmentStatus = fulfillmentStatus;
     }
 
-    if (paymentStatus) {
-      if (!['pending', 'captured', 'failed'].includes(paymentStatus)) {
+    const normalizedPayStatus = paymentStatus ? String(paymentStatus).trim().toLowerCase() : '';
+    const isManualConfirmation =
+      Boolean(confirmPayment) ||
+      normalizedPayStatus === 'captured' ||
+      normalizedPayStatus === 'paid';
+
+    if (isManualConfirmation) {
+      await finalizeVerifiedOrderPayment(orderDoc, {
+        utrNumber: typeof utrNumber === 'string' ? utrNumber.trim() : undefined,
+        paidAt: new Date(),
+        confirmedByAdmin: {
+          adminId: adminSession.id,
+          adminEmail: adminSession.email,
+          confirmedAt: new Date(),
+        },
+      });
+    } else if (normalizedPayStatus) {
+      if (!['pending', 'failed'].includes(normalizedPayStatus)) {
         return NextResponse.json(
           { success: false, error: 'Invalid payment status value' },
           { status: 400 }
         );
       }
-      updateFields['paymentGateway.paymentStatus'] = paymentStatus;
+      orderDoc.paymentStatus = normalizedPayStatus === 'failed' ? 'FAILED' : 'PENDING';
+      orderDoc.orderStatus = normalizedPayStatus === 'failed' ? 'CANCELLED' : 'PENDING';
+      orderDoc.paymentGateway = {
+        ...(typeof (orderDoc.paymentGateway as any)?.toObject === 'function'
+          ? (orderDoc.paymentGateway as any).toObject()
+          : orderDoc.paymentGateway),
+        paymentStatus: normalizedPayStatus as 'pending' | 'failed',
+      };
+      await orderDoc.save();
+    } else if (fulfillmentStatus) {
+      await orderDoc.save();
     }
 
-    const updated = await Order.findByIdAndUpdate(
-      id,
-      { $set: updateFields },
-      { new: true }
-    ).lean();
-
-    if (!updated) {
-      return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
-    }
+    const updated = orderDoc.toObject();
 
     if (!updated.invoiceNumber) {
       const inv = await ensureOrderInvoice(updated);
@@ -90,7 +131,9 @@ export async function PATCH(
 
     return NextResponse.json({
       success: true,
-      message: 'Order updated successfully',
+      message: isManualConfirmation
+        ? 'Payment verified & captured. Timepiece marked ACQUIRED.'
+        : 'Order updated successfully',
       order: updated,
     });
   } catch (error: any) {

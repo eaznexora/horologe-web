@@ -42,6 +42,7 @@ interface SearchGroup {
 interface NotificationItem {
   id: string;
   category: "order" | "abandoned" | "inquiry" | "user";
+  status?: "awaiting_payment" | "pending" | "captured" | "paid" | "failed";
   title: string;
   subtitle: string;
   meta?: string;
@@ -675,11 +676,21 @@ export default function AdminHeader() {
                           <p className="text-[11px] text-[#5A4D41] truncate mt-0.5 font-sans leading-tight">
                             {item.subtitle}
                           </p>
-                          <div className="flex items-center gap-2 mt-1.5">
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5">
                             <span className="font-times text-[10px] text-[#7A6C5E] font-medium flex items-center gap-1">
                               <Clock size={11} className="text-[#5C4529]" />
                               {formatRelativeTime(item.timestamp)}
                             </span>
+                            {(item.status === "awaiting_payment" || item.status === "pending") && (
+                              <span className="text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 bg-[#EFE8DD] text-[#5C4529] border border-[#5C4529]/30 rounded-none">
+                                Awaiting Transfer
+                              </span>
+                            )}
+                            {(item.status === "captured" || item.status === "paid") && (
+                              <span className="text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 bg-[#2F6B3D]/10 text-[#2F6B3D] border border-[#2F6B3D]/30 rounded-none">
+                                Captured
+                              </span>
+                            )}
                             {item.meta && (
                               <span className="font-times text-[10px] text-[#5C4529] font-semibold border-l border-[#5C4529]/20 pl-2">
                                 {item.meta}

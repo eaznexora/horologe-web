@@ -4,10 +4,8 @@ import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongodb';
 import { Order } from '@/models/Order';
 import { User } from '@/models/User';
-import { Timepiece } from '@/models/Timepiece';
 import { AbandonedCheckout } from '@/models/AbandonedCheckout';
 import { verifyUserToken, signUserToken, setSessionCookie, hashPassword, SESSION_COOKIE_NAME } from '@/lib/auth';
-import { ensureOrderInvoice } from '@/lib/invoice';
 
 export async function POST(req: NextRequest) {
   try {
@@ -267,6 +265,7 @@ export async function POST(req: NextRequest) {
       orderNumber,
       customerGstin: cleanGstin,
       customerPan: cleanPan,
+      panNumber: cleanPan,
       userId: authenticatedUserId,
       customerSnapshot: {
         name: customerSnapshot.name.trim(),
@@ -284,50 +283,23 @@ export async function POST(req: NextRequest) {
         totalAmount,
         currency: 'INR',
       },
+      // Orders initiated directly are ALWAYS pending until verified by webhook or admin confirmation
+      paymentMethod: paymentGateway?.method || 'SMART_COLLECT_RTGS',
+      paymentStatus: 'PENDING',
+      orderStatus: 'PENDING',
       paymentGateway: {
         gateway: paymentGateway?.gateway || 'razorpay',
+        method: paymentGateway?.method || 'SMART_COLLECT_RTGS',
         razorpayOrderId: paymentGateway?.razorpayOrderId || `order_${Date.now()}`,
-        razorpayPaymentId: paymentGateway?.razorpayPaymentId || `pay_${Date.now()}`,
-        paymentStatus: paymentGateway?.paymentStatus || 'captured',
+        razorpayPaymentId: paymentGateway?.razorpayPaymentId || '',
+        paymentStatus: 'pending',
       },
       fulfillmentStatus: 'Processing',
     });
 
     await newOrder.save();
 
-    // Mark purchased timepiece(s) as Sold in MongoDB so they cannot be double-purchased
-    try {
-      for (const item of normalizedItems) {
-        if (item.timepieceId && mongoose.Types.ObjectId.isValid(item.timepieceId)) {
-          await Timepiece.findByIdAndUpdate(item.timepieceId, {
-            $set: { status: 'sold' },
-          });
-        }
-        if (item.reference) {
-          await Timepiece.updateMany(
-            {
-              $or: [
-                { slug: String(item.reference).toLowerCase() },
-                { reference: item.reference },
-              ],
-              status: { $ne: 'sold' },
-            },
-            {
-              $set: { status: 'sold' },
-            }
-          );
-        }
-      }
-    } catch (stockErr) {
-      console.error('Error marking purchased timepiece as sold:', stockErr);
-    }
-
-    // Auto-generate official sequential Tax Invoice immediately
-    try {
-      await ensureOrderInvoice(newOrder);
-    } catch (invoiceErr) {
-      console.error('Error auto-generating tax invoice for order:', invoiceErr);
-    }
+    // Note: Timepieces remain available until payment is verified via Razorpay webhook or Admin confirmation.
 
     // Mark matching abandoned checkouts as recovered
     try {
@@ -409,7 +381,9 @@ export async function GET(req: NextRequest) {
 
     const isPaid =
       order.paymentStatus === 'PAID' ||
-      order.paymentGateway?.paymentStatus === 'captured';
+      (order.paymentStatus !== 'PENDING' &&
+        order.paymentStatus !== 'FAILED' &&
+        order.paymentGateway?.paymentStatus === 'captured');
 
     return NextResponse.json({
       success: true,

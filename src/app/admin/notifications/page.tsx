@@ -22,6 +22,7 @@ import {
 interface NotificationItem {
   id: string;
   category: "order" | "abandoned" | "inquiry" | "user";
+  status?: "awaiting_payment" | "pending" | "captured" | "paid" | "failed";
   title: string;
   subtitle: string;
   meta?: string;
@@ -446,6 +447,16 @@ function NotificationsDeskContent() {
                           ? "Concierge Inquiry"
                           : "New Client"}
                       </span>
+                      {(item.status === "awaiting_payment" || item.status === "pending") && (
+                        <span className="bg-[#EFE8DD] text-[#5C4529] border border-[#5C4529]/40 text-[10px] font-semibold px-2 py-0.2 uppercase tracking-wider rounded-none">
+                          Awaiting Payment (24h)
+                        </span>
+                      )}
+                      {(item.status === "captured" || item.status === "paid") && (
+                        <span className="bg-[#2F6B3D]/10 text-[#2F6B3D] border border-[#2F6B3D]/30 text-[10px] font-semibold px-2 py-0.2 uppercase tracking-wider rounded-none">
+                          Payment Captured
+                        </span>
+                      )}
                       {item.isUnread && (
                         <span className="bg-[#5C4529] text-[#FAF6F0] text-[10px] font-bold px-1.5 py-0.2 uppercase tracking-wider">
                           New

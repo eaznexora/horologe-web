@@ -40,6 +40,14 @@ interface OrderRecord {
   invoiceDate?: string;
   customerGstin?: string;
   customerPan?: string;
+  panNumber?: string;
+  paymentStatus?: string;
+  orderStatus?: string;
+  paymentMethod?: string;
+  utrNumber?: string;
+  paidAt?: string;
+  virtualAccountNumber?: string;
+  virtualAccountIfsc?: string;
   customerSnapshot: {
     name: string;
     email: string;
@@ -69,12 +77,20 @@ interface OrderRecord {
     razorpayOrderId?: string;
     razorpayPaymentId?: string;
     razorpayVirtualAccountId?: string;
-    paymentStatus: "pending" | "captured" | "failed";
+    utrNumber?: string;
+    paymentStatus: "pending" | "captured" | "failed" | "PENDING" | "PAID" | "FAILED";
   };
   fulfillmentStatus: "Processing" | "Shipped" | "Delivered" | "Cancelled";
   items: OrderItemData[];
   createdAt: string;
   updatedAt: string;
+}
+
+function isOrderCaptured(order: OrderRecord): boolean {
+  const topStatus = String(order.paymentStatus || "").toUpperCase();
+  if (topStatus === "PAID") return true;
+  if (topStatus === "PENDING" || topStatus === "FAILED") return false;
+  return String(order.paymentGateway?.paymentStatus || "").toLowerCase() === "captured";
 }
 
 interface OrderMetrics {
@@ -118,6 +134,8 @@ export default function AdminOrdersPage() {
   // Selected Order for Detail Drawer Modal
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [confirmUtrInput, setConfirmUtrInput] = useState("");
+  const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
 
   // Toast Notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -179,6 +197,40 @@ export default function AdminOrdersPage() {
       showToast("Network error updating status");
     } finally {
       setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleConfirmPaymentReceived = async (order: OrderRecord) => {
+    try {
+      setIsConfirmingPayment(true);
+      const res = await fetch(`/api/admin/orders/${order._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          confirmPayment: true,
+          paymentStatus: "captured",
+          utrNumber: confirmUtrInput.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.order) {
+        const updatedOrder = data.order as OrderRecord;
+        setOrders((prev) => prev.map((o) => (o._id === order._id ? updatedOrder : o)));
+        setSelectedOrder(updatedOrder);
+        setMetrics((prev) => ({
+          ...prev,
+          capturedCount: prev.capturedCount + (isOrderCaptured(order) ? 0 : 1),
+          pendingCount: Math.max(0, prev.pendingCount - (isOrderCaptured(order) ? 0 : 1)),
+        }));
+        setConfirmUtrInput("");
+        showToast(`Payment confirmed for #${order.orderNumber}. Timepiece marked ACQUIRED.`);
+      } else {
+        showToast(data.error || "Failed to confirm payment");
+      }
+    } catch {
+      showToast("Network error confirming payment");
+    } finally {
+      setIsConfirmingPayment(false);
     }
   };
 
@@ -447,19 +499,19 @@ export default function AdminOrdersPage() {
 
                       {/* Column 5: Payment Status */}
                       <td className="py-3.5 px-3">
-                        {order.paymentGateway?.paymentStatus === "captured" ? (
+                        {isOrderCaptured(order) ? (
                           <span className="inline-flex items-center gap-1 bg-[#2F6B3D]/10 text-[#2F6B3D] border border-[#2F6B3D]/30 text-[10px] font-semibold px-2 py-0.5 rounded-none uppercase">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#2F6B3D]" />
                             <span>Settled</span>
                           </span>
-                        ) : order.paymentGateway?.paymentStatus === "pending" ? (
+                        ) : String(order.paymentGateway?.paymentStatus || "").toLowerCase() === "failed" ? (
+                          <span className="inline-flex items-center gap-1 bg-[#7A6C5E]/10 text-[#7A6C5E] border border-[#7A6C5E]/30 text-[10px] font-semibold px-2 py-0.5 rounded-none uppercase">
+                            <span>Failed</span>
+                          </span>
+                        ) : (
                           <span className="inline-flex items-center gap-1 bg-[#8C6D46]/10 text-[#8C6D46] border border-[#8C6D46]/30 text-[10px] font-semibold px-2 py-0.5 rounded-none uppercase">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#8C6D46]" />
                             <span>Escrow Pending</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 bg-[#7A6C5E]/10 text-[#7A6C5E] border border-[#7A6C5E]/30 text-[10px] font-semibold px-2 py-0.5 rounded-none uppercase">
-                            <span>Failed</span>
                           </span>
                         )}
                       </td>
@@ -493,10 +545,29 @@ export default function AdminOrdersPage() {
                             <span>Tax Invoice</span>
                           </a>
 
+                          {/* Quick Confirm Payment trigger for pending RTGS/NEFT orders */}
+                          {!isOrderCaptured(order) &&
+                            String(order.paymentGateway?.paymentStatus || "").toLowerCase() !== "failed" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmUtrInput(order.utrNumber || "");
+                                  setSelectedOrder(order);
+                                }}
+                                className="border border-[#5C4529] bg-[#EFE8DD] hover:bg-[#5C4529] hover:text-[#FAF6F0] text-[#5C4529] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider rounded-none transition-colors cursor-pointer"
+                                title="Verify & Confirm RTGS/NEFT Wire Transfer Received"
+                              >
+                                Confirm Payment
+                              </button>
+                            )}
+
                           {/* Quick Inspect Drawer Button */}
                           <button
                             type="button"
-                            onClick={() => setSelectedOrder(order)}
+                            onClick={() => {
+                              setConfirmUtrInput(order.utrNumber || "");
+                              setSelectedOrder(order);
+                            }}
                             className="border border-[#D4C6B3] hover:border-[#5C4529] bg-[#FAF6F0] text-[#2C241E] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider rounded-none transition-colors cursor-pointer"
                           >
                             Inspect
@@ -554,10 +625,50 @@ export default function AdminOrdersPage() {
                 <div>
                   <span className="text-[#8C7A6B] uppercase text-[10px] block">Payment Gateway:</span>
                   <span className="font-mono text-xs text-[#2C241E]">
-                    {selectedOrder.paymentGateway?.gateway} ({selectedOrder.paymentGateway?.paymentStatus})
+                    {selectedOrder.paymentGateway?.gateway} ({isOrderCaptured(selectedOrder) ? "captured" : selectedOrder.paymentGateway?.paymentStatus || "pending"})
                   </span>
+                  {(selectedOrder.utrNumber || selectedOrder.paymentGateway?.utrNumber) && (
+                    <span className="font-mono text-[10px] text-[#5C4529] font-semibold block mt-0.5">
+                      UTR: {selectedOrder.utrNumber || selectedOrder.paymentGateway?.utrNumber}
+                    </span>
+                  )}
                 </div>
               </div>
+
+              {/* Manual Wire Settlement Verification Action (Only for Pending Orders) */}
+              {!isOrderCaptured(selectedOrder) &&
+                String(selectedOrder.paymentGateway?.paymentStatus || "").toLowerCase() !== "failed" && (
+                  <div className="bg-[#EFE8DD] border border-[#5C4529] p-4 space-y-3 rounded-none">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-mono uppercase tracking-widest font-bold text-[#5C4529] block">
+                          24H PAYMENT WINDOW • AWAITING SETTLEMENT
+                        </span>
+                        <p className="text-xs text-[#2C241E] mt-0.5 leading-relaxed">
+                          Confirm once the RTGS / NEFT wire transfer has cleared in the Horologe Royale bank ledger. This marks the timepiece <span className="font-semibold">ACQUIRED</span> and logs <span className="font-semibold">Payment Captured</span>.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                      <input
+                        type="text"
+                        value={confirmUtrInput}
+                        onChange={(e) => setConfirmUtrInput(e.target.value.toUpperCase())}
+                        placeholder="Optional Bank UTR / Reference (e.g. HDFCR52026...)"
+                        className="flex-1 bg-[#FAF6F0] border border-[#D4C6B3] focus:border-[#5C4529] px-3 py-2 text-xs font-mono text-[#2C241E] placeholder:text-[#9E8D7E] rounded-none outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={isConfirmingPayment}
+                        onClick={() => handleConfirmPaymentReceived(selectedOrder)}
+                        className="bg-[#5C4529] hover:bg-[#47341D] text-[#FAF6F0] px-4 py-2 text-xs font-semibold uppercase tracking-wider rounded-none inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+                      >
+                        <CheckCircle2 size={14} />
+                        <span>{isConfirmingPayment ? "Confirming..." : "Confirm Payment Received"}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
               {/* Client & GSTIN */}
               <div className="bg-[#FFFFFF] border border-[#D4C6B3] p-3.5 space-y-1">

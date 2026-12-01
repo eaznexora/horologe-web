@@ -88,12 +88,25 @@ export async function POST(req: NextRequest) {
       // Guest session
     }
 
-    // Locate existing order or prepare new reference
+    // Locate existing order or prepare new reference (never mutate an already-paid order back to pending)
     let existingOrder = null;
     if (orderId && mongoose.Types.ObjectId.isValid(orderId)) {
       existingOrder = await Order.findById(orderId);
     } else if (orderNumber) {
       existingOrder = await Order.findOne({ orderNumber });
+    }
+
+    if (
+      existingOrder &&
+      (existingOrder.paymentStatus === "PAID" || existingOrder.paymentGateway?.paymentStatus === "captured")
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Order ${existingOrder.orderNumber} has already been settled and confirmed.`,
+        },
+        { status: 409 }
+      );
     }
 
     const timestampStr = Date.now().toString(36).toUpperCase();
@@ -236,6 +249,7 @@ export async function POST(req: NextRequest) {
     order.panNumber = cleanPan;
     order.customerPan = cleanPan;
     order.virtualAccountStatus = "active";
+    order.paymentWindowExpiresAt = new Date(closeBy * 1000);
     order.razorpayVirtualAccountId = virtualAccountResponse.id;
     order.virtualAccountNumber = accountNumber;
     order.virtualAccountIfsc = ifsc;

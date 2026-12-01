@@ -76,6 +76,12 @@ export interface IOrder {
   virtualAccountIfsc?: string;
   razorpayVirtualAccountId?: string;
   razorpayPaymentId?: string;
+  paymentWindowExpiresAt?: Date;
+  confirmedByAdmin?: {
+    adminId?: string;
+    adminEmail?: string;
+    confirmedAt?: Date;
+  };
   userId?: mongoose.Types.ObjectId;
   customerSnapshot: {
     name: string;
@@ -179,6 +185,12 @@ const OrderSchema = new Schema<IOrder>(
     virtualAccountIfsc: { type: String, default: '' },
     razorpayVirtualAccountId: { type: String, default: '' },
     razorpayPaymentId: { type: String, default: '' },
+    paymentWindowExpiresAt: { type: Date },
+    confirmedByAdmin: {
+      adminId: { type: String },
+      adminEmail: { type: String },
+      confirmedAt: { type: Date },
+    },
     userId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     customerSnapshot: {
       name: { type: String, required: true },

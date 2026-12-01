@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Order } from "@/models/Order";
-import { Timepiece } from "@/models/Timepiece";
-import { verifyRazorpayWebhookSignature, closeVirtualAccount } from "@/lib/razorpay";
-import { ensureOrderInvoice } from "@/lib/invoice";
+import { verifyRazorpayWebhookSignature } from "@/lib/razorpay";
+import { finalizeVerifiedOrderPayment } from "@/lib/orderSettlement";
 
 export const dynamic = "force-dynamic";
 
@@ -12,24 +11,30 @@ export async function POST(req: NextRequest) {
     const rawBody = await req.text();
     const signature = req.headers.get("x-razorpay-signature");
 
-    // Cryptographically verify webhook signature strictly on the server
+    // Cryptographically verify webhook signature strictly on the server (fail-closed)
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
-    if (webhookSecret) {
-      if (!signature) {
-        return NextResponse.json(
-          { success: false, error: "Missing x-razorpay-signature header" },
-          { status: 400 }
-        );
-      }
+    if (!webhookSecret) {
+      console.error("RAZORPAY_WEBHOOK_SECRET is not configured. Rejecting webhook.");
+      return NextResponse.json(
+        { success: false, error: "Webhook signature verification is not configured." },
+        { status: 500 }
+      );
+    }
 
-      const isValid = verifyRazorpayWebhookSignature(rawBody, signature, webhookSecret);
-      if (!isValid) {
-        console.warn("Invalid Razorpay webhook signature rejected.");
-        return NextResponse.json(
-          { success: false, error: "Invalid cryptographic signature" },
-          { status: 401 }
-        );
-      }
+    if (!signature) {
+      return NextResponse.json(
+        { success: false, error: "Missing x-razorpay-signature header" },
+        { status: 400 }
+      );
+    }
+
+    const isValid = verifyRazorpayWebhookSignature(rawBody, signature, webhookSecret);
+    if (!isValid) {
+      console.warn("Invalid Razorpay webhook signature rejected.");
+      return NextResponse.json(
+        { success: false, error: "Invalid cryptographic signature" },
+        { status: 401 }
+      );
     }
 
     const event = JSON.parse(rawBody);
@@ -93,71 +98,12 @@ export async function POST(req: NextRequest) {
             );
           }
 
-          // Update order to PAID & CONFIRMED
-          order.paymentStatus = "PAID";
-          order.orderStatus = "CONFIRMED";
-          order.fulfillmentStatus = "Processing";
-          order.utrNumber = utrNumber;
-          order.razorpayPaymentId = paymentId;
-          order.paidAt = new Date();
-
-          order.paymentGateway = {
-            ...order.paymentGateway,
-            gateway: "razorpay",
-            method: order.paymentGateway?.method || "SMART_COLLECT_RTGS",
-            paymentStatus: "captured",
-            razorpayPaymentId: paymentId || order.paymentGateway?.razorpayPaymentId,
+          // Finalize verified settlement: mark order PAID, mark watch sold, generate invoice, close virtual account
+          await finalizeVerifiedOrderPayment(order, {
             utrNumber,
-          };
-
-          await order.save();
-
-          // Mark unique purchased timepieces as sold in catalog
-          try {
-            if (Array.isArray(order.items)) {
-              for (const it of order.items) {
-                if (it.timepieceId) {
-                  await Timepiece.findByIdAndUpdate(it.timepieceId, { $set: { status: "sold" } });
-                }
-                if (it.reference) {
-                  await Timepiece.updateMany(
-                    {
-                      $or: [
-                        { slug: String(it.reference).toLowerCase() },
-                        { reference: it.reference },
-                      ],
-                      status: { $ne: "sold" },
-                    },
-                    { $set: { status: "sold" } }
-                  );
-                }
-              }
-            }
-          } catch (itemErr) {
-            console.error("Error updating timepiece status to sold in webhook:", itemErr);
-          }
-
-          // Auto-generate official GST Tax Invoice
-          try {
-            await ensureOrderInvoice(order);
-          } catch (invErr) {
-            console.error("Error generating tax invoice in webhook:", invErr);
-          }
-
-          // Auto-close virtual account so no duplicate wire transfers can be sent
-          if (virtualAccountId) {
-            try {
-              await closeVirtualAccount(virtualAccountId);
-              order.virtualAccountStatus = "closed";
-              if (order.paymentGateway?.virtualAccountDetails) {
-                order.paymentGateway.virtualAccountDetails.status = "closed";
-              }
-              await order.save();
-              console.log(`[WEBHOOK]: Virtual Account ${virtualAccountId} auto-closed for order ${order.orderNumber}.`);
-            } catch (closeErr) {
-              console.warn("Notice: Virtual Account close call:", closeErr);
-            }
-          }
+            paymentId,
+            paidAt: new Date(),
+          });
 
           console.log(`[WEBHOOK_SUCCESS]: Order ${order.orderNumber} settled with UTR: ${utrNumber}`);
         }

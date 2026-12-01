@@ -12,6 +12,7 @@ export const revalidate = 0;
 interface RawNotificationItem {
   id: string;
   category: 'order' | 'abandoned' | 'inquiry' | 'user';
+  status?: 'awaiting_payment' | 'pending' | 'captured' | 'paid' | 'failed';
   title: string;
   subtitle: string;
   meta?: string;
@@ -60,10 +61,17 @@ export async function GET(req: NextRequest) {
 
     const [orders, abandonedList, inquiries, users] = await Promise.all([
       queryOrders
-        ? Order.find({ createdAt: dateFilter })
+        ? Order.find({
+            $or: [
+              { createdAt: dateFilter },
+              { paidAt: dateFilter },
+            ],
+          })
             .sort({ createdAt: -1 })
             .limit(limitPerStream)
-            .select('orderNumber customerSnapshot financials paymentGateway items createdAt')
+            .select(
+              'orderNumber customerSnapshot financials paymentGateway paymentMethod paymentStatus orderStatus virtualAccountStatus razorpayVirtualAccountId utrNumber paidAt items createdAt updatedAt'
+            )
             .lean()
         : Promise.resolve([]),
 
@@ -94,23 +102,67 @@ export async function GET(req: NextRequest) {
 
     const rawItems: RawNotificationItem[] = [];
 
-    // Map Orders
+    const inActiveDateWindow = (ts: Date) => {
+      const ms = ts.getTime();
+      if (isArchive) {
+        return ms < threshold48h.getTime() && ms >= threshold90d.getTime();
+      }
+      return ms >= threshold48h.getTime();
+    };
+
+    // Map Orders: cleanly separate unpaid 24h payment window openings from verified Payment Captured confirmations
     orders.forEach((o: any) => {
       const amount = o.financials?.totalAmount ?? 0;
-      const isPaid = o.paymentGateway?.paymentStatus === 'captured';
       const formattedPrice = `₹${amount.toLocaleString('en-IN')}`;
+      const isPaid =
+        o.paymentStatus === 'PAID' ||
+        (o.paymentStatus !== 'PENDING' &&
+          o.paymentStatus !== 'FAILED' &&
+          o.paymentGateway?.paymentStatus === 'captured');
+      const isFailed =
+        o.paymentStatus === 'FAILED' ||
+        o.paymentGateway?.paymentStatus === 'failed';
+      const isVirtualAccount =
+        o.paymentMethod === 'SMART_COLLECT_RTGS' ||
+        o.paymentGateway?.method === 'SMART_COLLECT_RTGS' ||
+        o.paymentGateway?.method === 'bank_transfer_rtgs_neft' ||
+        Boolean(o.razorpayVirtualAccountId || o.paymentGateway?.razorpayVirtualAccountId);
 
-      rawItems.push({
-        id: `order-${o._id}`,
-        category: 'order',
-        title: isPaid
-          ? `Payment Captured — ${formattedPrice}`
-          : `New Order Placed — #${o.orderNumber || 'PENDING'}`,
-        subtitle: `${o.customerSnapshot?.name || 'Client'} • ${o.items?.[0]?.name || 'Timepiece'}`,
-        meta: formattedPrice,
-        url: '/admin/orders',
-        timestamp: new Date(o.createdAt || Date.now()),
-      });
+      const createdTs = new Date(o.createdAt || Date.now());
+      const paidTs = new Date(o.paidAt || o.updatedAt || o.createdAt || Date.now());
+      const clientLabel = o.customerSnapshot?.name || 'Client';
+      const watchLabel = o.items?.[0]?.name || 'Timepiece';
+      const utrLabel = o.utrNumber || o.paymentGateway?.utrNumber || '';
+
+      // 1. Unpaid / Awaiting Bank Transfer (24h window opened)
+      if (!isPaid && !isFailed && inActiveDateWindow(createdTs)) {
+        rawItems.push({
+          id: `order-pending-${o._id}`,
+          category: 'order',
+          status: 'awaiting_payment',
+          title: isVirtualAccount
+            ? `24h Payment Window Opened — ${formattedPrice}`
+            : `Awaiting Bank Transfer (24h Window) — ${formattedPrice}`,
+          subtitle: `${clientLabel} • ${watchLabel} • #${o.orderNumber || 'PENDING'}`,
+          meta: `Pending • ${formattedPrice}`,
+          url: '/admin/orders',
+          timestamp: createdTs,
+        });
+      }
+
+      // 2. Verified Payment Captured (strictly from webhook signature or admin confirmation)
+      if (isPaid && inActiveDateWindow(paidTs)) {
+        rawItems.push({
+          id: `order-captured-${o._id}`,
+          category: 'order',
+          status: 'captured',
+          title: `Payment Captured — ${formattedPrice}`,
+          subtitle: `${clientLabel} • ${watchLabel}${utrLabel ? ` • UTR ${utrLabel}` : ''}`,
+          meta: formattedPrice,
+          url: '/admin/orders',
+          timestamp: paidTs,
+        });
+      }
     });
 
     // Map Abandoned Checkouts
@@ -167,6 +219,7 @@ export async function GET(req: NextRequest) {
       return {
         id: item.id,
         category: item.category,
+        status: item.status,
         title: item.title,
         subtitle: item.subtitle,
         meta: item.meta,
