@@ -341,8 +341,7 @@ export default function Footer({
         {/* Bottom Copyright Bar */}
         <div className="flex items-center justify-between text-[13px] text-[#5E5245] mt-8 pt-2 font-sans max-w-[92%] mx-auto">
           <span className="tracking-wide">Horologe Royale 2026. All Rights Reserved</span>
-          <div className="border-t border-[#CDC3B5] flex-1 mx-4" />
-          <span className="tracking-wide">Professionally Crafted by Eaz Nexora</span>
+          <div className="border-t border-[#CDC3B5] flex-1 ml-4" />
         </div>
       </div>
 
@@ -561,14 +560,11 @@ export default function Footer({
         </div>
 
         {/* Footer Notes */}
-        <div className="flex flex-col items-center text-center mt-2 font-sans">
+        <div className="flex flex-col items-center text-center mt-2 pb-2 font-sans">
           <span className="text-[13px] text-[#5E5245] tracking-wide">
             Horologe Royale 2026. All Rights Reserved
           </span>
-          <div className="border-t border-[#CDC3B5] w-full my-2.5" />
-          <span className="text-[13px] text-[#5E5245] tracking-wide pb-2">
-            Professionally Crafted by Eaz Nexora
-          </span>
+          <div className="border-t border-[#CDC3B5] w-full mt-2.5" />
         </div>
       </div>
     </footer>

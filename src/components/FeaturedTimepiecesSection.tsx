@@ -13,6 +13,8 @@ export interface FeaturedWatchCard {
   price?: number | string;
   rawPrice?: number;
   status?: string;
+  isSold?: boolean;
+  sold?: boolean;
   slug?: string;
   href: string;
 }
@@ -49,6 +51,11 @@ export default async function FeaturedTimepiecesSection({
         {/* Responsive Grid matching /collections */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6 lg:gap-8">
           {watches.map((watch) => {
+            const isSold =
+              String(watch.status || "").trim().toLowerCase() === "sold" ||
+              Boolean((watch as FeaturedWatchCard).isSold) ||
+              Boolean((watch as FeaturedWatchCard).sold);
+
             const rawNum =
               typeof watch.rawPrice === "number"
                 ? watch.rawPrice
@@ -61,7 +68,7 @@ export default async function FeaturedTimepiecesSection({
                 ? watch.price
                 : rawNum > 0
                 ? formatINR(rawNum, false)
-                : watch.status === "sold"
+                : isSold
                 ? "Acquired — Archive Valuation"
                 : "Price Upon Request";
 
@@ -86,6 +93,13 @@ export default async function FeaturedTimepiecesSection({
                     decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out rounded-none"
                   />
+
+                  {/* Status Badge for Sold Timepieces - Top-Left Frame Only */}
+                  {isSold && (
+                    <div className="absolute top-3 left-3 z-10 bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs rounded-none">
+                      ACQUIRED
+                    </div>
+                  )}
 
                   {/* Desktop Dark Gradient Hover Overlay — Visible only on md+ on hover */}
                   <div className="hidden md:flex absolute inset-0 flex-col justify-end p-5 lg:p-6 z-10 pointer-events-none bg-gradient-to-t from-black/95 via-black/70 to-transparent opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto transition-all duration-500 ease-out rounded-none">
