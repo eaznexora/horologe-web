@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 
 const watches = [
-  "/assets/AP.png",
+  "/assets/AP2.png",
   "/assets/richard MIlle.png",
   "/assets/Rolex Daytona.png",
 ];
