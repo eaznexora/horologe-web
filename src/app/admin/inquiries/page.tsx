@@ -226,9 +226,9 @@ export default function AdminInquiriesPage() {
 
     let message = "";
     if (inquiry.type === "watch" && inquiry.timepiece) {
-      message = `Greetings ${inquiry.name}, this is the Private Salon Concierge at Horologe Royale regarding your inquiry on the ${inquiry.timepiece.title} (Ref. ${inquiry.timepiece.reference || "HR-VAULT"}). How may we assist you with private viewing or bespoke acquisitions today?`;
+      message = `Greetings ${inquiry.name}, this is the Private Boutique Concierge at Horologe Royale regarding your inquiry on the ${inquiry.timepiece.title} (Ref. ${inquiry.timepiece.reference || "HR-VAULT"}). How may we assist you with private viewing or bespoke acquisitions today?`;
     } else {
-      message = `Greetings ${inquiry.name}, this is the Private Salon Concierge at Horologe Royale regarding your request: "${inquiry.subject || "Concierge Request"}". We are at your service to assist with your inquiry.`;
+      message = `Greetings ${inquiry.name}, this is the Private Boutique Concierge at Horologe Royale regarding your request: "${inquiry.subject || "Concierge Request"}". We are at your service to assist with your inquiry.`;
     }
 
     const url = `https://wa.me/${sanitized}?text=${encodeURIComponent(message)}`;

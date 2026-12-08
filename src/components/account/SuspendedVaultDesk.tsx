@@ -40,7 +40,7 @@ export default function SuspendedVaultDesk({
     setErrorMsg(null);
 
     if (!appealText.trim()) {
-      setErrorMsg("Please enter a message for the Salon Director.");
+      setErrorMsg("Please enter a message for the Concierge Director.");
       return;
     }
 
@@ -99,7 +99,7 @@ export default function SuspendedVaultDesk({
         </h1>
 
         <p className="text-xs sm:text-sm text-[#7A6C5E] leading-relaxed font-light mb-6">
-          Your collector privileges have been temporarily suspended by the Salon Directorate. While suspended, direct timepiece acquisitions, ledger reservations, and address edits are locked.
+          Your collector privileges have been temporarily suspended by the Concierge Directorate. While suspended, direct timepiece acquisitions, ledger reservations, and address edits are locked.
         </p>
 
         {/* Reason Box */}
@@ -189,7 +189,7 @@ export default function SuspendedVaultDesk({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-[11px] font-medium tracking-[0.18em] uppercase text-[#7A6E63]">
-                  DIRECT APPEAL TO SALON DIRECTOR *
+                  DIRECT APPEAL TO CONCIERGE DIRECTOR *
                 </label>
                 {currentAppeal && (
                   <button
@@ -206,7 +206,7 @@ export default function SuspendedVaultDesk({
                 required
                 value={appealText}
                 onChange={(e) => setAppealText(e.target.value)}
-                placeholder="Transmit a private message or inquiry to the Salon Director..."
+                placeholder="Transmit a private message or inquiry to the Concierge Director..."
                 className="w-full bg-[#EFE8DD]/70 border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none p-4 text-sm outline-none focus:border-[#5C4529] focus:ring-1 focus:ring-[#5C4529] transition-all resize-none font-sans"
               />
             </div>

@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Appeal submitted to Salon Director',
+      message: 'Appeal submitted to Concierge Director',
       appeal: user.appealMessage,
     });
   } catch (error: unknown) {

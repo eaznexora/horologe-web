@@ -26,7 +26,7 @@ export const metadata: Metadata = {
         url: "/assets/horologe%20store%201.png",
         width: 1200,
         height: 630,
-        alt: "Horologe Royale Salon & Atelier Mumbai",
+        alt: "Horologe Royale Boutique & Atelier Mumbai",
       },
     ],
   },

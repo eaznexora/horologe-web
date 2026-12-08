@@ -37,7 +37,7 @@ export async function GET() {
 
     if (user.status === 'blocked') {
       return NextResponse.json(
-        { success: false, error: 'Your vault privileges have been suspended by the Salon Directorate.' },
+        { success: false, error: 'Your vault privileges have been suspended by the Concierge Directorate.' },
         { status: 403 }
       );
     }
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
 
     if (user.status === 'blocked') {
       return NextResponse.json(
-        { success: false, error: 'Your vault privileges have been suspended by the Salon Directorate.' },
+        { success: false, error: 'Your vault privileges have been suspended by the Concierge Directorate.' },
         { status: 403 }
       );
     }
@@ -189,7 +189,7 @@ export async function PUT(req: NextRequest) {
 
     if (user.status === 'blocked') {
       return NextResponse.json(
-        { success: false, error: 'Your vault privileges have been suspended by the Salon Directorate.' },
+        { success: false, error: 'Your vault privileges have been suspended by the Concierge Directorate.' },
         { status: 403 }
       );
     }
@@ -280,7 +280,7 @@ export async function DELETE(req: NextRequest) {
 
     if (user.status === 'blocked') {
       return NextResponse.json(
-        { success: false, error: 'Your vault privileges have been suspended by the Salon Directorate.' },
+        { success: false, error: 'Your vault privileges have been suspended by the Concierge Directorate.' },
         { status: 403 }
       );
     }

@@ -94,10 +94,10 @@ export const MAISON_CHAPTERS: MaisonChapter[] = [
   {
     index: "03",
     year: "2016",
-    title: "The Kala Ghoda Salon",
+    title: "The Kala Ghoda Boutique",
     tagline: "APPOINTMENT-ONLY SANCTUARY",
     description:
-      "Opened our appointment-only collectors' salon in Mumbai’s historic art district, curating an unprecedented collection of museum-grade timepieces.",
+      "Opened our appointment-only collectors' boutique in Mumbai’s historic art district, curating an unprecedented collection of museum-grade timepieces.",
   },
   {
     index: "04",
@@ -148,10 +148,10 @@ export const MAISON_PILLARS: MaisonPillar[] = [
   },
   {
     index: "04",
-    title: "Private Salon Concierge",
+    title: "Private Boutique Concierge",
     metric: "WHITE-GLOVE DISCRETION",
     description:
-      "Confidential one-on-one counsel at our Kala Ghoda salon or private residences, backed by fully insured global armored transit.",
+      "Confidential one-on-one counsel at our Kala Ghoda boutique or private residences, backed by fully insured global armored transit.",
     checkpoints: [
       "Appointment-only Kala Ghoda private viewing",
       "Bespoke international rarity sourcing",
@@ -164,7 +164,7 @@ export const MAISON_SALON_CTA = {
   eyebrow: "PRIVATE VIEWINGS & INQUIRIES",
   headline: "EXPERIENCE HOROLOGE ROYALE IN PERSON",
   subtitle:
-    "Visit our private salon in Kala Ghoda, Mumbai, or request a bespoke timepiece sourcing consultation with our senior horologists.",
+    "Visit our private boutique in Kala Ghoda, Mumbai, or request a bespoke timepiece sourcing consultation with our senior horologists.",
   primaryButtonText: "EXPLORE COLLECTION",
   primaryButtonHref: "/collections",
   secondaryButtonText: "SPEAK WITH CONCIERGE",

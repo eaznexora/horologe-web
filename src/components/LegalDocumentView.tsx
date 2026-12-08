@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { buildWhatsAppUrl } from "@/lib/siteSettingsHelpers";
 
 export interface LegalClause {
   id: string;
@@ -34,27 +35,44 @@ export interface LegalDocumentProps {
   effectiveDate: string; // e.g. "November 2026"
   jurisdiction?: string; // "Mumbai, Maharashtra, India"
   clauses: LegalClause[];
+  initialEmail?: string;
+  initialWhatsapp?: string;
+  initialWhatsappUrl?: string;
 }
 
 export default function LegalDocumentView({
   documentRef,
   breadcrumbTitle,
   title,
-  subtitle = "HOROLOGE ROYALE by WATCH CARE • SALON GOVERNANCE STANDARDS",
+  subtitle = "HOROLOGE ROYALE by WATCH CARE • BOUTIQUE GOVERNANCE STANDARDS",
   effectiveDate,
   jurisdiction = "Mumbai, Maharashtra, India",
   clauses,
+  initialEmail = "info@horologe.com",
+  initialWhatsapp = "+91 99675 89330",
+  initialWhatsappUrl = "https://wa.me/919967589330",
 }: LegalDocumentProps) {
   const [activeSection, setActiveSection] = useState<string>(clauses[0]?.id || "");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [directEmail, setDirectEmail] = useState<string>("info@horologe.com");
+  const [directEmail, setDirectEmail] = useState<string>(initialEmail);
+  const [whatsappDisplay, setWhatsappDisplay] = useState<string>(initialWhatsapp);
+  const [whatsappHref, setWhatsappHref] = useState<string>(
+    buildWhatsAppUrl(initialWhatsapp, initialWhatsappUrl)
+  );
 
   useEffect(() => {
     fetch(`/api/settings?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        if (data?.success && data?.settings?.footerEmail) {
-          setDirectEmail(data.settings.footerEmail);
+        if (data?.success && data?.settings) {
+          const s = data.settings;
+          if (s.footerEmail) {
+            setDirectEmail(s.footerEmail);
+          }
+          if (s.footerWhatsapp) {
+            setWhatsappDisplay(s.footerWhatsapp);
+          }
+          setWhatsappHref(buildWhatsAppUrl(s.footerWhatsapp, s.whatsappUrl));
         }
       })
       .catch(() => {});
@@ -245,7 +263,7 @@ export default function LegalDocumentView({
                   Questions on Governance?
                 </span>
                 <p className="text-xs text-[#7A6C5E] leading-relaxed">
-                  Our Salon Director and legal compliance desk are available for verified collector inquiries.
+                  Our Concierge Director and legal compliance desk are available for verified collector inquiries.
                 </p>
                 <Link
                   href="/concierge"
@@ -327,7 +345,7 @@ export default function LegalDocumentView({
                       Operational Headquarters
                     </span>
                     <p className="leading-snug">
-                      Watch Care Salon Directorate<br />
+                      Watch Care India<br />
                       Mumbai, Maharashtra, India
                     </p>
                   </div>
@@ -341,7 +359,14 @@ export default function LegalDocumentView({
                     >
                       {directEmail}
                     </a>
-                    <span>Mon – Sat: 11:00 AM – 7:30 PM IST</span>
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[#5C4529] underline transition-colors block mt-0.5"
+                    >
+                      {whatsappDisplay}
+                    </a>
                   </div>
                   <div>
                     <span className="block font-semibold uppercase tracking-wider text-[#2C241E] mb-0.5">

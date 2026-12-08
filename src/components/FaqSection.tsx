@@ -14,7 +14,7 @@ const faqItems = [
     id: 2,
     question: "Can I inspect a watch in person before acquisition?",
     answer:
-      "Yes. Clients are welcome to schedule a private viewing appointment at our boutique in Kala Ghoda, Fort, Mumbai. Our concierge desk prepares the timepiece for private hands-on examination in a discreet, secure salon.",
+      "Yes. Clients are welcome to schedule a private viewing appointment at our boutique in Kala Ghoda, Fort, Mumbai. Our concierge desk prepares the timepiece for private hands-on examination in a discreet, secure atelier.",
   },
   {
     id: 3,

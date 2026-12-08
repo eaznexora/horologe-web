@@ -34,7 +34,7 @@ const PRIVACY_CLAUSES: LegalClause[] = [
             <strong>Regulatory KYC Documentation:</strong> Permanent Account Number (PAN) details and government identity documentation required under Indian Income Tax regulations for high-value transactions.
           </li>
           <li>
-            <strong>Private Concierge Records:</strong> Archival sourcing requests, watch wishlist selections, and client communication logs with our salon advisory team.
+            <strong>Private Concierge Records:</strong> Archival sourcing requests, watch wishlist selections, and client communication logs with our concierge advisory team.
           </li>
         </ul>
       </>
@@ -64,7 +64,7 @@ const PRIVACY_CLAUSES: LegalClause[] = [
             <strong>Fraud Prevention &amp; Account Protection:</strong> Safeguarding against credit fraud, chargeback abuse, and unauthorized access to client vault accounts.
           </li>
           <li>
-            <strong>Private Salon Communications:</strong> Providing real-time dispatch tracking, post-acquisition service advice, and curated notifications on rare piece-unique acquisitions (with explicit client consent).
+            <strong>Private Concierge Communications:</strong> Providing real-time dispatch tracking, post-acquisition service advice, and curated notifications on rare piece-unique acquisitions (with explicit client consent).
           </li>
         </ul>
       </>
@@ -113,7 +113,7 @@ const PRIVACY_CLAUSES: LegalClause[] = [
             <strong>Encryption Protocols:</strong> All digital communications and database exchanges are encrypted in transit via Transport Layer Security (TLS 1.3) and encrypted at rest utilizing AES-256 standard encryption.
           </li>
           <li>
-            <strong>Strict Role-Based Access Controls (RBAC):</strong> Access to client records, order ledgers, and KYC files is restricted strictly to authorized salon directors and senior compliance administrators through multi-factor authentication.
+            <strong>Strict Role-Based Access Controls (RBAC):</strong> Access to client records, order ledgers, and KYC files is restricted strictly to authorized concierge directors and senior compliance administrators through multi-factor authentication.
           </li>
           <li>
             <strong>Retention Schedules:</strong> In accordance with Indian commercial, tax, and company laws, transaction records, tax invoices, and KYC archives are retained for a statutory minimum of 8 years following financial year closure.
@@ -133,7 +133,7 @@ export default function PrivacyPolicyPage() {
       documentRef="HR-GOV-PRIV-2026"
       breadcrumbTitle="PRIVACY POLICY"
       title="Privacy Policy"
-      subtitle="HOROLOGE ROYALE by WATCH CARE • SALON GOVERNANCE STANDARDS"
+      subtitle="HOROLOGE ROYALE by WATCH CARE • BOUTIQUE GOVERNANCE STANDARDS"
       effectiveDate="November 2026"
       jurisdiction="Mumbai, Maharashtra, India"
       clauses={PRIVACY_CLAUSES}

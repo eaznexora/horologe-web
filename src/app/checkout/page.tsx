@@ -205,7 +205,7 @@ function CheckoutContent() {
         if (res.status === 403) {
           const data = await res.json();
           if (data.blocked) {
-            setFormError("Your vault privileges have been suspended by the Salon Directorate. Timepiece reservations are locked.");
+            setFormError("Your vault privileges have been suspended by the Concierge Directorate. Timepiece reservations are locked.");
             return;
           }
         }
@@ -213,7 +213,7 @@ function CheckoutContent() {
           const data = await res.json();
           if (data.success && data.user) {
             if (data.user.status === 'blocked') {
-              setFormError("Your vault privileges have been suspended by the Salon Directorate. Timepiece reservations are locked.");
+              setFormError("Your vault privileges have been suspended by the Concierge Directorate. Timepiece reservations are locked.");
               return;
             }
             setUser(data.user);
@@ -392,7 +392,7 @@ function CheckoutContent() {
 
     // Validation
     if (user?.status === 'blocked') {
-      setFormError("Your collector privileges have been suspended by the Salon Directorate. Timepiece acquisitions are locked.");
+      setFormError("Your collector privileges have been suspended by the Concierge Directorate. Timepiece acquisitions are locked.");
       return;
     }
     if (!contactName.trim()) {
@@ -591,7 +591,7 @@ function CheckoutContent() {
               This Timepiece Has Been Reserved
             </h2>
             <p className="text-sm text-[#7A6C5E] max-w-lg mx-auto leading-relaxed mb-8 font-light">
-              {soldWatchName ? `The reference "${soldWatchName}"` : "This master horological reference"} has already been secured and allocated to a private vault. Please explore our active salon collections for available certified timepieces.
+              {soldWatchName ? `The reference "${soldWatchName}"` : "This master horological reference"} has already been secured and allocated to a private vault. Please explore our active private collections for available certified timepieces.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
@@ -604,7 +604,7 @@ function CheckoutContent() {
                 href="/"
                 className="w-full sm:w-auto border border-[#5C4529]/40 hover:bg-[#FAF6F0] text-[#2C241E] px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] transition-colors rounded-none"
               >
-                Return to Salon
+                Return to Boutique
               </Link>
             </div>
           </div>
@@ -621,7 +621,7 @@ function CheckoutContent() {
               No Timepiece Selected
             </h2>
             <p className="text-sm text-[#7A6C5E] max-w-lg mx-auto leading-relaxed mb-8 font-light">
-              Your acquisition bag is currently empty. Please choose a certified timepiece from our salon collections to initiate checkout.
+              Your acquisition bag is currently empty. Please choose a certified timepiece from our private collections to initiate checkout.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
@@ -634,7 +634,7 @@ function CheckoutContent() {
                 href="/"
                 className="w-full sm:w-auto border border-[#5C4529]/40 hover:bg-[#FAF6F0] text-[#2C241E] px-8 py-4 text-xs font-semibold uppercase tracking-[0.2em] transition-colors rounded-none"
               >
-                Return to Salon
+                Return to Boutique
               </Link>
             </div>
           </div>
@@ -1481,7 +1481,7 @@ function CheckoutContent() {
                           </span>
                         </div>
                         <p className="text-xs text-[#6C5E52] mt-1.5 leading-relaxed">
-                          Place an immediate ₹50,000 holding deposit via bank wire to remove this timepiece from public salon sale. The remaining balance ({formatINR(Math.max(0, totalAmount - 50000))}) is settled prior to armored logistics dispatch.
+                          Place an immediate ₹50,000 holding deposit via bank wire to remove this timepiece from public boutique sale. The remaining balance ({formatINR(Math.max(0, totalAmount - 50000))}) is settled prior to armored logistics dispatch.
                         </p>
                       </div>
                     </div>

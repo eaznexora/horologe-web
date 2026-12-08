@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message: 'Your inquiry has been received by the Private Salon Concierge.',
+        message: 'Your inquiry has been received by the Private Boutique Concierge.',
         inquiry: newInquiry,
       },
       { status: 201 }

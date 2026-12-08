@@ -164,7 +164,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message: 'Inquiry deleted successfully from salon vault',
+        message: 'Inquiry deleted successfully from concierge vault',
         deletedId: inquiryId,
       },
       { status: 200, headers: NO_CACHE_HEADERS }

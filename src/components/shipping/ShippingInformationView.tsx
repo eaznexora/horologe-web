@@ -168,7 +168,7 @@ export default function ShippingInformationView({
       {
         id: "pan-india-and-salon-pickup",
         number: "05.",
-        title: "Pan-India Coverage & Private Salon Handover",
+        title: "Pan-India Coverage & Private Boutique Handover",
         summary:
           "Complimentary armored delivery across all major Indian metros or private viewing in Mumbai.",
         content: (
@@ -178,10 +178,10 @@ export default function ShippingInformationView({
             </p>
             <div className="bg-[#FAF6F0] p-4 border border-[#5C4529]/20 space-y-2 text-xs">
               <span className="font-bold uppercase tracking-wider text-[#5C4529] block">
-                Private Salon Handover Option:
+                Private Boutique Handover Option:
               </span>
               <p className="text-[#3E342B]">
-                Clients who prefer an intimate, personal handover are warmly invited to collect their timepiece by appointment at our private salon atelier in Mumbai, Maharashtra. Our concierge team prepares a dedicated hands-on sizing session, horological documentation review, and complimentary celebratory refreshments.
+                Clients who prefer an intimate, personal handover are warmly invited to collect their timepiece by appointment at our private boutique atelier in Mumbai, Maharashtra. Our concierge team prepares a dedicated hands-on sizing session, horological documentation review, and complimentary celebratory refreshments.
               </p>
             </div>
           </>
@@ -196,10 +196,13 @@ export default function ShippingInformationView({
       documentRef="HR-GOV-SHP-2026"
       breadcrumbTitle="SHIPPING INFORMATION"
       title="Shipping & Armored Delivery Information"
-      subtitle="HOROLOGE ROYALE by WATCH CARE • SALON GOVERNANCE STANDARDS"
+      subtitle="HOROLOGE ROYALE by WATCH CARE • BOUTIQUE GOVERNANCE STANDARDS"
       effectiveDate="November 2026"
       jurisdiction="Mumbai, Maharashtra, India"
       clauses={clauses}
+      initialEmail={initialEmail}
+      initialWhatsapp={initialWhatsapp}
+      initialWhatsappUrl={initialWhatsappUrl}
     />
   );
 }

@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
       orderUser = await User.findById(authenticatedUserId);
       if (orderUser && orderUser.status === 'blocked') {
         return NextResponse.json(
-          { success: false, error: 'Your collector privileges have been suspended by the Salon Directorate. Timepiece reservations are locked.' },
+          { success: false, error: 'Your collector privileges have been suspended by the Concierge Directorate. Timepiece reservations are locked.' },
           { status: 403 }
         );
       }
@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
       orderUser = await User.findOne({ email: normalizedEmail });
       if (orderUser && orderUser.status === 'blocked') {
         return NextResponse.json(
-          { success: false, error: 'This collector account has been suspended by the Salon Directorate. Timepiece reservations are locked.' },
+          { success: false, error: 'This collector account has been suspended by the Concierge Directorate. Timepiece reservations are locked.' },
           { status: 403 }
         );
       }

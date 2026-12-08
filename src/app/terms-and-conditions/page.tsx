@@ -39,14 +39,14 @@ const TERMS_CLAUSES: LegalClause[] = [
     content: (
       <>
         <p>
-          The vast majority of timepieces curated by Horologe Royale are single-unit, piece-unique vintage or certified pre-owned references. While our digital vault synchronizes with physical salon inventory in real time:
+          The vast majority of timepieces curated by Horologe Royale are single-unit, piece-unique vintage or certified pre-owned references. While our digital vault synchronizes with physical boutique inventory in real time:
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-xs text-[#3E342B]">
           <li>
-            Submission of an acquisition order, credit authorization, or electronic wire transfer into an escrow account constitutes an <strong>offer to acquire</strong> and does not form a binding contract until our salon directorate conducts final physical inspection and formally issues a written dispatch confirmation.
+            Submission of an acquisition order, credit authorization, or electronic wire transfer into an escrow account constitutes an <strong>offer to acquire</strong> and does not form a binding contract until our boutique directorate conducts final physical inspection and formally issues a written dispatch confirmation.
           </li>
           <li>
-            In the rare event of concurrent in-salon allocation, pricing or clerical error, or unfulfilled client KYC requirements, Horologe Royale reserves the full right to cancel the transaction. In such event, 100% of the funds received will be refunded immediately to the originating account without any further liability, penalty, or claim for damages.
+            In the rare event of concurrent in-boutique allocation, pricing or clerical error, or unfulfilled client KYC requirements, Horologe Royale reserves the full right to cancel the transaction. In such event, 100% of the funds received will be refunded immediately to the originating account without any further liability, penalty, or claim for damages.
           </li>
         </ul>
       </>
@@ -79,31 +79,8 @@ const TERMS_CLAUSES: LegalClause[] = [
     ),
   },
   {
-    id: "condition-and-water-resistance",
-    number: "04.",
-    title: "Pre-Owned Condition, Water Resistance & Service Disclaimers",
-    summary: "Disclosed mechanical ratings and factory water-resistance parameters.",
-    importantNotice:
-      "Unless explicitly stated in writing with a certified pressure test report, original factory water-resistance depth ratings are not guaranteed on pre-owned or vintage timepieces.",
-    content: (
-      <>
-        <p>
-          Every certified pre-owned and vintage timepiece is meticulously described, tested, and photographed. Minor micro-hairlines, desk-diving marks on clasps, or natural dial patina consistent with the era and reference grade are transparently disclosed in high-definition photography.
-        </p>
-        <div className="bg-[#FAF6F0] p-4 border border-[#5C4529]/20 space-y-2 text-xs">
-          <span className="font-bold uppercase tracking-wider text-[#5C4529] block">
-            Water-Resistance Notice for Collectors:
-          </span>
-          <p className="text-[#3E342B]">
-            Vintage and pre-owned luxury timepieces feature delicate rubber gaskets, acrylic or sapphire seals, and screw-down crowns that naturally age over time. Unless a timepiece is explicitly accompanied by a contemporary Horologe Royale pressure-chamber certification card issued within 30 days of sale, <strong>we strongly advise collectors not to submerge vintage or pre-owned timepieces in water, saunas, or high-humidity environments.</strong> Water ingress resulting from unsealed crowns, shower steam, or recreational swimming is expressly excluded from all warranties.
-          </p>
-        </div>
-      </>
-    ),
-  },
-  {
     id: "insured-transit-and-risk",
-    number: "05.",
+    number: "04.",
     title: "Insured Armored Transit & Transfer of Risk",
     summary: "End-to-end discrete armored courier security and physical handover protocols.",
     content: (
@@ -116,7 +93,7 @@ const TERMS_CLAUSES: LegalClause[] = [
             <strong>Underwritten Transit Insurance:</strong> All shipments are fully insured against loss, theft, or catastrophic in-transit vehicular accident until the exact moment of physical delivery.
           </li>
           <li>
-            <strong>Transfer of Title &amp; Risk:</strong> Risk of loss or damage transfers definitively to the client upon the physical handover and recorded signature/OTP verification at the designated delivery address.
+            <strong>Transfer of Title &amp; Risk:</strong> Risk of loss or damage transfers definitively to the client upon the physical handover and recorded signature verification at the designated delivery address.
           </li>
           <li>
             <strong>Security Inspection upon Handover:</strong> The recipient is strictly required to inspect the exterior tamper-evident courier flyer before executing the physical sign-off. If external tampering or box slashing is observed, the recipient must refuse delivery immediately and notify our Concierge Desk.
@@ -127,7 +104,7 @@ const TERMS_CLAUSES: LegalClause[] = [
   },
   {
     id: "liability-and-jurisdiction",
-    number: "06.",
+    number: "05.",
     title: "Limitation of Liability & Governing Jurisdiction",
     summary: "Monetary liability ceiling and exclusive judicial forum in Mumbai, Maharashtra.",
     importantNotice:
@@ -154,7 +131,7 @@ export default function TermsAndConditionsPage() {
       documentRef="HR-GOV-TOS-2026"
       breadcrumbTitle="TERMS & CONDITIONS"
       title="Terms & Conditions"
-      subtitle="HOROLOGE ROYALE by WATCH CARE • SALON GOVERNANCE STANDARDS"
+      subtitle="HOROLOGE ROYALE by WATCH CARE • BOUTIQUE GOVERNANCE STANDARDS"
       effectiveDate="November 2026"
       jurisdiction="Mumbai, Maharashtra, India"
       clauses={TERMS_CLAUSES}

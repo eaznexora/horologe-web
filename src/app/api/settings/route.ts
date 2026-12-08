@@ -67,7 +67,7 @@ export async function GET() {
         success: true,
         settings: {
           metaTitle: 'HOROLOGE ROYALE | Certified Luxury Timepieces',
-          metaDescription: 'India’s premier certified luxury watch salon.',
+          metaDescription: 'India’s premier certified luxury watch boutique.',
           metaKeywords: 'luxury watches, rolex, patek philippe, audemars piguet',
           instagramHandle: '@horologeroyal',
           instagramUrl: 'https://instagram.com/horologeroyal',

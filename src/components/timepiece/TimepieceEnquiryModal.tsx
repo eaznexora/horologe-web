@@ -26,7 +26,7 @@ interface TimepieceEnquiryModalProps {
 }
 
 const QUICK_TOPICS = [
-  "Request Private Salon Viewing",
+  "Request Private Boutique Viewing",
   "Verify Provenance, Box & Original Papers",
   "Discuss Insured Armored Delivery",
 ];
@@ -186,7 +186,7 @@ export default function TimepieceEnquiryModal({
             </h3>
 
             <p className="text-xs sm:text-sm text-[#5C4F42] max-w-md mx-auto leading-relaxed font-light">
-              Your inquiry for the <span className="font-medium text-[#2C241E]">{timepiece.title}</span> has been dispatched to our Salon Directorate. A senior horological concierge will contact you shortly.
+              Your inquiry for the <span className="font-medium text-[#2C241E]">{timepiece.title}</span> has been dispatched to our Concierge Directorate. A senior horological concierge will contact you shortly.
             </p>
 
             <div className="bg-[#EFE8DD]/80 border border-[#DFCFC0] p-3 max-w-xs mx-auto rounded-none text-xs font-['Times_New_Roman',serif]">
@@ -338,7 +338,7 @@ export default function TimepieceEnquiryModal({
                   required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Detail your request regarding private salon presentation, certified paperwork, or armored courier requirements..."
+                  placeholder="Detail your request regarding private boutique presentation, certified paperwork, or armored courier requirements..."
                   className="w-full bg-[#EFE8DD]/70 border border-[#DFCFC0] text-[#2C241E] placeholder:text-[#A89887] rounded-none p-3 text-xs outline-none focus:border-[#5C4529] resize-none leading-relaxed"
                 />
               </div>

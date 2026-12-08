@@ -437,7 +437,7 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                       )}
                       <img
                         src={salonDesktop}
-                        alt="Horologe Royale Salon Invitation"
+                        alt="Horologe Royale Boutique Invitation"
                         className="w-full h-full object-cover object-right"
                       />
                     </picture>

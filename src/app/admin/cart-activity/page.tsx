@@ -244,7 +244,7 @@ export default function AdminCartActivityPage() {
 
     let newText = "";
     if (templateType === "viewing") {
-      newText = `Greetings ${name}, this is the Salon Concierge at Horologe Royale. We have prepared private viewing access for the ${title}${ref}. Would you like to reserve a private appointment at our Kala Ghoda Atelier or schedule a secure consultation?`;
+      newText = `Greetings ${name}, this is the Private Concierge at Horologe Royale. We have prepared private viewing access for the ${title}${ref}. Would you like to reserve a private appointment at our Kala Ghoda Atelier or schedule a secure consultation?`;
     } else if (templateType === "delivery") {
       newText = `Dear ${name}, the Directorate at Horologe Royale has cleared your portfolio for fully insured armored courier transit (Ferrari Group / Malca-Amit) for the ${title}${ref}. May we confirm your vault destination?`;
     } else if (templateType === "holding") {
