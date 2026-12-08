@@ -204,7 +204,7 @@ export default function Footer({
               />
             </div>
             <p className="text-[16px] leading-[1.65] text-[#3A342E] max-w-[310px] text-left">
-              Horological expertise since 2010,<br />
+              Horological expertise since 2015,<br />
               with authenticated timepieces<br />
               chosen for a lasting<br />
               legacy.
@@ -392,7 +392,7 @@ export default function Footer({
             className="text-[19px] font-medium leading-[1.28] text-[#332E29] max-w-[390px] w-full mx-auto text-center"
             style={{ fontSize: '19px', lineHeight: 1.28, fontWeight: 500 }}
           >
-            Horological expertise since 2010,<br />
+            Horological expertise since 2015,<br />
             with authenticated timepieces<br />
             chosen for a lasting legacy.
           </p>

@@ -44,7 +44,7 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
             {/* Stat 1 */}
             <div className="flex items-center justify-start gap-5 w-[310px]">
               <span className="font-serif" style={{ fontSize: '106px', lineHeight: '0.85', color: '#A38350', fontWeight: 300, letterSpacing: '-0.03em', display: 'inline-block' }}>
-                7+
+                11+
               </span>
               <span className="font-sans" style={{ fontSize: '18.5px', fontWeight: 600, letterSpacing: '0.16em', lineHeight: '1.2', color: '#1C1A17', textTransform: 'uppercase', display: 'flex', flexDirection: 'column', justifyContent: 'center', transform: 'translateY(9px)' }}>
                 <span>YEARS OF</span>
@@ -55,7 +55,7 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
             {/* Stat 2 */}
             <div className="flex items-center justify-start gap-5 w-[310px]">
               <span className="font-serif" style={{ fontSize: '106px', lineHeight: '0.85', color: '#A38350', fontWeight: 300, letterSpacing: '-0.03em', display: 'inline-block' }}>
-                2000+
+                3500+
               </span>
               <span className="font-sans" style={{ fontSize: '18.5px', fontWeight: 600, letterSpacing: '0.16em', lineHeight: '1.2', color: '#1C1A17', textTransform: 'uppercase', display: 'flex', flexDirection: 'column', justifyContent: 'center', transform: 'translateY(9px)' }}>
                 <span>PIECES</span>
@@ -84,7 +84,7 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
             {/* Stat 1 */}
             <div className="flex items-center md:gap-3 lg:gap-4">
               <span className="font-serif md:text-8xl lg:text-[100px] xl:text-[112px] font-light text-[#A38350] tracking-tight leading-none select-none inline-block md:-translate-y-[12px]">
-                7+
+                11+
               </span>
               <span className="font-sans md:text-base lg:text-lg font-semibold md:tracking-[0.2em] md:leading-[1.3] md:text-[#2B2724] uppercase flex flex-col justify-center">
                 <span>YEARS OF</span>
@@ -94,7 +94,7 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
             {/* Stat 2 */}
             <div className="flex items-center md:gap-3 lg:gap-4">
               <span className="font-serif md:text-8xl lg:text-[100px] xl:text-[112px] font-light text-[#A38350] tracking-tight leading-none select-none inline-block md:-translate-y-[12px]">
-                2000+
+                3500+
               </span>
               <span className="font-sans md:text-base lg:text-lg font-semibold md:tracking-[0.2em] md:leading-[1.3] md:text-[#2B2724] uppercase flex flex-col justify-center">
                 <span>PIECES</span>
