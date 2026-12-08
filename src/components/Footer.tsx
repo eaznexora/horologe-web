@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Phone, Globe, ChevronDown } from "lucide-react";
+import { buildWhatsAppUrl, buildTelUrl } from "@/lib/siteSettingsHelpers";
 
 interface FooterProps {
   hideTopStrip?: boolean;
@@ -30,7 +31,7 @@ export default function Footer({
   });
 
   useEffect(() => {
-    fetch("/api/settings")
+    fetch(`/api/settings?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.settings) {
@@ -39,6 +40,14 @@ export default function Footer({
       })
       .catch(() => {});
   }, []);
+
+  const phoneHref =
+    siteSettings.phoneCallUrl?.trim() ||
+    buildTelUrl(siteSettings.footerPhone || "+91 99675 89330");
+  const whatsappHref = buildWhatsAppUrl(
+    siteSettings.footerWhatsapp,
+    siteSettings.whatsappUrl
+  );
 
   const [openExplore, setOpenExplore] = useState(false);
   const [openSupport, setOpenSupport] = useState(false);
@@ -85,7 +94,7 @@ export default function Footer({
         <div className="hidden md:flex items-center justify-around py-3.5 px-8 text-[15px] font-medium tracking-wide max-w-[1440px] w-[94%] mx-auto">
           {/* Phone */}
           <a
-            href={siteSettings.phoneCallUrl || `tel:${(siteSettings.footerPhone || "+919967589330").replace(/[^0-9+]/g, "")}`}
+            href={phoneHref}
             className="flex items-center gap-2 hover:text-[#1F1914] transition-colors"
           >
             <Phone size={15} className="fill-[#3E342B] text-[#3E342B]" />
@@ -94,7 +103,7 @@ export default function Footer({
 
           {/* WhatsApp */}
           <a
-            href={siteSettings.whatsappUrl || `https://wa.me/${(siteSettings.footerWhatsapp || "919967589330").replace(/[^0-9]/g, "")}`}
+            href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 hover:text-[#1F1914] transition-colors"
@@ -122,7 +131,7 @@ export default function Footer({
         <div className="flex md:hidden flex-col items-center py-3 px-4 text-[#765733]">
           <div className="flex justify-center items-center gap-5 sm:gap-6 py-0.5 text-[15.8px] font-normal tracking-wide">
             <a
-              href={siteSettings.phoneCallUrl || `tel:${(siteSettings.footerPhone || "+919967589330").replace(/[^0-9+]/g, "")}`}
+              href={phoneHref}
               className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
             >
               <svg
@@ -134,7 +143,7 @@ export default function Footer({
               <span>{siteSettings.footerPhone || "+91 99675 89330"}</span>
             </a>
             <a
-              href={siteSettings.whatsappUrl || `https://wa.me/${(siteSettings.footerWhatsapp || "919967589330").replace(/[^0-9]/g, "")}`}
+              href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
@@ -309,7 +318,7 @@ export default function Footer({
                 />
               </a>
               <a
-                href={siteSettings.whatsappUrl || "https://wa.me/919967589330"}
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:opacity-80 transition-opacity"
@@ -323,7 +332,7 @@ export default function Footer({
                 />
               </a>
               <a
-                href={siteSettings.phoneCallUrl || "tel:+919967589330"}
+                href={phoneHref}
                 className="hover:opacity-80 transition-opacity"
               >
                 <Image
@@ -531,7 +540,7 @@ export default function Footer({
               />
             </a>
             <a
-              href={siteSettings.whatsappUrl || "https://wa.me/919967589330"}
+              href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:opacity-80 transition-opacity"
@@ -545,7 +554,7 @@ export default function Footer({
               />
             </a>
             <a
-              href={siteSettings.phoneCallUrl || "tel:+919967589330"}
+              href={phoneHref}
               className="hover:opacity-80 transition-opacity"
             >
               <Image

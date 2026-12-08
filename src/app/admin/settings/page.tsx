@@ -21,6 +21,12 @@ import {
   Clock,
   ExternalLink,
 } from "lucide-react";
+import {
+  buildWhatsAppUrl,
+  buildTelUrl,
+  sanitizePhoneDigits,
+  normalizeInstagramHandle,
+} from "@/lib/siteSettingsHelpers";
 
 interface AdminUserItem {
   _id: string;
@@ -75,6 +81,7 @@ export default function AdminSettingsPage() {
 
   // Tab 2: Socials & Footer State
   const [socialsState, setSocialsState] = useState({
+    instagramHandle: "",
     instagramUrl: "",
     facebookUrl: "",
     whatsappUrl: "",
@@ -82,9 +89,11 @@ export default function AdminSettingsPage() {
     footerPhone: "",
     footerWhatsapp: "",
     footerEmail: "",
+    boutiqueAddress: "",
     socialsUpdatedAt: "",
     footerUpdatedAt: "",
   });
+  const [phoneCallOverridden, setPhoneCallOverridden] = useState(false);
   const [savingSocials, setSavingSocials] = useState(false);
 
   // Tab 3: Team State
@@ -136,14 +145,23 @@ export default function AdminSettingsPage() {
           metaKeywords: s.metaKeywords || "",
           seoUpdatedAt: s.seoUpdatedAt || "",
         });
+        const loadedPhone = s.footerPhone || "+91 99675 89330";
+        const loadedWhatsapp = s.footerWhatsapp || "+91 99675 89330";
+        const autoTel = buildTelUrl(loadedPhone);
+        const loadedPhoneUrl = s.phoneCallUrl || autoTel;
+        setPhoneCallOverridden(Boolean(s.phoneCallUrl && s.phoneCallUrl.trim() !== autoTel));
         setSocialsState({
-          instagramUrl: s.instagramUrl || "",
+          instagramHandle: normalizeInstagramHandle(s.instagramHandle, s.instagramUrl),
+          instagramUrl: s.instagramUrl || "https://instagram.com/horologeroyal",
           facebookUrl: s.facebookUrl || "",
-          whatsappUrl: s.whatsappUrl || "",
-          phoneCallUrl: s.phoneCallUrl || "",
-          footerPhone: s.footerPhone || "+91 99675 89330",
-          footerWhatsapp: s.footerWhatsapp || "+91 99675 89330",
+          whatsappUrl: buildWhatsAppUrl(loadedWhatsapp, s.whatsappUrl),
+          phoneCallUrl: loadedPhoneUrl,
+          footerPhone: loadedPhone,
+          footerWhatsapp: loadedWhatsapp,
           footerEmail: s.footerEmail || "info@horologe.com",
+          boutiqueAddress:
+            s.boutiqueAddress ||
+            "Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001",
           socialsUpdatedAt: s.socialsUpdatedAt || "",
           footerUpdatedAt: s.footerUpdatedAt || "",
         });
@@ -215,12 +233,19 @@ export default function AdminSettingsPage() {
     e.preventDefault();
     setSavingSocials(true);
     try {
+      const syncedWhatsappUrl =
+        sanitizePhoneDigits(socialsState.footerWhatsapp).length >= 6
+          ? buildWhatsAppUrl(socialsState.footerWhatsapp)
+          : socialsState.whatsappUrl;
+
       const res = await fetch("/api/admin/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           section: "socials_footer",
           ...socialsState,
+          whatsappUrl: syncedWhatsappUrl,
+          phoneCallUrlOverridden: phoneCallOverridden,
         }),
       });
       const data = await res.json();
@@ -229,10 +254,14 @@ export default function AdminSettingsPage() {
       }
       setSocialsState((prev) => ({
         ...prev,
+        whatsappUrl: data.settings?.whatsappUrl || syncedWhatsappUrl,
+        phoneCallUrl: data.settings?.phoneCallUrl || prev.phoneCallUrl,
+        instagramHandle: data.settings?.instagramHandle || prev.instagramHandle,
+        boutiqueAddress: data.settings?.boutiqueAddress || prev.boutiqueAddress,
         socialsUpdatedAt: data.settings?.socialsUpdatedAt || new Date().toISOString(),
         footerUpdatedAt: data.settings?.footerUpdatedAt || new Date().toISOString(),
       }));
-      showNotification("success", "Social channels and footer contact strip updated live.");
+      showNotification("success", "Social channels, footer bar, and Contact page details published live.");
     } catch (err: any) {
       showNotification("error", err.message || "Failed to save settings.");
     } finally {
@@ -615,13 +644,26 @@ export default function AdminSettingsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
+                  Instagram Handle
+                </label>
+                <input
+                  type="text"
+                  value={socialsState.instagramHandle}
+                  onChange={(e) => setSocialsState({ ...socialsState, instagramHandle: e.target.value })}
+                  placeholder="@horologeroyal"
+                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
                   Instagram Profile URL
                 </label>
                 <input
                   type="text"
                   value={socialsState.instagramUrl}
                   onChange={(e) => setSocialsState({ ...socialsState, instagramUrl: e.target.value })}
-                  placeholder="https://instagram.com/horologeroyale"
+                  placeholder="https://instagram.com/horologeroyal"
                   className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
                 />
               </div>
@@ -641,41 +683,65 @@ export default function AdminSettingsPage() {
 
               <div>
                 <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
-                  WhatsApp Direct URL
+                  WhatsApp Direct URL (Auto-Synced from WhatsApp Number)
                 </label>
                 <input
                   type="text"
                   value={socialsState.whatsappUrl}
-                  onChange={(e) => setSocialsState({ ...socialsState, whatsappUrl: e.target.value })}
-                  placeholder="https://wa.me/919967589330"
-                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
+                  readOnly
+                  placeholder="https://wa.me/971506199218"
+                  className="w-full px-3 py-2 text-xs bg-[#E7DDD2]/70 border border-[#DFCFC0] text-[#5A4D41] font-mono rounded-none focus:outline-none cursor-not-allowed"
                 />
+                <span className="text-[10px] text-[#7A6C5E] mt-1 block">
+                  Automatically generated from the WhatsApp number below (`https://wa.me/&lt;digits&gt;`).
+                </span>
               </div>
 
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
-                  Direct Phone Call (`tel:`)
-                </label>
+              <div className="md:col-span-2">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold">
+                    Direct Phone Call Link (`tel:`)
+                  </label>
+                  {phoneCallOverridden && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhoneCallOverridden(false);
+                        setSocialsState((prev) => ({
+                          ...prev,
+                          phoneCallUrl: buildTelUrl(prev.footerPhone),
+                        }));
+                      }}
+                      className="text-[10px] uppercase tracking-wider text-[#5C4529] font-semibold hover:underline cursor-pointer"
+                    >
+                      Auto-Sync from Phone Number
+                    </button>
+                  )}
+                </div>
                 <input
                   type="text"
                   value={socialsState.phoneCallUrl}
-                  onChange={(e) => setSocialsState({ ...socialsState, phoneCallUrl: e.target.value })}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setPhoneCallOverridden(nextVal.trim() !== buildTelUrl(socialsState.footerPhone));
+                    setSocialsState({ ...socialsState, phoneCallUrl: nextVal });
+                  }}
                   placeholder="tel:+919967589330"
-                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
+                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] font-mono rounded-none focus:outline-none focus:border-[#5C4529]"
                 />
               </div>
             </div>
           </div>
 
-          {/* Footer Contact Strip Card */}
+          {/* Footer Contact Strip & /contact Page Directory Card */}
           <div className="border border-[#DFCFC0] bg-[#FAF6F0] p-6 sm:p-8 rounded-none shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#DFCFC0] pb-4">
               <div>
                 <h2 className="text-base font-serif font-semibold text-[#2C241E] uppercase tracking-wide">
-                  Storefront Bronze Footer Info Bar
+                  Contact Directory, Footer Strip &amp; Boutique Address
                 </h2>
                 <p className="text-xs text-[#7A6C5E] mt-0.5">
-                  Controls the live phone, WhatsApp text, and contact email rendered across the bottom strip of all public pages.
+                  Controls the live phone, WhatsApp number, email, and Visit Us boutique address across the Footer and /contact page.
                 </p>
               </div>
               <div className="flex items-center gap-2 text-xs text-[#7A6C5E] font-medium shrink-0">
@@ -690,33 +756,57 @@ export default function AdminSettingsPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
-                  Footer Phone Number
+                  Phone Number
                 </label>
                 <input
                   type="text"
                   value={socialsState.footerPhone}
-                  onChange={(e) => setSocialsState({ ...socialsState, footerPhone: e.target.value })}
-                  placeholder="+91 99675 89330"
+                  onChange={(e) => {
+                    const nextPhone = e.target.value;
+                    setSocialsState((prev) => ({
+                      ...prev,
+                      footerPhone: nextPhone,
+                      phoneCallUrl: phoneCallOverridden
+                        ? prev.phoneCallUrl
+                        : buildTelUrl(nextPhone, prev.phoneCallUrl),
+                    }));
+                  }}
+                  placeholder="+971 50 619 9218"
                   className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
                 />
               </div>
 
               <div>
                 <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
-                  Footer WhatsApp Display Number
+                  WhatsApp Number
                 </label>
                 <input
                   type="text"
                   value={socialsState.footerWhatsapp}
-                  onChange={(e) => setSocialsState({ ...socialsState, footerWhatsapp: e.target.value })}
-                  placeholder="+91 99675 89330"
+                  onChange={(e) => {
+                    const nextWa = e.target.value;
+                    setSocialsState((prev) => ({
+                      ...prev,
+                      footerWhatsapp: nextWa,
+                      whatsappUrl:
+                        sanitizePhoneDigits(nextWa).length >= 6
+                          ? buildWhatsAppUrl(nextWa)
+                          : prev.whatsappUrl,
+                    }));
+                  }}
+                  placeholder="+971 506199218"
                   className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
                 />
+                {sanitizePhoneDigits(socialsState.footerWhatsapp).length >= 6 && (
+                  <span className="text-[10px] text-[#5C4529] font-mono mt-1 block">
+                    Link: https://wa.me/{sanitizePhoneDigits(socialsState.footerWhatsapp)}
+                  </span>
+                )}
               </div>
 
               <div>
                 <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
-                  Footer Official Email
+                  Official Email
                 </label>
                 <input
                   type="email"
@@ -724,6 +814,19 @@ export default function AdminSettingsPage() {
                   onChange={(e) => setSocialsState({ ...socialsState, footerEmail: e.target.value })}
                   placeholder="info@horologe.com"
                   className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
+                  Boutique / Visit Us Address (/contact &amp; /concierge)
+                </label>
+                <textarea
+                  rows={3}
+                  value={socialsState.boutiqueAddress}
+                  onChange={(e) => setSocialsState({ ...socialsState, boutiqueAddress: e.target.value })}
+                  placeholder="Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001"
+                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529] leading-relaxed"
                 />
               </div>
             </div>

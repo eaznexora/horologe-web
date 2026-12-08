@@ -17,6 +17,11 @@ import {
   Check,
   Globe,
 } from "lucide-react";
+import {
+  buildWhatsAppUrl,
+  buildTelUrl,
+  normalizeInstagramHandle,
+} from "@/lib/siteSettingsHelpers";
 
 const SUBJECT_OPTIONS = [
   "Acquisition Inquiry",
@@ -56,6 +61,17 @@ export default function ConciergePage() {
   const [referenceId, setReferenceId] = useState("");
   const [banners, setBanners] = useState<Record<string, { desktopUrl?: string; mobileUrl?: string; linkUrl?: string }>>({});
   const [isMobile, setIsMobile] = useState(false);
+  const [contactSettings, setContactSettings] = useState({
+    footerPhone: "+91 99675 89330",
+    footerWhatsapp: "+91 99675 89330",
+    phoneCallUrl: "tel:+919967589330",
+    whatsappUrl: "https://wa.me/919967589330",
+    instagramHandle: "@horologeroyal",
+    instagramUrl: "https://instagram.com/horologeroyal",
+    footerEmail: "info@horologe.com",
+    boutiqueAddress:
+      "Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001",
+  });
 
   useEffect(() => {
     fetch(`/api/banners?page=concierge&t=${Date.now()}`)
@@ -67,11 +83,31 @@ export default function ConciergePage() {
       })
       .catch(() => {});
 
+    fetch(`/api/settings?t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && data?.settings) {
+          setContactSettings((prev) => ({ ...prev, ...data.settings }));
+        }
+      })
+      .catch(() => {});
+
     const check = () => setIsMobile(window.innerWidth < 768);
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+
+  const livePhoneHref =
+    contactSettings.phoneCallUrl?.trim() || buildTelUrl(contactSettings.footerPhone);
+  const liveWhatsappHref = buildWhatsAppUrl(
+    contactSettings.footerWhatsapp,
+    contactSettings.whatsappUrl
+  );
+  const liveInstagramHandle = normalizeInstagramHandle(
+    contactSettings.instagramHandle,
+    contactSettings.instagramUrl
+  );
 
   const heroDesktop = banners["concierge-hero"]?.desktopUrl || "/assets/categories-hero.png";
   const activeConciergeHero = (isMobile && banners["concierge-hero"]?.mobileUrl) || heroDesktop;
@@ -489,10 +525,10 @@ export default function ConciergePage() {
                         Phone Number
                       </span>
                       <a
-                        href="tel:+971504321170"
+                        href={livePhoneHref}
                         className="text-sm sm:text-[14.5px] font-medium text-[#2C241E] hover:text-[#6E4F2E] transition-colors"
                       >
-                        +971 50 432 1170
+                        {contactSettings.footerPhone}
                       </a>
                     </div>
                   </div>
@@ -507,12 +543,12 @@ export default function ConciergePage() {
                         Whatsapp Number
                       </span>
                       <a
-                        href="https://wa.me/971504321170"
+                        href={liveWhatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-sm sm:text-[14.5px] font-medium text-[#2C241E] hover:text-[#6E4F2E] transition-colors"
                       >
-                        +971 50 432 1170
+                        {contactSettings.footerWhatsapp}
                       </a>
                     </div>
                   </div>
@@ -531,12 +567,12 @@ export default function ConciergePage() {
                         Follow Us on Instagram
                       </span>
                       <a
-                        href="https://instagram.com/horologeroyal"
+                        href={contactSettings.instagramUrl || "https://instagram.com/horologeroyal"}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-sm sm:text-[14.5px] font-medium text-[#2C241E] hover:text-[#6E4F2E] transition-colors"
                       >
-                        @horologeroyal
+                        {liveInstagramHandle}
                       </a>
                     </div>
                   </div>
@@ -551,10 +587,10 @@ export default function ConciergePage() {
                         Mail Us
                       </span>
                       <a
-                        href="mailto:horologeroyal@gmail.com"
+                        href={`mailto:${contactSettings.footerEmail}`}
                         className="text-sm sm:text-[14.5px] font-medium text-[#2C241E] hover:text-[#6E4F2E] transition-colors"
                       >
-                        horologeroyal@gmail.com
+                        {contactSettings.footerEmail}
                       </a>
                     </div>
                   </div>
@@ -568,8 +604,8 @@ export default function ConciergePage() {
                       <span className="block text-[12px] font-sans font-medium text-[#7A6E63] mb-0.5">
                         Visit Us
                       </span>
-                      <p className="text-xs sm:text-[13px] leading-relaxed text-[#2C241E] font-medium max-w-sm">
-                        Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort,, Mumbai, Maharashtra 400001
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-[#2C241E] font-medium max-w-sm whitespace-pre-line">
+                        {contactSettings.boutiqueAddress}
                       </p>
                     </div>
                   </div>

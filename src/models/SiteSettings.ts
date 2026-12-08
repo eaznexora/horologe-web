@@ -9,6 +9,7 @@ export interface ISiteSettings {
   metaKeywords: string;
   seoUpdatedAt?: Date;
   // 2. Social Channels
+  instagramHandle: string;
   instagramUrl: string;
   facebookUrl: string;
   whatsappUrl: string;
@@ -16,10 +17,11 @@ export interface ISiteSettings {
   twitterUrl: string;
   linkedinUrl: string;
   socialsUpdatedAt?: Date;
-  // 3. Footer Contact Row
+  // 3. Footer & Boutique Contact Info
   footerPhone: string;
   footerWhatsapp: string;
   footerEmail: string;
+  boutiqueAddress: string;
   footerUpdatedAt?: Date;
   createdAt?: Date;
   updatedAt?: Date;
@@ -57,9 +59,14 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       default: Date.now,
     },
     // Socials
+    instagramHandle: {
+      type: String,
+      default: '@horologeroyal',
+      trim: true,
+    },
     instagramUrl: {
       type: String,
-      default: 'https://instagram.com',
+      default: 'https://instagram.com/horologeroyal',
       trim: true,
     },
     facebookUrl: {
@@ -105,6 +112,12 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
     footerEmail: {
       type: String,
       default: 'info@horologe.com',
+      trim: true,
+    },
+    boutiqueAddress: {
+      type: String,
+      default:
+        'Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001',
       trim: true,
     },
     footerUpdatedAt: {

@@ -26,7 +26,7 @@ const faqItems = [
     id: 4,
     question: "How are timepieces packaged and delivered across India?",
     answer:
-      "All domestic and international shipments are fully insured and handled exclusively through armored courier partners (including Brink's and Malca-Amit). Packages require multi-factor identity verification and biometric signature upon delivery.",
+      "All shipments are fully insured and handled exclusively through armored courier partners (including Brink's and Malca-Amit). Packages require multi-factor identity verification and biometric signature upon delivery.",
   },
   {
     id: 5,
