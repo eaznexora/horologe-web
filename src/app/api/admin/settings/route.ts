@@ -151,6 +151,7 @@ export async function POST(req: NextRequest) {
     try {
       revalidatePath('/contact');
       revalidatePath('/concierge');
+      revalidatePath('/shipping-information');
       revalidatePath('/', 'layout');
     } catch {
       // ignore revalidation errors in non-request contexts

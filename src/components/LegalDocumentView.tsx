@@ -47,6 +47,18 @@ export default function LegalDocumentView({
 }: LegalDocumentProps) {
   const [activeSection, setActiveSection] = useState<string>(clauses[0]?.id || "");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [directEmail, setDirectEmail] = useState<string>("info@horologe.com");
+
+  useEffect(() => {
+    fetch(`/api/settings?t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && data?.settings?.footerEmail) {
+          setDirectEmail(data.settings.footerEmail);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Active section scroll tracking
   useEffect(() => {
@@ -324,10 +336,10 @@ export default function LegalDocumentView({
                       Direct Inquiries
                     </span>
                     <a
-                      href="mailto:info@horologe.com"
+                      href={`mailto:${directEmail}`}
                       className="hover:text-[#5C4529] underline transition-colors block"
                     >
-                      info@horologe.com
+                      {directEmail}
                     </a>
                     <span>Mon – Sat: 11:00 AM – 7:30 PM IST</span>
                   </div>
