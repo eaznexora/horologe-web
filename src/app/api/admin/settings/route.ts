@@ -90,6 +90,9 @@ export async function POST(req: NextRequest) {
         footerWhatsapp,
         footerEmail,
         boutiqueAddress,
+        boutiqueLat,
+        boutiqueLng,
+        boutiqueMapUrl,
       } = body;
 
       if (typeof instagramUrl === 'string') settings.instagramUrl = instagramUrl.trim();
@@ -108,6 +111,15 @@ export async function POST(req: NextRequest) {
       if (typeof footerEmail === 'string') settings.footerEmail = footerEmail.trim();
       if (typeof boutiqueAddress === 'string') {
         settings.boutiqueAddress = boutiqueAddress.trim();
+      }
+      if (typeof boutiqueLat === 'string') {
+        settings.boutiqueLat = boutiqueLat.trim() || '18.9313818';
+      }
+      if (typeof boutiqueLng === 'string') {
+        settings.boutiqueLng = boutiqueLng.trim() || '72.832082';
+      }
+      if (typeof boutiqueMapUrl === 'string') {
+        settings.boutiqueMapUrl = boutiqueMapUrl.trim();
       }
 
       // Auto-sync whatsappUrl strictly from footerWhatsapp digits when digits are present

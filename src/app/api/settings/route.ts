@@ -46,6 +46,11 @@ export async function GET() {
           boutiqueAddress:
             settings.boutiqueAddress ||
             'Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001',
+          boutiqueLat: settings.boutiqueLat || '18.9313818',
+          boutiqueLng: settings.boutiqueLng || '72.832082',
+          boutiqueMapUrl:
+            settings.boutiqueMapUrl ||
+            'https://www.google.com/maps/search/?api=1&query=Horologe%20Royale%20by%20Watch%20Care%2C%20Shop%20No%207A%2C%20Old%20Oriental%20Building%2C%20Mahatma%20Gandhi%20Road%2C%20Fort%2C%20Mumbai%20400001',
         },
       },
       {
@@ -76,6 +81,10 @@ export async function GET() {
           footerEmail: 'info@horologe.com',
           boutiqueAddress:
             'Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001',
+          boutiqueLat: '18.9313818',
+          boutiqueLng: '72.832082',
+          boutiqueMapUrl:
+            'https://www.google.com/maps/search/?api=1&query=Horologe%20Royale%20by%20Watch%20Care%2C%20Shop%20No%207A%2C%20Old%20Oriental%20Building%2C%20Mahatma%20Gandhi%20Road%2C%20Fort%2C%20Mumbai%20400001',
         },
       },
       { status: 200 }

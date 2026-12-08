@@ -1,11 +1,21 @@
 "use client";
 
 import React, { useState, useRef, useEffect, FormEvent } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BannerLink from "@/components/BannerLink";
+
+const BoutiqueMap = dynamic(() => import("@/components/concierge/BoutiqueMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full bg-[#EFE8DD] flex items-center justify-center text-xs font-mono uppercase tracking-widest text-[#7A6E63]">
+      Loading Boutique Map...
+    </div>
+  ),
+});
 import {
   Phone,
   MessageCircle,
@@ -22,6 +32,8 @@ import {
   buildTelUrl,
   normalizeInstagramHandle,
 } from "@/lib/siteSettingsHelpers";
+
+const BOUTIQUE_COORDS: [number, number] = [18.93136, 72.83155];
 
 const SUBJECT_OPTIONS = [
   "Acquisition Inquiry",
@@ -71,6 +83,11 @@ export default function ConciergePage() {
     footerEmail: "info@horologe.com",
     boutiqueAddress:
       "Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001",
+    boutiqueLat: String(BOUTIQUE_COORDS[0]),
+    boutiqueLng: String(BOUTIQUE_COORDS[1]),
+    boutiqueMapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      "Horologe Royale by Watch Care, Shop No 7A, Old Oriental Building, Mahatma Gandhi Road, Fort, Mumbai 400001"
+    )}`,
   });
 
   useEffect(() => {
@@ -108,10 +125,17 @@ export default function ConciergePage() {
     contactSettings.instagramHandle,
     contactSettings.instagramUrl
   );
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    contactSettings.boutiqueAddress ||
-      "Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001"
-  )}`;
+  const rawLat = contactSettings.boutiqueLat?.trim();
+  const rawLng = contactSettings.boutiqueLng?.trim();
+  const mapLat =
+    rawLat && rawLat !== "18.9313818" ? rawLat : String(BOUTIQUE_COORDS[0]);
+  const mapLng =
+    rawLng && rawLng !== "72.832082" ? rawLng : String(BOUTIQUE_COORDS[1]);
+  const googleMapsUrl =
+    contactSettings.boutiqueMapUrl?.trim() ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      "Horologe Royale by Watch Care, Shop No 7A, Old Oriental Building, Mahatma Gandhi Road, Fort, Mumbai 400001"
+    )}`;
 
   const heroDesktop = banners["concierge-hero"]?.desktopUrl || "/assets/categories-hero.png";
   const activeConciergeHero = (isMobile && banners["concierge-hero"]?.mobileUrl) || heroDesktop;
@@ -662,25 +686,12 @@ export default function ConciergePage() {
 
             {/* 2. Middle Block: Professional Architectural Map Card with NO rounded corners (~4 cols) */}
             <div className="lg:col-span-4 p-6 sm:p-8 lg:p-6 xl:p-8 flex items-center justify-center">
-              <div className="relative w-full h-[380px] sm:h-[440px] lg:h-full max-h-[540px] rounded-none overflow-hidden border border-[#D5C5B2] shadow-sm bg-[#F8F4EE]">
-                {/* Grayscale/warm-toned styled map embed */}
-                <iframe
-                  title="Horologe Royale Kala Ghoda Boutique Location"
-                  src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                    contactSettings.boutiqueAddress ||
-                      "Oriental Building Old Mahatma Gandhi Road Kala Ghoda Fort Mumbai 400001"
-                  )}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen={false}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="w-full h-full filter grayscale-[75%] sepia-[20%] contrast-[1.12] brightness-[0.97]"
-                />
+              <div className="relative z-0 isolate overflow-hidden w-full h-[380px] sm:h-[440px] lg:h-full max-h-[540px] rounded-none border border-[#D5C5B2] shadow-sm bg-[#F8F4EE]">
+                {/* Interactive Leaflet Map with geographically anchored Horologe Royale crest marker */}
+                <BoutiqueMap lat={mapLat} lng={mapLng} googleMapsUrl={googleMapsUrl} />
 
                 {/* Top Floating Badge & Directions Action */}
-                <div className="absolute top-3.5 left-3.5 right-3.5 z-10 flex items-center justify-between pointer-events-none">
+                <div className="absolute top-3.5 left-3.5 right-3.5 z-20 flex items-center justify-between pointer-events-none">
                   <div className="bg-[#FAF7F2]/95 backdrop-blur-md px-3 py-1.5 rounded-none border border-[#DFCFC0] shadow-sm flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-[#725433]" />
                     <span className="font-serif text-[11px] uppercase tracking-wider text-[#725433] font-medium">
@@ -698,24 +709,12 @@ export default function ConciergePage() {
                   </a>
                 </div>
 
-                {/* Center Custom Branded Crest Pin */}
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none flex flex-col items-center -mt-6">
-                  <div className="w-10 h-10 rounded-full bg-[#2C241E] border-2 border-[#5C4529] flex items-center justify-center shadow-lg p-1.5">
-                    <img
-                      src="/favicon.png"
-                      alt="Horologe Royale Crest"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <div className="w-2.5 h-1 bg-black/35 rounded-full blur-[1px] mt-0.5" />
-                </div>
-
                 {/* Bottom Floating Clickable Location Card */}
                 <a
                   href={googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group absolute bottom-3.5 left-3.5 right-3.5 z-10 bg-[#FAF7F2]/95 hover:bg-[#EFE8DD] backdrop-blur-md p-3.5 rounded-none border border-[#DFCFC0] hover:border-[#5C4529]/60 shadow-md pointer-events-auto cursor-pointer transition-colors block"
+                  className="group absolute bottom-3.5 left-3.5 right-3.5 z-20 bg-[#FAF7F2]/95 hover:bg-[#EFE8DD] backdrop-blur-md p-3.5 rounded-none border border-[#DFCFC0] hover:border-[#5C4529]/60 shadow-md pointer-events-auto cursor-pointer transition-colors block"
                 >
                   <div className="flex items-start gap-2.5">
                     <div className="w-7 h-7 rounded-none bg-[#2C241E] border border-[#5C4529]/50 flex items-center justify-center shrink-0 mt-0.5 p-1.5">

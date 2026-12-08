@@ -90,6 +90,9 @@ export default function AdminSettingsPage() {
     footerWhatsapp: "",
     footerEmail: "",
     boutiqueAddress: "",
+    boutiqueLat: "18.9313818",
+    boutiqueLng: "72.832082",
+    boutiqueMapUrl: "",
     socialsUpdatedAt: "",
     footerUpdatedAt: "",
   });
@@ -162,6 +165,11 @@ export default function AdminSettingsPage() {
           boutiqueAddress:
             s.boutiqueAddress ||
             "Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001",
+          boutiqueLat: s.boutiqueLat || "18.9313818",
+          boutiqueLng: s.boutiqueLng || "72.832082",
+          boutiqueMapUrl:
+            s.boutiqueMapUrl ||
+            "https://www.google.com/maps/search/?api=1&query=Horologe%20Royale%20by%20Watch%20Care%2C%20Shop%20No%207A%2C%20Old%20Oriental%20Building%2C%20Mahatma%20Gandhi%20Road%2C%20Fort%2C%20Mumbai%20400001",
           socialsUpdatedAt: s.socialsUpdatedAt || "",
           footerUpdatedAt: s.footerUpdatedAt || "",
         });
@@ -827,6 +835,45 @@ export default function AdminSettingsPage() {
                   onChange={(e) => setSocialsState({ ...socialsState, boutiqueAddress: e.target.value })}
                   placeholder="Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001"
                   className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529] leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
+                  Map Pin Latitude
+                </label>
+                <input
+                  type="text"
+                  value={socialsState.boutiqueLat}
+                  onChange={(e) => setSocialsState({ ...socialsState, boutiqueLat: e.target.value })}
+                  placeholder="18.9313818"
+                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] font-mono rounded-none focus:outline-none focus:border-[#5C4529]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
+                  Map Pin Longitude
+                </label>
+                <input
+                  type="text"
+                  value={socialsState.boutiqueLng}
+                  onChange={(e) => setSocialsState({ ...socialsState, boutiqueLng: e.target.value })}
+                  placeholder="72.832082"
+                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] font-mono rounded-none focus:outline-none focus:border-[#5C4529]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
+                  Google Maps Direct URL
+                </label>
+                <input
+                  type="text"
+                  value={socialsState.boutiqueMapUrl}
+                  onChange={(e) => setSocialsState({ ...socialsState, boutiqueMapUrl: e.target.value })}
+                  placeholder="https://www.google.com/maps/search/?api=1&query=Horologe%20Royale%20by%20Watch%20Care..."
+                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] font-mono rounded-none focus:outline-none focus:border-[#5C4529]"
                 />
               </div>
             </div>

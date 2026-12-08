@@ -22,6 +22,9 @@ export interface ISiteSettings {
   footerWhatsapp: string;
   footerEmail: string;
   boutiqueAddress: string;
+  boutiqueLat: string;
+  boutiqueLng: string;
+  boutiqueMapUrl: string;
   footerUpdatedAt?: Date;
   createdAt?: Date;
   updatedAt?: Date;
@@ -118,6 +121,22 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       type: String,
       default:
         'Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001',
+      trim: true,
+    },
+    boutiqueLat: {
+      type: String,
+      default: '18.9313818',
+      trim: true,
+    },
+    boutiqueLng: {
+      type: String,
+      default: '72.832082',
+      trim: true,
+    },
+    boutiqueMapUrl: {
+      type: String,
+      default:
+        'https://www.google.com/maps/search/?api=1&query=Horologe%20Royale%20by%20Watch%20Care%2C%20Shop%20No%207A%2C%20Old%20Oriental%20Building%2C%20Mahatma%20Gandhi%20Road%2C%20Fort%2C%20Mumbai%20400001',
       trim: true,
     },
     footerUpdatedAt: {
