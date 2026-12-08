@@ -108,6 +108,10 @@ export default function ConciergePage() {
     contactSettings.instagramHandle,
     contactSettings.instagramUrl
   );
+  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    contactSettings.boutiqueAddress ||
+      "Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001"
+  )}`;
 
   const heroDesktop = banners["concierge-hero"]?.desktopUrl || "/assets/categories-hero.png";
   const activeConciergeHero = (isMobile && banners["concierge-hero"]?.mobileUrl) || heroDesktop;
@@ -596,19 +600,24 @@ export default function ConciergePage() {
                   </div>
 
                   {/* Visit Us Address */}
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-[6px] bg-[#6E4F2E] flex items-center justify-center text-white shrink-0 shadow-sm mt-0.5">
+                  <a
+                    href={googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-4 group cursor-pointer"
+                  >
+                    <div className="w-10 h-10 rounded-[6px] bg-[#6E4F2E] group-hover:bg-[#5C4529] flex items-center justify-center text-white shrink-0 shadow-sm mt-0.5 transition-colors">
                       <MapPin size={17} />
                     </div>
                     <div>
                       <span className="block text-[12px] font-sans font-medium text-[#7A6E63] mb-0.5">
                         Visit Us
                       </span>
-                      <p className="text-xs sm:text-[13px] leading-relaxed text-[#2C241E] font-medium max-w-sm whitespace-pre-line">
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-[#2C241E] group-hover:text-[#6E4F2E] font-medium max-w-sm whitespace-pre-line transition-colors">
                         {contactSettings.boutiqueAddress}
                       </p>
                     </div>
-                  </div>
+                  </a>
 
                 </div>
 
@@ -657,7 +666,10 @@ export default function ConciergePage() {
                 {/* Grayscale/warm-toned styled map embed */}
                 <iframe
                   title="Horologe Royale Kala Ghoda Boutique Location"
-                  src="https://maps.google.com/maps?q=Oriental+Building+Old+Mahatma+Gandhi+Road+Kala+Ghoda+Fort+Mumbai+400001&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                    contactSettings.boutiqueAddress ||
+                      "Oriental Building Old Mahatma Gandhi Road Kala Ghoda Fort Mumbai 400001"
+                  )}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
                   width="100%"
                   height="100%"
                   style={{ border: 0 }}
@@ -676,7 +688,7 @@ export default function ConciergePage() {
                     </span>
                   </div>
                   <a
-                    href="https://maps.google.com/?q=Oriental+Building+Old+Mahatma+Gandhi+Road+Kala+Ghoda+Fort+Mumbai+400001"
+                    href={googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="pointer-events-auto bg-[#FAF7F2]/95 hover:bg-[#725433] hover:text-[#FAF7F2] text-[#2C241E] px-3 py-1.5 rounded-none border border-[#DFCFC0] shadow-sm text-[11px] font-medium uppercase tracking-wider transition-colors flex items-center gap-1.5 cursor-pointer"
@@ -686,30 +698,43 @@ export default function ConciergePage() {
                   </a>
                 </div>
 
-                {/* Center Custom Marker Pin */}
+                {/* Center Custom Branded Crest Pin */}
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none flex flex-col items-center -mt-6">
-                  <div className="w-9 h-9 rounded-full bg-[#725433] border-2 border-white text-white flex items-center justify-center shadow-lg">
-                    <MapPin size={17} />
+                  <div className="w-10 h-10 rounded-full bg-[#2C241E] border-2 border-[#5C4529] flex items-center justify-center shadow-lg p-1.5">
+                    <img
+                      src="/favicon.png"
+                      alt="Horologe Royale Crest"
+                      className="w-full h-full object-contain"
+                    />
                   </div>
                   <div className="w-2.5 h-1 bg-black/35 rounded-full blur-[1px] mt-0.5" />
                 </div>
 
-                {/* Bottom Floating Location Badge */}
-                <div className="absolute bottom-3.5 left-3.5 right-3.5 z-10 bg-[#FAF7F2]/95 backdrop-blur-md p-3.5 rounded-none border border-[#DFCFC0] shadow-md pointer-events-none">
+                {/* Bottom Floating Clickable Location Card */}
+                <a
+                  href={googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group absolute bottom-3.5 left-3.5 right-3.5 z-10 bg-[#FAF7F2]/95 hover:bg-[#EFE8DD] backdrop-blur-md p-3.5 rounded-none border border-[#DFCFC0] hover:border-[#5C4529]/60 shadow-md pointer-events-auto cursor-pointer transition-colors block"
+                >
                   <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-none bg-[#725433] text-[#FAF6F0] flex items-center justify-center shrink-0 mt-0.5">
-                      <MapPin size={14} />
+                    <div className="w-7 h-7 rounded-none bg-[#2C241E] border border-[#5C4529]/50 flex items-center justify-center shrink-0 mt-0.5 p-1.5">
+                      <img
+                        src="/favicon.png"
+                        alt="Horologe Royale Crest"
+                        className="w-full h-full object-contain"
+                      />
                     </div>
-                    <div className="min-w-0">
-                      <span className="font-serif text-xs uppercase tracking-wide text-[#2C241E] font-medium block truncate">
+                    <div className="min-w-0 flex-1">
+                      <span className="font-serif text-xs uppercase tracking-wide text-[#2C241E] group-hover:text-[#5C4529] font-medium block truncate transition-colors">
                         Oriental Building • Kala Ghoda
                       </span>
                       <span className="text-[11px] text-[#7A6E63] leading-snug block truncate">
-                        Old MG Road, opp. HSBC Bank, Fort, Mumbai 400001
+                        {contactSettings.boutiqueAddress}
                       </span>
                     </div>
                   </div>
-                </div>
+                </a>
               </div>
             </div>
 
