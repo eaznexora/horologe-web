@@ -7,7 +7,7 @@ const CONCIERGE_SLOTS: SlotConfig[] = [
   {
     slotKey: "concierge-hero",
     section: "1. Concierge Hero Visual",
-    title: "Concierge Salon Hero Visual",
+    title: "Concierge Boutique Hero Visual",
     description: "Atmospheric boutique staging visual in Section 1 beside 'The House of Horology' concierge header.",
     defaultDesktop: "/assets/categories-hero.png",
     recommendedDims: "800 × 900 px (Portrait / Fill)",
@@ -32,7 +32,7 @@ export default function ConciergeBannerPage() {
       pageKey="concierge"
       pageTitle="Concierge & Contact Banner Desk"
       breadcrumbLabel="Concierge & Contact Page"
-      pageSubtitle="Manage visual assets for the private concierge desk, contact directory, and Kala Ghoda boutique salon."
+      pageSubtitle="Manage visual assets for the private concierge desk, contact directory, and Kala Ghoda flagship boutique."
       storefrontHref="/concierge"
       slots={CONCIERGE_SLOTS}
     />

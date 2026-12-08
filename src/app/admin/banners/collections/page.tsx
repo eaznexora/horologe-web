@@ -43,7 +43,7 @@ export default function CollectionsBannerPage() {
       pageKey="collections"
       pageTitle="Collections Banner Desk"
       breadcrumbLabel="Collections Page"
-      pageSubtitle="Configure hero photography and category showcase cards for the Horologe Royale Collections salon."
+      pageSubtitle="Configure hero photography and category showcase cards for the Horologe Royale Collections showcase."
       storefrontHref="/collections"
       slots={COLLECTIONS_SLOTS}
     />

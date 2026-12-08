@@ -830,7 +830,7 @@ export default function AdminCartActivityPage() {
             <div className="flex items-start justify-between border-b border-[#DFCFC0] pb-3.5">
               <div>
                 <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#8C6D46] block mb-1">
-                  PRIVATE SALON DISPATCH
+                  PRIVATE CONCIERGE DISPATCH
                 </span>
                 <h3 className="font-serif text-xl text-[#2C241E] font-medium">
                   WhatsApp Concierge Transmit

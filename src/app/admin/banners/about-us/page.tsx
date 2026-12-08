@@ -39,9 +39,9 @@ const ABOUT_US_SLOTS: SlotConfig[] = [
   },
   {
     slotKey: "about-salon-cta",
-    section: "4. Private Salon CTA Banner",
-    title: "Bottom Salon Invitation Banner",
-    description: "Closing full-width editorial banner inviting collectors to the Kala Ghoda salon or online timepiece collections.",
+    section: "4. Private Boutique CTA Banner",
+    title: "Bottom Boutique Invitation Banner",
+    description: "Closing full-width editorial banner inviting collectors to the Kala Ghoda boutique or online timepiece collections.",
     defaultDesktop: "/assets/own-time-desktop.png",
     defaultMobile: "/assets/own-time-mobile.png",
     recommendedDims: "1280 × 320 px (Panoramic Banner)",
@@ -56,7 +56,7 @@ export default function AboutUsBannerDeskPage() {
       pageKey="about-us"
       pageTitle="About Us Banner Desk"
       breadcrumbLabel="About Us Page"
-      pageSubtitle="Configure responsive opening hero video/banners, origin story craftsmanship visuals, mid-page atelier calibration films, and closing salon invitation banners for /about-us."
+      pageSubtitle="Configure responsive opening hero video/banners, origin story craftsmanship visuals, mid-page atelier calibration films, and closing boutique invitation banners for /about-us."
       storefrontHref="/about-us"
       slots={ABOUT_US_SLOTS}
     />

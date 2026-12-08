@@ -597,7 +597,7 @@ export function VaultInventoryCard({
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
 
   const slices = [
-    { key: "active", label: "Active Salon Inventory", count: activeCount, color: "#5C4529" },
+    { key: "active", label: "Active Boutique Inventory", count: activeCount, color: "#5C4529" },
     { key: "sold", label: "Acquired (Sold Archive)", count: soldCount, color: "#2C241E" },
     { key: "draft", label: "Curation / Drafts", count: draftCount, color: "#C6B29A" },
   ];

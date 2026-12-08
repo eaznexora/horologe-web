@@ -136,7 +136,7 @@ export default function AdminInquiriesPage() {
         },
       });
 
-      if (!res.ok) throw new Error("Failed to load salon inquiries");
+      if (!res.ok) throw new Error("Failed to load concierge inquiries");
       const data = await res.json();
 
       if (data.success) {
@@ -253,7 +253,7 @@ export default function AdminInquiriesPage() {
             CLIENT DISPATCH & CONCIERGE DESK
           </span>
           <h1 className="font-serif text-[28px] sm:text-[32px] text-[#2C241E] leading-tight font-medium uppercase tracking-wide">
-            Private Salon Inquiries
+            Private Concierge Inquiries
           </h1>
           <p className="text-xs sm:text-sm text-[#7A6C5E] mt-0.5 font-light">
             Centralized ledger for timepiece viewing appointments, private acquisition inquiries, and atelier requests.
@@ -338,7 +338,7 @@ export default function AdminInquiriesPage() {
               {counts.newCount}
             </div>
             <span className="text-[11px] text-[#8C7A6B] block mt-1.5">
-              Awaiting Salon Response
+              Awaiting Concierge Response
             </span>
           </div>
           <div className="w-11 h-11 rounded-none bg-[#DECFC0] flex items-center justify-center text-[#5C4529] shadow-2xs shrink-0">
@@ -432,7 +432,7 @@ export default function AdminInquiriesPage() {
         <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-none p-16 text-center shadow-[0_8px_24px_rgba(80,60,40,0.04)]">
           <RefreshCw size={24} className="animate-spin text-[#5C4529] mx-auto mb-3" />
           <p className="text-xs uppercase tracking-[0.2em] text-[#5C4529] font-medium font-sans">
-            Syncing Salon Inquiries & Viewing Requests...
+            Syncing Concierge Inquiries & Viewing Requests...
           </p>
         </div>
       ) : inquiries.length === 0 ? (
