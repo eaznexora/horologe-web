@@ -64,7 +64,7 @@ export function getAdminCookieConfig(isHttps: boolean = false) {
  * Maps an admin URL pathname to its required permission section key.
  */
 export function getRequiredPermissionForPath(pathname: string): string | null {
-  if (pathname === '/admin' || pathname === '/admin/') {
+  if (pathname === '/admin' || pathname === '/admin/' || pathname.startsWith('/admin/analytics')) {
     return 'dashboard';
   }
   if (pathname.startsWith('/admin/products')) return 'products';
