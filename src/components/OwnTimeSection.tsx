@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import BannerLink from "@/components/BannerLink";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 interface Pillar {
   title: string;
@@ -33,9 +34,56 @@ interface OwnTimeSectionProps {
 }
 
 export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
-  const desktopSrc = banners?.["own-time"]?.desktopUrl || "/assets/own-time-desktop.png";
-  const mobileSrc = banners?.["own-time"]?.mobileUrl || "/assets/own-time-mobile.png";
-  const ownTimeLink = banners?.["own-time"]?.linkUrl?.trim();
+  const ownTimeSlot = banners?.["own-time"];
+  const desktopSrc = ownTimeSlot?.desktopUrl || "/assets/own-time-desktop.png";
+  const mobileSrc = ownTimeSlot?.mobileUrl || "/assets/own-time-mobile.png";
+  const ownTimeLink = ownTimeSlot?.linkUrl?.trim();
+
+  const desktopMedia = isVideoMedia(desktopSrc, ownTimeSlot?.mediaType) ? (
+    <video
+      src={desktopSrc}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      className="w-full h-auto block object-cover"
+    />
+  ) : (
+    <Image
+      src={desktopSrc}
+      alt="Every way to own time"
+      width={1440}
+      height={329}
+      loading="lazy"
+      decoding="async"
+      unoptimized={desktopSrc.startsWith("/api/media/")}
+      className="w-full h-auto block object-cover"
+    />
+  );
+
+  const mobileMedia = isVideoMedia(mobileSrc, ownTimeSlot?.mediaType) ? (
+    <video
+      src={mobileSrc}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      className="w-full h-auto block object-cover"
+    />
+  ) : (
+    <Image
+      src={mobileSrc}
+      alt="Every way to own time"
+      width={428}
+      height={316}
+      loading="lazy"
+      decoding="async"
+      unoptimized={mobileSrc.startsWith("/api/media/")}
+      className="w-full h-auto block object-cover"
+    />
+  );
 
   return (
     <section className="w-full bg-[#E7DDD2] relative overflow-hidden">
@@ -50,16 +98,7 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
       {/* Desktop Hero View - Full native aspect ratio (1440x329) to eliminate cropping */}
       {ownTimeLink ? (
         <BannerLink href={ownTimeLink} className="hidden md:block relative w-full overflow-hidden cursor-pointer">
-          <Image
-            src={desktopSrc}
-            alt="Every way to own time"
-            width={1440}
-            height={329}
-            loading="lazy"
-            decoding="async"
-            unoptimized={desktopSrc.startsWith("/api/media/")}
-            className="w-full h-auto block object-cover"
-          />
+          {desktopMedia}
           <div className="absolute top-1/2 -translate-y-1/2 left-8 md:left-12 lg:left-16 z-10 max-w-[750px]">
             <h2 className="font-serif uppercase tracking-tight text-[51px] md:text-[63px] lg:text-[78px] leading-[1.02]">
               <span className="block text-[#1C1A17]">EVERY WAY</span>
@@ -72,16 +111,7 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
         </BannerLink>
       ) : (
         <div className="hidden md:block relative w-full overflow-hidden">
-          <Image
-            src={desktopSrc}
-            alt="Every way to own time"
-            width={1440}
-            height={329}
-            loading="lazy"
-            decoding="async"
-            unoptimized={desktopSrc.startsWith("/api/media/")}
-            className="w-full h-auto block object-cover"
-          />
+          {desktopMedia}
           <div className="absolute top-1/2 -translate-y-1/2 left-8 md:left-12 lg:left-16 z-10 max-w-[750px]">
             <h2 className="font-serif uppercase tracking-tight text-[51px] md:text-[63px] lg:text-[78px] leading-[1.02]">
               <span className="block text-[#1C1A17]">EVERY WAY</span>
@@ -97,16 +127,7 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
       {/* Mobile Hero View - Full native aspect ratio (428x316) to eliminate cropping */}
       {ownTimeLink ? (
         <BannerLink href={ownTimeLink} className="block md:hidden relative w-full overflow-hidden cursor-pointer">
-          <Image
-            src={mobileSrc}
-            alt="Every way to own time"
-            width={428}
-            height={316}
-            loading="lazy"
-            decoding="async"
-            unoptimized={mobileSrc.startsWith("/api/media/")}
-            className="w-full h-auto block object-cover"
-          />
+          {mobileMedia}
           <div className="absolute top-3.5 sm:top-5 left-4 sm:left-6 z-10 max-w-[90%] sm:max-w-[380px]">
             <h2 className="font-serif uppercase tracking-tight text-[48px] sm:text-[56px] leading-[1.0]">
               <span className="block text-[#1C1A17]">EVERY WAY</span>
@@ -119,16 +140,7 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
         </BannerLink>
       ) : (
         <div className="block md:hidden relative w-full overflow-hidden">
-          <Image
-            src={mobileSrc}
-            alt="Every way to own time"
-            width={428}
-            height={316}
-            loading="lazy"
-            decoding="async"
-            unoptimized={mobileSrc.startsWith("/api/media/")}
-            className="w-full h-auto block object-cover"
-          />
+          {mobileMedia}
           <div className="absolute top-3.5 sm:top-5 left-4 sm:left-6 z-10 max-w-[90%] sm:max-w-[380px]">
             <h2 className="font-serif uppercase tracking-tight text-[48px] sm:text-[56px] leading-[1.0]">
               <span className="block text-[#1C1A17]">EVERY WAY</span>

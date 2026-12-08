@@ -1,8 +1,44 @@
 import React from "react";
 import BannerLink from "@/components/BannerLink";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 interface HouseGalleryProps {
   banners?: Record<string, { desktopUrl?: string; mobileUrl?: string; linkUrl?: string; mediaType?: string }>;
+}
+
+function GalleryMedia({
+  src,
+  alt,
+  mediaType,
+  className,
+}: {
+  src: string;
+  alt: string;
+  mediaType?: string;
+  className: string;
+}) {
+  if (isVideoMedia(src, mediaType)) {
+    return (
+      <video
+        src={src}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        className={className}
+      />
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={className}
+    />
+  );
 }
 
 export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
@@ -19,6 +55,13 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
   const mImg3 = banners?.["house-gallery-3"]?.mobileUrl || dImg3;
   const mImg5 = banners?.["house-gallery-5"]?.mobileUrl || dImg5;
   const mImg4 = banners?.["house-gallery-4"]?.mobileUrl || dImg4;
+
+  // Media types
+  const mt1 = banners?.["house-gallery-1"]?.mediaType;
+  const mt2 = banners?.["house-gallery-2"]?.mediaType;
+  const mt3 = banners?.["house-gallery-3"]?.mediaType;
+  const mt5 = banners?.["house-gallery-5"]?.mediaType;
+  const mt4 = banners?.["house-gallery-4"]?.mediaType;
 
   // Optional Destination Links
   const link1 = banners?.["house-gallery-1"]?.linkUrl?.trim();
@@ -50,22 +93,10 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
             <div className="w-full">
               {link1 ? (
                 <BannerLink href={link1} className="block cursor-pointer">
-                  <img
-                    src={dImg1}
-                    alt="Wrist shot"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-[480px] lg:h-[540px] object-cover"
-                  />
+                  <GalleryMedia src={dImg1} alt="Wrist shot" mediaType={mt1} className="w-full h-[480px] lg:h-[540px] object-cover" />
                 </BannerLink>
               ) : (
-                <img
-                  src={dImg1}
-                  alt="Wrist shot"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[480px] lg:h-[540px] object-cover"
-                />
+                <GalleryMedia src={dImg1} alt="Wrist shot" mediaType={mt1} className="w-full h-[480px] lg:h-[540px] object-cover" />
               )}
             </div>
 
@@ -73,41 +104,17 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
             <div className="flex flex-col gap-4 lg:gap-6">
               {link2 ? (
                 <BannerLink href={link2} className="block cursor-pointer">
-                  <img
-                    src={dImg2}
-                    alt="Watch in nature"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-[230px] lg:h-[258px] object-cover"
-                  />
+                  <GalleryMedia src={dImg2} alt="Watch in nature" mediaType={mt2} className="w-full h-[230px] lg:h-[258px] object-cover" />
                 </BannerLink>
               ) : (
-                <img
-                  src={dImg2}
-                  alt="Watch in nature"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[230px] lg:h-[258px] object-cover"
-                />
+                <GalleryMedia src={dImg2} alt="Watch in nature" mediaType={mt2} className="w-full h-[230px] lg:h-[258px] object-cover" />
               )}
               {link3 ? (
                 <BannerLink href={link3} className="block cursor-pointer">
-                  <img
-                    src={dImg3}
-                    alt="Submariner close-up"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-[230px] lg:h-[258px] object-cover"
-                  />
+                  <GalleryMedia src={dImg3} alt="Submariner close-up" mediaType={mt3} className="w-full h-[230px] lg:h-[258px] object-cover" />
                 </BannerLink>
               ) : (
-                <img
-                  src={dImg3}
-                  alt="Submariner close-up"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[230px] lg:h-[258px] object-cover"
-                />
+                <GalleryMedia src={dImg3} alt="Submariner close-up" mediaType={mt3} className="w-full h-[230px] lg:h-[258px] object-cover" />
               )}
             </div>
           </div>
@@ -116,41 +123,17 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
           <div className="grid grid-cols-2 gap-4 lg:gap-6 mb-4">
             {link5 ? (
               <BannerLink href={link5} className="block cursor-pointer">
-                <img
-                  src={dImg5}
-                  alt="Vintage military dial"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[260px] lg:h-[290px] object-cover"
-                />
+                <GalleryMedia src={dImg5} alt="Vintage military dial" mediaType={mt5} className="w-full h-[260px] lg:h-[290px] object-cover" />
               </BannerLink>
             ) : (
-              <img
-                src={dImg5}
-                alt="Vintage military dial"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-[260px] lg:h-[290px] object-cover"
-              />
+              <GalleryMedia src={dImg5} alt="Vintage military dial" mediaType={mt5} className="w-full h-[260px] lg:h-[290px] object-cover" />
             )}
             {link4 ? (
               <BannerLink href={link4} className="block cursor-pointer">
-                <img
-                  src={dImg4}
-                  alt="Steel dive watch"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[260px] lg:h-[290px] object-cover"
-                />
+                <GalleryMedia src={dImg4} alt="Steel dive watch" mediaType={mt4} className="w-full h-[260px] lg:h-[290px] object-cover" />
               </BannerLink>
             ) : (
-              <img
-                src={dImg4}
-                alt="Steel dive watch"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-[260px] lg:h-[290px] object-cover"
-              />
+              <GalleryMedia src={dImg4} alt="Steel dive watch" mediaType={mt4} className="w-full h-[260px] lg:h-[290px] object-cover" />
             )}
           </div>
         </div>
@@ -194,61 +177,25 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
           <div className="w-full grid grid-cols-2 gap-0">
             {link1 ? (
               <BannerLink href={link1} className="block cursor-pointer">
-                <img
-                  src={mImg1}
-                  alt="Wrist shot"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[220px] object-cover block"
-                />
+                <GalleryMedia src={mImg1} alt="Wrist shot" mediaType={mt1} className="w-full h-[220px] object-cover block" />
               </BannerLink>
             ) : (
-              <img
-                src={mImg1}
-                alt="Wrist shot"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-[220px] object-cover block"
-              />
+              <GalleryMedia src={mImg1} alt="Wrist shot" mediaType={mt1} className="w-full h-[220px] object-cover block" />
             )}
             <div className="w-full h-[220px] flex flex-col">
               {link2 ? (
                 <BannerLink href={link2} className="block cursor-pointer">
-                  <img
-                    src={mImg2}
-                    alt="Watch in nature"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-[110px] object-cover block"
-                  />
+                  <GalleryMedia src={mImg2} alt="Watch in nature" mediaType={mt2} className="w-full h-[110px] object-cover block" />
                 </BannerLink>
               ) : (
-                <img
-                  src={mImg2}
-                  alt="Watch in nature"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[110px] object-cover block"
-                />
+                <GalleryMedia src={mImg2} alt="Watch in nature" mediaType={mt2} className="w-full h-[110px] object-cover block" />
               )}
               {link3 ? (
                 <BannerLink href={link3} className="block cursor-pointer">
-                  <img
-                    src={mImg3}
-                    alt="Submariner close-up"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-[110px] object-cover block"
-                  />
+                  <GalleryMedia src={mImg3} alt="Submariner close-up" mediaType={mt3} className="w-full h-[110px] object-cover block" />
                 </BannerLink>
               ) : (
-                <img
-                  src={mImg3}
-                  alt="Submariner close-up"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[110px] object-cover block"
-                />
+                <GalleryMedia src={mImg3} alt="Submariner close-up" mediaType={mt3} className="w-full h-[110px] object-cover block" />
               )}
             </div>
           </div>
@@ -256,43 +203,19 @@ export default function HouseGallery({ banners = {} }: HouseGalleryProps) {
           {/* Cluster 2: Full width military watch */}
           {link5 ? (
             <BannerLink href={link5} className="block cursor-pointer">
-              <img
-                src={mImg5}
-                alt="Vintage military dial"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-[180px] object-cover block"
-              />
+              <GalleryMedia src={mImg5} alt="Vintage military dial" mediaType={mt5} className="w-full h-[180px] object-cover block" />
             </BannerLink>
           ) : (
-            <img
-              src={mImg5}
-              alt="Vintage military dial"
-              loading="lazy"
-              decoding="async"
-              className="w-full h-[180px] object-cover block"
-            />
+            <GalleryMedia src={mImg5} alt="Vintage military dial" mediaType={mt5} className="w-full h-[180px] object-cover block" />
           )}
 
           {/* Cluster 3: Full width dive watch */}
           {link4 ? (
             <BannerLink href={link4} className="block cursor-pointer">
-              <img
-                src={mImg4}
-                alt="Steel dive watch"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-[190px] object-cover block"
-              />
+              <GalleryMedia src={mImg4} alt="Steel dive watch" mediaType={mt4} className="w-full h-[190px] object-cover block" />
             </BannerLink>
           ) : (
-            <img
-              src={mImg4}
-              alt="Steel dive watch"
-              loading="lazy"
-              decoding="async"
-              className="w-full h-[190px] object-cover block"
-            />
+            <GalleryMedia src={mImg4} alt="Steel dive watch" mediaType={mt4} className="w-full h-[190px] object-cover block" />
           )}
 
           {/* Mobile Action Strip: Flush below image */}

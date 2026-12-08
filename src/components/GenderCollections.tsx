@@ -4,17 +4,24 @@ import React from "react";
 import Link from "next/link";
 import BannerLink from "@/components/BannerLink";
 import LazyVideo from "@/components/LazyVideo";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 interface GenderCollectionsProps {
   banners?: Record<string, { desktopUrl?: string; mobileUrl?: string; linkUrl?: string; mediaType?: string }>;
 }
 
 function GenderCollections({ banners = {} }: GenderCollectionsProps) {
-  const menSrc = banners?.["gender-men"]?.desktopUrl || "/assets/men.mp4";
-  const womenSrc = banners?.["gender-women"]?.desktopUrl || "/assets/women.mp4";
+  const menSlot = banners?.["gender-men"];
+  const womenSlot = banners?.["gender-women"];
 
-  const menHref = banners?.["gender-men"]?.linkUrl?.trim() || "/collections";
-  const womenHref = banners?.["gender-women"]?.linkUrl?.trim() || "/collections";
+  const menSrc = menSlot?.desktopUrl || "/assets/men.mp4";
+  const womenSrc = womenSlot?.desktopUrl || "/assets/women.mp4";
+
+  const menHref = menSlot?.linkUrl?.trim() || "/collections";
+  const womenHref = womenSlot?.linkUrl?.trim() || "/collections";
+
+  const menIsVideo = isVideoMedia(menSrc, menSlot?.mediaType);
+  const womenIsVideo = isVideoMedia(womenSrc, womenSlot?.mediaType);
 
   return (
     <section className="w-full bg-[#E7DDD2] py-12 sm:py-16 lg:py-20 relative">
@@ -25,17 +32,28 @@ function GenderCollections({ banners = {} }: GenderCollectionsProps) {
             href={menHref}
             className="relative overflow-hidden group cursor-pointer aspect-[16/11] sm:aspect-[4/3] md:aspect-[16/11] lg:aspect-[4/3] w-full bg-[#1A1816] block"
           >
-            <LazyVideo
-              key={menSrc}
-              src={menSrc}
-              autoPlay
-              loop
-              muted
-              playsInline
-              rootMargin="300px"
-              className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
-              style={{ objectPosition: "right center" }}
-            />
+            {menIsVideo ? (
+              <LazyVideo
+                key={menSrc}
+                src={menSrc}
+                autoPlay
+                loop
+                muted
+                playsInline
+                rootMargin="300px"
+                className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
+                style={{ objectPosition: "right center" }}
+              />
+            ) : (
+              <img
+                src={menSrc}
+                alt="Men's Timepieces"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
+                style={{ objectPosition: "right center" }}
+              />
+            )}
 
             {/* Gradient Vignette Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
@@ -57,17 +75,28 @@ function GenderCollections({ banners = {} }: GenderCollectionsProps) {
             href={womenHref}
             className="relative overflow-hidden group cursor-pointer aspect-[16/11] sm:aspect-[4/3] md:aspect-[16/11] lg:aspect-[4/3] w-full bg-[#1A1816] block"
           >
-            <LazyVideo
-              key={womenSrc}
-              src={womenSrc}
-              autoPlay
-              loop
-              muted
-              playsInline
-              rootMargin="300px"
-              className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
-              style={{ objectPosition: "right center" }}
-            />
+            {womenIsVideo ? (
+              <LazyVideo
+                key={womenSrc}
+                src={womenSrc}
+                autoPlay
+                loop
+                muted
+                playsInline
+                rootMargin="300px"
+                className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
+                style={{ objectPosition: "right center" }}
+              />
+            ) : (
+              <img
+                src={womenSrc}
+                alt="Women's Timepieces"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
+                style={{ objectPosition: "right center" }}
+              />
+            )}
 
             {/* Gradient Vignette Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />

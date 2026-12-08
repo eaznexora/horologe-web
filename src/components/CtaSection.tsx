@@ -1,15 +1,39 @@
 import React from "react";
 import Link from "next/link";
 import BannerLink from "@/components/BannerLink";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 interface CtaSectionProps {
   banners?: Record<string, { desktopUrl?: string; mobileUrl?: string; linkUrl?: string; mediaType?: string }>;
 }
 
 export default function CtaSection({ banners = {} }: CtaSectionProps) {
-  const desktopCta = banners?.["cta-bottom"]?.desktopUrl || "/assets/CTA-desktop.png";
-  const mobileCta = banners?.["cta-bottom"]?.mobileUrl || desktopCta || "/assets/CTA-mobile.png";
-  const ctaLink = banners?.["cta-bottom"]?.linkUrl?.trim();
+  const ctaSlot = banners?.["cta-bottom"];
+  const desktopCta = ctaSlot?.desktopUrl || "/assets/CTA-desktop.png";
+  const mobileCta = ctaSlot?.mobileUrl || desktopCta || "/assets/CTA-mobile.png";
+  const ctaLink = ctaSlot?.linkUrl?.trim();
+
+  const desktopMedia = isVideoMedia(desktopCta, ctaSlot?.mediaType) ? (
+    <video
+      src={desktopCta}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      className="w-full h-full object-cover object-right"
+    />
+  ) : (
+    <img
+      src={desktopCta}
+      alt="Luxury Timepiece"
+      loading="lazy"
+      decoding="async"
+      className="w-full h-full object-cover object-right"
+    />
+  );
+
+  const mobileIsVideo = isVideoMedia(mobileCta, ctaSlot?.mediaType);
 
   return (
     <section className="w-full bg-[#E7DDD2] relative overflow-hidden">
@@ -21,25 +45,13 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
         <div className={`absolute right-0 top-0 bottom-0 w-[55%] lg:w-[58%] xl:w-[55%] h-full select-none ${ctaLink ? "cursor-pointer z-10 pointer-events-auto" : "pointer-events-none"}`}>
           {ctaLink ? (
             <BannerLink href={ctaLink} className="block relative w-full h-full">
-              <img
-                src={desktopCta}
-                alt="Luxury Timepiece"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover object-right"
-              />
+              {desktopMedia}
               {/* Gentle gradient overlay to blend softly to the left into #E7DDD2 background */}
               <div className="absolute inset-y-0 left-0 w-36 lg:w-56 bg-gradient-to-r from-[#E7DDD2] via-[#E7DDD2]/70 to-transparent pointer-events-none" />
             </BannerLink>
           ) : (
             <div className="relative w-full h-full">
-              <img
-                src={desktopCta}
-                alt="Luxury Timepiece"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover object-right"
-              />
+              {desktopMedia}
               {/* Gentle gradient overlay to blend softly to the left into #E7DDD2 background */}
               <div className="absolute inset-y-0 left-0 w-36 lg:w-56 bg-gradient-to-r from-[#E7DDD2] via-[#E7DDD2]/70 to-transparent pointer-events-none" />
             </div>
@@ -124,14 +136,36 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
         <div className="-mx-6 mt-2 flex justify-center overflow-hidden">
           {ctaLink ? (
             <BannerLink href={ctaLink} className="block w-full cursor-pointer">
-              <img
-                src={mobileCta}
-                alt="Luxury Timepiece and Pen"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-auto object-cover object-top select-none block"
-              />
+              {mobileIsVideo ? (
+                <video
+                  src={mobileCta}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  className="w-full h-auto object-cover object-top select-none block"
+                />
+              ) : (
+                <img
+                  src={mobileCta}
+                  alt="Luxury Timepiece and Pen"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-auto object-cover object-top select-none block"
+                />
+              )}
             </BannerLink>
+          ) : mobileIsVideo ? (
+            <video
+              src={mobileCta}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              className="w-full h-auto object-cover object-top select-none pointer-events-none block"
+            />
           ) : (
             <img
               src={mobileCta}

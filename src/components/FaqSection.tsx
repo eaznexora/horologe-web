@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import BannerLink from "@/components/BannerLink";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 const faqItems = [
   {
@@ -43,11 +44,50 @@ interface FaqSectionProps {
 export default function FaqSection({ banners = {} }: FaqSectionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-  const desktopStorefront =
-    banners?.["faq-storefront"]?.desktopUrl || "/assets/FAQS-desktop.png";
-  const mobileStorefront =
-    banners?.["faq-storefront"]?.mobileUrl || desktopStorefront || "/assets/FAQS-mobile.png";
-  const faqLink = banners?.["faq-storefront"]?.linkUrl?.trim();
+  const faqSlot = banners?.["faq-storefront"];
+  const desktopStorefront = faqSlot?.desktopUrl || "/assets/FAQS-desktop.png";
+  const mobileStorefront = faqSlot?.mobileUrl || desktopStorefront || "/assets/FAQS-mobile.png";
+  const faqLink = faqSlot?.linkUrl?.trim();
+
+  const desktopMedia = isVideoMedia(desktopStorefront, faqSlot?.mediaType) ? (
+    <video
+      src={desktopStorefront}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      className="w-full h-full object-cover object-center block"
+    />
+  ) : (
+    <img
+      src={desktopStorefront}
+      alt="Horologe Royale Storefront"
+      loading="lazy"
+      decoding="async"
+      className="w-full h-full object-cover object-center block"
+    />
+  );
+
+  const mobileMedia = isVideoMedia(mobileStorefront, faqSlot?.mediaType) ? (
+    <video
+      src={mobileStorefront}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      className="w-full h-full object-cover object-top block"
+    />
+  ) : (
+    <img
+      src={mobileStorefront}
+      alt="Horologe Royale Storefront"
+      loading="lazy"
+      decoding="async"
+      className="w-full h-full object-cover object-top block"
+    />
+  );
 
   const toggleAccordion = (index: number) => {
     setOpenIndex((prev) => (prev === index ? null : index));
@@ -63,22 +103,10 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
         <div className="w-[28%] lg:w-[30%] xl:w-[29%] max-w-[380px] lg:max-w-[420px] relative self-stretch select-none flex-shrink-0">
           {faqLink ? (
             <BannerLink href={faqLink} className="block w-full h-full cursor-pointer">
-              <img
-                src={desktopStorefront}
-                alt="Horologe Royale Storefront"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover object-center block"
-              />
+              {desktopMedia}
             </BannerLink>
           ) : (
-            <img
-              src={desktopStorefront}
-              alt="Horologe Royale Storefront"
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover object-center block"
-            />
+            desktopMedia
           )}
         </div>
 
@@ -140,22 +168,10 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
         <div className="w-full h-[260px] sm:h-[300px] overflow-hidden select-none">
           {faqLink ? (
             <BannerLink href={faqLink} className="block w-full h-full cursor-pointer">
-              <img
-                src={mobileStorefront}
-                alt="Horologe Royale Storefront"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover object-top block"
-              />
+              {mobileMedia}
             </BannerLink>
           ) : (
-            <img
-              src={mobileStorefront}
-              alt="Horologe Royale Storefront"
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover object-top block"
-            />
+            mobileMedia
           )}
         </div>
 

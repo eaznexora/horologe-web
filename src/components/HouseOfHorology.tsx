@@ -1,5 +1,6 @@
 import Image from "next/image";
 import BannerLink from "@/components/BannerLink";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 const logos = [
   "/assets/Rolex%20slider.png",
@@ -14,6 +15,30 @@ interface HouseOfHorologyProps {
 }
 
 export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) {
+  const hohSlot = banners?.["house-of-horology"];
+  const hohSrc = hohSlot?.desktopUrl || "/assets/horologe%20store%201.png";
+  const hohMedia = isVideoMedia(hohSrc, hohSlot?.mediaType) ? (
+    <video
+      src={hohSrc}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      className="w-full h-auto md:w-auto md:h-full object-contain object-right md:object-right-top"
+      style={{ maxHeight: '95%' }}
+    />
+  ) : (
+    <img 
+      src={hohSrc} 
+      alt="Horologe Royale Storefront" 
+      loading="lazy"
+      decoding="async"
+      className="w-full h-auto md:w-auto md:h-full object-contain object-right md:object-right-top"
+      style={{ maxHeight: '95%' }}
+    />
+  );
+
   return (
     <section className="w-full bg-[#E7DDD2] flex flex-col relative z-20">
       <div className="flex flex-col md:flex-row w-full justify-between items-stretch">
@@ -107,17 +132,10 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
         {/* Right Column (Store Image) */}
         <div className="w-full md:w-auto relative flex justify-end bg-[#E7DDD2]">
           <BannerLink
-            href={banners?.["house-of-horology"]?.linkUrl}
-            className={banners?.["house-of-horology"]?.linkUrl?.trim() ? "cursor-pointer block w-full md:w-auto" : undefined}
+            href={hohSlot?.linkUrl}
+            className={hohSlot?.linkUrl?.trim() ? "cursor-pointer block w-full md:w-auto" : undefined}
           >
-            <img 
-              src={banners?.["house-of-horology"]?.desktopUrl || "/assets/horologe%20store%201.png"} 
-              alt="Horologe Royale Storefront" 
-              loading="lazy"
-              decoding="async"
-              className="w-full h-auto md:w-auto md:h-full object-contain object-right md:object-right-top"
-              style={{ maxHeight: '95%' }}
-            />
+            {hohMedia}
           </BannerLink>
         </div>
       </div>

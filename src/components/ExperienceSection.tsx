@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import BannerLink from "@/components/BannerLink";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 const DESKTOP_HERO_CARDS = [
   { id: "mtw-1", src: "/assets/MTW-1.png", alt: "Buy New Watches" },
@@ -39,12 +40,14 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
     ...card,
     src: banners?.[card.id]?.desktopUrl || card.src,
     linkUrl: banners?.[card.id]?.linkUrl?.trim() || "",
+    mediaType: banners?.[card.id]?.mediaType,
   }));
 
   const desktopBottomCards = DESKTOP_BOTTOM_CARDS.map((card) => ({
     ...card,
     src: banners?.[card.id]?.desktopUrl || card.src,
     linkUrl: banners?.[card.id]?.linkUrl?.trim() || "",
+    mediaType: banners?.[card.id]?.mediaType,
   }));
 
   const mobileSliderBase = MOBILE_SLIDER_BASE.map((card) => {
@@ -54,6 +57,7 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
       ...card,
       src: slot?.mobileUrl || slot?.desktopUrl || card.src,
       linkUrl: slot?.linkUrl?.trim() || "",
+      mediaType: slot?.mediaType,
     };
   });
 
@@ -99,7 +103,40 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
     slider.addEventListener("mousedown", handleInteractionStart, { passive: true });
     slider.addEventListener("mouseup", handleInteractionEnd, { passive: true });
 
-    return () => {
+    const renderCardMedia = (
+    card: { src: string; alt: string; mediaType?: string },
+    sizes: string,
+    imageClassName: string,
+    videoClassName: string
+  ) => {
+    if (isVideoMedia(card.src, card.mediaType)) {
+      return (
+        <video
+          src={card.src}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          className={videoClassName}
+        />
+      );
+    }
+    return (
+      <Image
+        src={card.src}
+        alt={card.alt}
+        fill
+        loading="lazy"
+        decoding="async"
+        unoptimized={card.src.startsWith("/api/media/")}
+        sizes={sizes}
+        className={imageClassName}
+      />
+    );
+  };
+
+  return () => {
       clearInterval(autoSlideInterval);
       slider.removeEventListener("touchstart", handleInteractionStart);
       slider.removeEventListener("touchend", handleInteractionEnd);
@@ -108,6 +145,39 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
       if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
     };
   }, []);
+
+  const renderCardMedia = (
+    card: { src: string; alt: string; mediaType?: string },
+    sizes: string,
+    imageClassName: string,
+    videoClassName: string
+  ) => {
+    if (isVideoMedia(card.src, card.mediaType)) {
+      return (
+        <video
+          src={card.src}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          className={videoClassName}
+        />
+      );
+    }
+    return (
+      <Image
+        src={card.src}
+        alt={card.alt}
+        fill
+        loading="lazy"
+        decoding="async"
+        unoptimized={card.src.startsWith("/api/media/")}
+        sizes={sizes}
+        className={imageClassName}
+      />
+    );
+  };
 
   return (
     <section className="w-full bg-[#E7DDD2] relative overflow-hidden">
@@ -127,17 +197,11 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
         {/* Row 1: Top Hero Pair */}
         <div className="grid grid-cols-2 gap-5 lg:gap-6 mb-5 lg:mb-6">
           {desktopHeroCards.map((card) => {
-            const img = (
-              <Image 
-                src={card.src} 
-                alt={card.alt} 
-                fill 
-                loading="lazy"
-                decoding="async" 
-                unoptimized={card.src.startsWith("/api/media/")}
-                sizes="(max-width: 1440px) 50vw, 700px" 
-                className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]" 
-              />
+            const media = renderCardMedia(
+              card,
+              "(max-width: 1440px) 50vw, 700px",
+              "object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]",
+              "absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
             );
             return card.linkUrl ? (
               <BannerLink
@@ -145,14 +209,14 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
                 href={card.linkUrl}
                 className="relative h-[260px] lg:h-[300px] overflow-hidden group shadow-[0_8px_24px_rgba(44,36,30,0.06)] block cursor-pointer"
               >
-                {img}
+                {media}
               </BannerLink>
             ) : (
               <div 
                 key={card.id} 
                 className="relative h-[260px] lg:h-[300px] overflow-hidden group shadow-[0_8px_24px_rgba(44,36,30,0.06)]"
               >
-                {img}
+                {media}
               </div>
             );
           })}
@@ -161,17 +225,11 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
         {/* Row 2: Bottom 5 Columns */}
         <div className="grid grid-cols-5 gap-4 lg:gap-5 mb-6 lg:mb-7">
           {desktopBottomCards.map((card) => {
-            const img = (
-              <Image 
-                src={card.src} 
-                alt={card.alt} 
-                fill 
-                loading="lazy"
-                decoding="async"
-                unoptimized={card.src.startsWith("/api/media/")}
-                sizes="(max-width: 1440px) 20vw, 280px" 
-                className="object-cover transition-transform duration-700 ease-out group-hover:scale-105" 
-              />
+            const media = renderCardMedia(
+              card,
+              "(max-width: 1440px) 20vw, 280px",
+              "object-cover transition-transform duration-700 ease-out group-hover:scale-105",
+              "absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             );
             return card.linkUrl ? (
               <BannerLink
@@ -179,14 +237,14 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
                 href={card.linkUrl}
                 className="relative aspect-[3/4] h-[280px] lg:h-[320px] overflow-hidden group shadow-[0_6px_20px_rgba(44,36,30,0.05)] block cursor-pointer"
               >
-                {img}
+                {media}
               </BannerLink>
             ) : (
               <div 
                 key={card.id} 
                 className="relative aspect-[3/4] h-[280px] lg:h-[320px] overflow-hidden group shadow-[0_6px_20px_rgba(44,36,30,0.05)]"
               >
-                {img}
+                {media}
               </div>
             );
           })}
@@ -220,17 +278,11 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
           }}
         >
           {mobileSliderCards.map((card, index) => {
-            const img = (
-              <Image 
-                src={card.src} 
-                alt={card.alt} 
-                fill 
-                loading="lazy"
-                decoding="async"
-                unoptimized={card.src.startsWith("/api/media/")}
-                sizes="72vw" 
-                className="object-cover" 
-              />
+            const media = renderCardMedia(
+              card,
+              "72vw",
+              "object-cover",
+              "absolute inset-0 w-full h-full object-cover"
             );
             return card.linkUrl ? (
               <BannerLink
@@ -238,14 +290,14 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
                 href={card.linkUrl}
                 className="w-[72vw] max-w-[280px] aspect-[3/4] shrink-0 snap-center relative overflow-hidden shadow-[0_6px_20px_rgba(44,36,30,0.06)] rounded-none block cursor-pointer"
               >
-                {img}
+                {media}
               </BannerLink>
             ) : (
               <div
                 key={`${card.id}-${index}`}
                 className="w-[72vw] max-w-[280px] aspect-[3/4] shrink-0 snap-center relative overflow-hidden shadow-[0_6px_20px_rgba(44,36,30,0.06)] rounded-none"
               >
-                {img}
+                {media}
               </div>
             );
           })}
