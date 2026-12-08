@@ -5,8 +5,12 @@ import React from "react";
  */
 export default function IndependentResellerNote() {
   return (
-    <div className="border-t border-[#2C241E]/15 pt-4 mt-6 text-center">
-      <p className="font-serif italic text-[11px] sm:text-xs text-[#5C4529] tracking-wide leading-relaxed">
+    <div className="mt-6 bg-[#EFE8DD]/85 border border-[#2C241E]/12 border-l-2 border-l-[#5C4529] px-5 py-3.5 sm:px-6 sm:py-4 flex items-center justify-center sm:justify-start gap-3">
+      <span
+        aria-hidden="true"
+        className="w-1.5 h-1.5 rounded-full bg-[#5C4529] shrink-0 hidden sm:inline-block"
+      />
+      <p className="text-xs sm:text-[13.5px] leading-relaxed font-serif italic text-[#2C241E] tracking-wide text-center sm:text-left">
         Horologe Royale by Watch Care is an independent reseller and we are not affiliated with any brands.
       </p>
     </div>
