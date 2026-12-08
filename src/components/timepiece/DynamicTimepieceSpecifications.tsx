@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import IndependentResellerNote from "@/components/timepiece/IndependentResellerNote";
 import { DynamicTimepieceData } from "./DynamicTimepieceOverview";
 
 const DEFAULT_PILLARS = [
@@ -195,6 +196,8 @@ export default function DynamicTimepieceSpecifications({
             </div>
           </div>
         </div>
+
+        <IndependentResellerNote />
       </div>
     </section>
   );

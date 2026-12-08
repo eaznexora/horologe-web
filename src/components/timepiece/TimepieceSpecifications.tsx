@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import IndependentResellerNote from "@/components/timepiece/IndependentResellerNote";
 
 export default function TimepieceSpecifications() {
   return (
@@ -367,6 +368,7 @@ export default function TimepieceSpecifications() {
 
         </div>
 
+        <IndependentResellerNote />
       </div>
     </section>
   );
