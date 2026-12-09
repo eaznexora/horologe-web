@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -68,6 +68,14 @@ export default function AdminProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
+  const catalogSectionRef = useRef<HTMLDivElement>(null);
+
+  const handleStatCardClick = (targetStatus: "all" | "active" | "draft" | "sold") => {
+    setSelectedStatus((prev) =>
+      targetStatus === "all" ? "all" : prev === targetStatus ? "all" : targetStatus
+    );
+    catalogSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Custom Glass Delete Modal State
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
@@ -224,45 +232,66 @@ export default function AdminProductsPage() {
 
       {/* 2. Frosted Glass Metric Cards (4 Cards Grid - Hydrated Live from MongoDB Atlas) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {/* Card 1: Total Products */}
-        <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-5 shadow-[0_8px_24px_rgba(80,60,40,0.04)] text-center transition-all duration-300 hover:border-[#5C4529]/40">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-[#7A6C5E] font-medium mb-1.5 block">
-            Total Products
-          </span>
-          <div className="font-serif text-[30px] lg:text-[32px] font-semibold text-[#2C241E] leading-tight">
-            {metrics.total}
-          </div>
-        </div>
-
-        {/* Card 2: Active Products */}
-        <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-5 shadow-[0_8px_24px_rgba(80,60,40,0.04)] text-center transition-all duration-300 hover:border-[#5C4529]/40">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-[#7A6C5E] font-medium mb-1.5 block">
-            Active Products
-          </span>
-          <div className="font-serif text-[30px] lg:text-[32px] font-semibold text-[#5C4529] leading-tight">
-            {metrics.active}
-          </div>
-        </div>
-
-        {/* Card 3: Low Stock / Drafts */}
-        <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-5 shadow-[0_8px_24px_rgba(80,60,40,0.04)] text-center transition-all duration-300 hover:border-[#5C4529]/40">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-[#7A6C5E] font-medium mb-1.5 block">
-            Under Review (Draft)
-          </span>
-          <div className="font-serif text-[30px] lg:text-[32px] font-semibold text-[#2C241E] leading-tight">
-            {metrics.lowStock}
-          </div>
-        </div>
-
-        {/* Card 4: Out of Stock / Sold */}
-        <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-5 shadow-[0_8px_24px_rgba(80,60,40,0.04)] text-center transition-all duration-300 hover:border-[#5C4529]/40">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-[#7A6C5E] font-medium mb-1.5 block">
-            Sold References
-          </span>
-          <div className="font-serif text-[30px] lg:text-[32px] font-semibold text-[#7A6C5E] leading-tight">
-            {metrics.outOfStock}
-          </div>
-        </div>
+        {[
+          {
+            status: "all" as const,
+            label: "Total Products",
+            value: metrics.total,
+            valueClass: "text-[#2C241E]",
+          },
+          {
+            status: "active" as const,
+            label: "Active Products",
+            value: metrics.active,
+            valueClass: "text-[#5C4529]",
+          },
+          {
+            status: "draft" as const,
+            label: "Under Review (Draft)",
+            value: metrics.lowStock,
+            valueClass: "text-[#2C241E]",
+          },
+          {
+            status: "sold" as const,
+            label: "Sold References",
+            value: metrics.outOfStock,
+            valueClass: "text-[#7A6C5E]",
+          },
+        ].map((card) => {
+          const isSelected = selectedStatus === card.status;
+          return (
+            <button
+              key={card.status}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => handleStatCardClick(card.status)}
+              className={`relative w-full cursor-pointer backdrop-blur-xl rounded-2xl p-5 text-center transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5C4529]/60 ${
+                isSelected
+                  ? "bg-[#F3ECE1]/95 border-2 border-[#5C4529] shadow-[0_12px_28px_rgba(92,69,41,0.12)]"
+                  : "bg-white/45 border border-white/70 shadow-[0_8px_24px_rgba(80,60,40,0.04)] hover:border-[#5C4529]/50 hover:bg-white/65 hover:-translate-y-0.5"
+              }`}
+            >
+              {isSelected && (
+                <span className="absolute top-2.5 right-3 inline-flex items-center gap-1 rounded-full bg-[#5C4529] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#FAF6F0]">
+                  Filtered
+                </span>
+              )}
+              <span className="text-[11px] uppercase tracking-[0.16em] text-[#7A6C5E] font-medium mb-1.5 block">
+                {card.label}
+              </span>
+              <div
+                className={`font-serif text-[30px] lg:text-[32px] font-semibold leading-tight ${card.valueClass}`}
+              >
+                {card.value}
+              </div>
+              <div
+                className={`mx-auto mt-3 h-0.5 rounded-full transition-all duration-300 ${
+                  isSelected ? "w-12 bg-[#5C4529]" : "w-0 bg-transparent"
+                }`}
+              />
+            </button>
+          );
+        })}
       </div>
 
       {/* 3. Frosted Glass Live Filter Bar */}
@@ -362,7 +391,10 @@ export default function AdminProductsPage() {
       </div>
 
       {/* 4. Vault Catalog Table (Glass Card Container) */}
-      <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-6 shadow-[0_12px_36px_rgba(80,60,40,0.05)]">
+      <div
+        ref={catalogSectionRef}
+        className="scroll-mt-24 bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-6 shadow-[0_12px_36px_rgba(80,60,40,0.05)]"
+      >
         {/* Header Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#D4C6B3]/60">
           <div>
