@@ -40,7 +40,8 @@ function GenderCollections({ banners = {} }: GenderCollectionsProps) {
                 loop
                 muted
                 playsInline
-                rootMargin="300px"
+                priority
+                rootMargin="400px"
                 className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
                 style={{ objectPosition: "right center" }}
               />
@@ -83,7 +84,8 @@ function GenderCollections({ banners = {} }: GenderCollectionsProps) {
                 loop
                 muted
                 playsInline
-                rootMargin="300px"
+                priority
+                rootMargin="400px"
                 className="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700 ease-out block"
                 style={{ objectPosition: "right center" }}
               />

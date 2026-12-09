@@ -472,7 +472,8 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
                   </label>
                   {mode === "signin" && (
                     <Link
-                      href="/forgot-password"
+                      href="/concierge"
+                      prefetch={false}
                       className="text-xs text-[#7A6B5D] hover:text-[#5C4529] transition-colors underline-offset-2 hover:underline cursor-pointer"
                     >
                       Forgot Password?
