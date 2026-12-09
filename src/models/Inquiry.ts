@@ -10,9 +10,25 @@ export interface IInquiryTimepiece {
   image?: string;
 }
 
+export interface ISourcingSpecs {
+  brandModel: string;
+  reference?: string;
+  dialColor?: string;
+  caseMaterial?: string;
+  caseSize?: string;
+  strapPreference?: string;
+  condition?: string;
+  scope?: string;
+  targetBudget?: string;
+  notes?: string;
+}
+
+export type InquiryType = 'watch' | 'general' | 'bespoke_sourcing';
+
 export interface IInquiry {
   _id?: mongoose.Types.ObjectId;
-  type: 'watch' | 'general';
+  type: InquiryType;
+  dossierRef?: string;
   userId?: mongoose.Types.ObjectId;
   name: string;
   email: string;
@@ -20,6 +36,7 @@ export interface IInquiry {
   subject?: string;
   message: string;
   timepiece?: IInquiryTimepiece;
+  sourcingSpecs?: ISourcingSpecs | null;
   status: 'new' | 'in_review' | 'resolved';
   adminNotes?: string;
   createdAt: Date;
@@ -39,12 +56,36 @@ const InquiryTimepieceSchema = new Schema<IInquiryTimepiece>(
   { _id: false }
 );
 
+const SourcingSpecsSchema = new Schema<ISourcingSpecs>(
+  {
+    brandModel: { type: String, default: '', trim: true },
+    reference: { type: String, default: '', trim: true },
+    dialColor: { type: String, default: '', trim: true },
+    caseMaterial: { type: String, default: '', trim: true },
+    caseSize: { type: String, default: '', trim: true },
+    strapPreference: { type: String, default: '', trim: true },
+    condition: { type: String, default: '', trim: true },
+    scope: { type: String, default: '', trim: true },
+    targetBudget: { type: String, default: '', trim: true },
+    notes: { type: String, default: '', trim: true },
+  },
+  { _id: false }
+);
+
 const InquirySchema = new Schema<IInquiry>(
   {
     type: {
       type: String,
-      enum: ['watch', 'general'],
+      enum: ['watch', 'general', 'bespoke_sourcing'],
       default: 'general',
+      index: true,
+    },
+    dossierRef: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      unique: true,
+      sparse: true,
       index: true,
     },
     userId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
@@ -54,6 +95,7 @@ const InquirySchema = new Schema<IInquiry>(
     subject: { type: String, default: '', trim: true },
     message: { type: String, required: true, trim: true },
     timepiece: { type: InquiryTimepieceSchema, default: null },
+    sourcingSpecs: { type: SourcingSpecsSchema, default: null },
     status: {
       type: String,
       enum: ['new', 'in_review', 'resolved'],
@@ -71,4 +113,3 @@ if (mongoose.models.Inquiry) {
 
 export const Inquiry: Model<IInquiry> =
   mongoose.model<IInquiry>('Inquiry', InquirySchema);
-

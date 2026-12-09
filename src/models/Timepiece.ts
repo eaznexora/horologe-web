@@ -41,6 +41,7 @@ export interface ITimepiece {
   keySpecs: IKeySpec[]; // Dynamic array
   seo: ITimepieceSeo;
   isFeaturedShowcase?: boolean;
+  enableBespokeSourcing?: boolean;
   status: 'active' | 'draft' | 'sold';
   createdAt: Date;
   updatedAt: Date;
@@ -97,6 +98,7 @@ const TimepieceSchema = new Schema<ITimepiece>(
     keySpecs: { type: [KeySpecSchema], default: [] },
     seo: { type: SeoSchema, default: () => ({}) },
     isFeaturedShowcase: { type: Boolean, default: false },
+    enableBespokeSourcing: { type: Boolean, default: false },
     status: { type: String, enum: ['active', 'draft', 'sold'], default: 'active' },
   },
   { timestamps: true }
@@ -104,5 +106,9 @@ const TimepieceSchema = new Schema<ITimepiece>(
 
 TimepieceSchema.index({ isFeaturedShowcase: 1, status: 1 });
 
+if (mongoose.models.Timepiece) {
+  delete mongoose.models.Timepiece;
+}
+
 export const Timepiece: Model<ITimepiece> =
-  mongoose.models.Timepiece || mongoose.model<ITimepiece>('Timepiece', TimepieceSchema);
+  mongoose.model<ITimepiece>('Timepiece', TimepieceSchema);

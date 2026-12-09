@@ -69,15 +69,30 @@ interface InquiryTimepiece {
   image?: string;
 }
 
+interface SourcingSpecs {
+  brandModel?: string;
+  reference?: string;
+  dialColor?: string;
+  caseMaterial?: string;
+  caseSize?: string;
+  strapPreference?: string;
+  condition?: string;
+  scope?: string;
+  targetBudget?: string;
+  notes?: string;
+}
+
 interface InquiryRecord {
   _id: string;
-  type: "watch" | "general";
+  type: "watch" | "general" | "bespoke_sourcing";
+  dossierRef?: string;
   name: string;
   email: string;
   phone: string;
   subject?: string;
   message: string;
   timepiece?: InquiryTimepiece | null;
+  sourcingSpecs?: SourcingSpecs | null;
   status: "new" | "in_review" | "resolved";
   adminNotes?: string;
   createdAt: string;
@@ -88,6 +103,7 @@ interface InquiryCounts {
   totalCount: number;
   watchCount: number;
   generalCount: number;
+  bespokeCount?: number;
   newCount: number;
 }
 
@@ -97,13 +113,14 @@ export default function AdminInquiriesPage() {
     totalCount: 0,
     watchCount: 0,
     generalCount: 0,
+    bespokeCount: 0,
     newCount: 0,
   });
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState<"all" | "watch" | "general">("all");
+  const [selectedType, setSelectedType] = useState<"all" | "watch" | "general" | "bespoke_sourcing">("all");
   const [selectedStatus, setSelectedStatus] = useState<"all" | "new" | "in_review" | "resolved">("all");
 
   // Deletion Modal
@@ -225,7 +242,19 @@ export default function AdminInquiriesPage() {
     }
 
     let message = "";
-    if (inquiry.type === "watch" && inquiry.timepiece) {
+    if (inquiry.type === "bespoke_sourcing") {
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const dossierLink = inquiry.dossierRef
+        ? `\nDossier: ${origin}/sourcing/${inquiry.dossierRef}`
+        : "";
+      const watchTitle =
+        inquiry.sourcingSpecs?.brandModel ||
+        inquiry.timepiece?.title ||
+        "your bespoke timepiece";
+      message = `Greetings ${inquiry.name}, this is the Private Concierge at Horologe Royale regarding your Bespoke Sourcing Dossier${
+        inquiry.dossierRef ? ` (${inquiry.dossierRef})` : ""
+      } for the ${watchTitle}. Our specialists are reviewing global vault allocations for your specifications.${dossierLink}`;
+    } else if (inquiry.type === "watch" && inquiry.timepiece) {
       message = `Greetings ${inquiry.name}, this is the Private Boutique Concierge at Horologe Royale regarding your inquiry on the ${inquiry.timepiece.title} (Ref. ${inquiry.timepiece.reference || "HR-VAULT"}). How may we assist you with private viewing or bespoke acquisitions today?`;
     } else {
       message = `Greetings ${inquiry.name}, this is the Private Boutique Concierge at Horologe Royale regarding your request: "${inquiry.subject || "Concierge Request"}". We are at your service to assist with your inquiry.`;
@@ -386,6 +415,18 @@ export default function AdminInquiriesPage() {
             <Mail size={13} />
             <span>General & Concierge ({counts.generalCount})</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setSelectedType("bespoke_sourcing")}
+            className={`px-4 py-2 text-xs uppercase tracking-[0.18em] font-semibold rounded-none transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+              selectedType === "bespoke_sourcing"
+                ? "bg-[#2C241E] text-[#FAF6F0]"
+                : "bg-transparent text-[#7A6C5E] hover:text-[#2C241E] hover:bg-white/50"
+            }`}
+          >
+            <Sparkles size={13} />
+            <span>Bespoke Sourcing ({counts.bespokeCount || 0})</span>
+          </button>
         </div>
 
         {/* Search & Status Controls */}
@@ -451,6 +492,7 @@ export default function AdminInquiriesPage() {
         <div className="space-y-4">
           {inquiries.map((inquiry) => {
             const isWatch = inquiry.type === "watch";
+            const isBespoke = inquiry.type === "bespoke_sourcing";
             const sanitizedPhone = sanitizeWhatsAppNumber(inquiry.phone);
 
             return (
@@ -463,8 +505,13 @@ export default function AdminInquiriesPage() {
                   <div className="flex-1 min-w-0 space-y-3.5">
                     {/* Top Badges Row */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        {isWatch ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isBespoke ? (
+                          <span className="bg-[#2C241E] text-[#E6D6B8] border border-[#9D7E50]/40 rounded-none px-2.5 py-0.5 text-[10px] uppercase font-semibold font-sans tracking-[0.16em] flex items-center gap-1.5 shadow-2xs">
+                            <Sparkles size={11} className="text-[#C9A86A]" />
+                            BESPOKE SOURCING
+                          </span>
+                        ) : isWatch ? (
                           <span className="bg-[#5C4529] text-[#FAF6F0] rounded-none px-2.5 py-0.5 text-[10px] uppercase font-semibold font-sans tracking-[0.16em] flex items-center gap-1.5 shadow-2xs">
                             <Watch size={11} />
                             WATCH ENQUIRY
@@ -474,6 +521,18 @@ export default function AdminInquiriesPage() {
                             <Mail size={11} />
                             CONCIERGE INQUIRY
                           </span>
+                        )}
+
+                        {isBespoke && inquiry.dossierRef && (
+                          <Link
+                            href={`/sourcing/${inquiry.dossierRef}`}
+                            target="_blank"
+                            className="bg-[#EFE8DD] hover:bg-[#E4D8C8] text-[#5C4529] border border-[#5C4529]/30 rounded-none px-2.5 py-0.5 text-[10px] font-['Times_New_Roman',serif] font-semibold tracking-wider inline-flex items-center gap-1 transition-colors"
+                            title="Open Public Dossier Page"
+                          >
+                            <span>{inquiry.dossierRef}</span>
+                            <ExternalLink size={10} />
+                          </Link>
                         )}
 
                         {/* Status Tag */}
@@ -522,8 +581,8 @@ export default function AdminInquiriesPage() {
                       </div>
                     </div>
 
-                    {/* If Watch Enquiry: Framed Timepiece Preview Strip */}
-                    {isWatch && inquiry.timepiece && (
+                    {/* If Watch Enquiry or Bespoke Sourcing: Framed Timepiece Preview Strip */}
+                    {(isWatch || isBespoke) && inquiry.timepiece && (
                       <div className="flex items-center gap-3.5 p-3 bg-[#EFE8DD]/70 border border-[#DFCFC0] rounded-none">
                         <div className="relative w-14 h-14 rounded-none border border-[#DFCFC0] bg-white overflow-hidden shrink-0 shadow-2xs">
                           <Image
@@ -562,6 +621,127 @@ export default function AdminInquiriesPage() {
                           >
                             <ExternalLink size={14} />
                           </Link>
+                        )}
+                      </div>
+                    )}
+
+                    {/* If Bespoke Sourcing: Formatted Commission Specification Matrix */}
+                    {isBespoke && inquiry.sourcingSpecs && (
+                      <div className="bg-white/75 border border-[#DFCFC0] p-3.5 rounded-none space-y-2.5">
+                        <div className="flex items-center justify-between border-b border-[#DFCFC0]/70 pb-1.5">
+                          <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#5C4529]">
+                            Commission Specification Matrix
+                          </span>
+                          {inquiry.dossierRef && (
+                            <Link
+                              href={`/sourcing/${inquiry.dossierRef}`}
+                              target="_blank"
+                              className="text-[10px] uppercase tracking-wider text-[#5C4529] hover:underline font-medium inline-flex items-center gap-1"
+                            >
+                              <span>Open Formal Dossier</span>
+                              <ExternalLink size={10} />
+                            </Link>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                          {inquiry.sourcingSpecs.brandModel && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Brand &amp; Model
+                              </span>
+                              <span className="font-medium text-[#2C241E]">
+                                {inquiry.sourcingSpecs.brandModel}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.sourcingSpecs.reference && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Reference
+                              </span>
+                              <span className="font-['Times_New_Roman',serif] font-medium text-[#2C241E]">
+                                {inquiry.sourcingSpecs.reference}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.sourcingSpecs.dialColor && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Dial Color
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.sourcingSpecs.dialColor}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.sourcingSpecs.caseMaterial && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Case Material
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.sourcingSpecs.caseMaterial}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.sourcingSpecs.caseSize && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Case Size
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.sourcingSpecs.caseSize}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.sourcingSpecs.strapPreference && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Bracelet / Strap
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.sourcingSpecs.strapPreference}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.sourcingSpecs.condition && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Condition
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.sourcingSpecs.condition}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.sourcingSpecs.scope && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Scope
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.sourcingSpecs.scope}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.sourcingSpecs.targetBudget && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Target Budget
+                              </span>
+                              <span className="font-semibold text-[#5C4529]">
+                                {inquiry.sourcingSpecs.targetBudget}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        {inquiry.sourcingSpecs.notes && (
+                          <div className="pt-1.5 border-t border-[#DFCFC0]/60 text-xs text-[#3E342B]">
+                            <span className="text-[9px] uppercase tracking-wider text-[#8C7A6B] mr-1.5">
+                              Notes:
+                            </span>
+                            {inquiry.sourcingSpecs.notes}
+                          </div>
                         )}
                       </div>
                     )}

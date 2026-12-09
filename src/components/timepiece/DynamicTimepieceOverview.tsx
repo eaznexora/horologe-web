@@ -3,14 +3,18 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Share2, Check } from "lucide-react";
+import { Share2, Check, Sparkles } from "lucide-react";
 import TimepieceEnquiryModal from "./TimepieceEnquiryModal";
+import BespokeSourcingModal from "./BespokeSourcingModal";
 import WatchGallery from "./WatchGallery";
 
 export interface DynamicTimepieceData {
   _id?: string;
   name: string;
   slug: string;
+  brand?: string;
+  reference?: string;
+  enableBespokeSourcing?: boolean;
   status?: 'active' | 'draft' | 'sold';
   images: string[];
   minorSpecs: string[];
@@ -41,6 +45,7 @@ export default function DynamicTimepieceOverview({
   const [copied, setCopied] = useState(false);
   const [showPriceInfo, setShowPriceInfo] = useState(false);
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
+  const [isBespokeModalOpen, setIsBespokeModalOpen] = useState(false);
 
   const images = (product.images || []).filter(Boolean);
 
@@ -361,6 +366,17 @@ export default function DynamicTimepieceOverview({
                   </Link>
                 )}
               </div>
+
+              {Boolean(product.enableBespokeSourcing) && (
+                <button
+                  type="button"
+                  onClick={() => setIsBespokeModalOpen(true)}
+                  className="w-full mt-2.5 h-[48px] md:h-[52px] border border-[#2C241E]/40 bg-[#EFE8DD] hover:bg-[#E2D6C6] text-[#2C241E] uppercase tracking-[0.16em] text-xs md:text-sm font-medium transition-colors flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-[#5C4529]" />
+                  <span>Request Bespoke Sourcing</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -374,8 +390,41 @@ export default function DynamicTimepieceOverview({
           timepieceId: product._id,
           slug: product.slug,
           title: product.name,
-          brand: typeof product.category === "object" ? product.category?.name : (product.tagline || "Horologe Royale"),
-          reference: product.keySpecs?.find((k) => k.label.toLowerCase().includes("ref"))?.value || product.keySpecs?.[0]?.value || product.slug.toUpperCase(),
+          brand:
+            product.brand ||
+            (typeof product.category === "object"
+              ? product.category?.name
+              : product.tagline || "Horologe Royale"),
+          reference:
+            product.reference ||
+            product.keySpecs?.find((k) => k.label.toLowerCase().includes("ref"))
+              ?.value ||
+            product.keySpecs?.[0]?.value ||
+            product.slug.toUpperCase(),
+          price: product.price,
+          image: product.images?.[0] || "/assets/Rolex Daytona.png",
+        }}
+      />
+
+      {/* Bespoke Sourcing Commission Modal */}
+      <BespokeSourcingModal
+        isOpen={isBespokeModalOpen}
+        onClose={() => setIsBespokeModalOpen(false)}
+        timepiece={{
+          timepieceId: product._id,
+          slug: product.slug,
+          title: product.name,
+          brand:
+            product.brand ||
+            (typeof product.category === "object"
+              ? product.category?.name
+              : product.tagline || "Horologe Royale"),
+          reference:
+            product.reference ||
+            product.keySpecs?.find((k) => k.label.toLowerCase().includes("ref"))
+              ?.value ||
+            product.keySpecs?.[0]?.value ||
+            product.slug.toUpperCase(),
           price: product.price,
           image: product.images?.[0] || "/assets/Rolex Daytona.png",
         }}

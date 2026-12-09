@@ -2,11 +2,26 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { cookies } from 'next/headers';
 import { connectToDatabase } from '@/lib/mongodb';
-import { Inquiry } from '@/models/Inquiry';
+import { Inquiry, InquiryType, ISourcingSpecs } from '@/models/Inquiry';
 import { verifyUserToken, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+const DOSSIER_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+async function generateUniqueDossierRef(): Promise<string> {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    let suffix = '';
+    for (let i = 0; i < 4; i++) {
+      suffix += DOSSIER_CHARSET[Math.floor(Math.random() * DOSSIER_CHARSET.length)];
+    }
+    const candidate = `HR-SRC-${suffix}`;
+    const exists = await Inquiry.exists({ dossierRef: candidate });
+    if (!exists) return candidate;
+  }
+  return `HR-SRC-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -28,7 +43,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { name, email, phone, subject, message, type, timepiece } = body;
+    const { name, email, phone, subject, message, type, timepiece, sourcingSpecs } = body;
 
     // Strict validation
     if (!name || typeof name !== 'string' || !name.trim()) {
@@ -52,17 +67,64 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!message || typeof message !== 'string' || !message.trim()) {
+    const inquiryType: InquiryType =
+      type === 'bespoke_sourcing'
+        ? 'bespoke_sourcing'
+        : type === 'watch'
+          ? 'watch'
+          : 'general';
+
+    let formattedSourcingSpecs: ISourcingSpecs | null = null;
+    let dossierRef: string | undefined;
+
+    if (inquiryType === 'bespoke_sourcing') {
+      const brandModel = String(
+        sourcingSpecs?.brandModel || timepiece?.title || ''
+      ).trim();
+
+      if (!brandModel) {
+        return NextResponse.json(
+          { success: false, error: 'Desired timepiece brand & model is required.' },
+          { status: 400 }
+        );
+      }
+
+      formattedSourcingSpecs = {
+        brandModel,
+        reference: String(sourcingSpecs?.reference || '').trim(),
+        dialColor: String(sourcingSpecs?.dialColor || '').trim(),
+        caseMaterial: String(sourcingSpecs?.caseMaterial || '').trim(),
+        caseSize: String(sourcingSpecs?.caseSize || '').trim(),
+        strapPreference: String(sourcingSpecs?.strapPreference || '').trim(),
+        condition: String(sourcingSpecs?.condition || '').trim(),
+        scope: String(sourcingSpecs?.scope || '').trim(),
+        targetBudget: String(sourcingSpecs?.targetBudget || '').trim(),
+        notes: String(sourcingSpecs?.notes || '').trim(),
+      };
+
+      dossierRef = await generateUniqueDossierRef();
+    }
+
+    const resolvedMessage =
+      typeof message === 'string' && message.trim()
+        ? message.trim()
+        : formattedSourcingSpecs
+          ? `Bespoke Sourcing Dossier for ${formattedSourcingSpecs.brandModel}${
+              formattedSourcingSpecs.reference
+                ? ` (Ref. ${formattedSourcingSpecs.reference})`
+                : ''
+            }`
+          : '';
+
+    if (!resolvedMessage) {
       return NextResponse.json(
         { success: false, error: 'Inquiry message or request details are required.' },
         { status: 400 }
       );
     }
 
-    const inquiryType: 'watch' | 'general' = type === 'watch' ? 'watch' : 'general';
-
     let formattedTimepiece = null;
-    if (inquiryType === 'watch' && timepiece) {
+    if ((inquiryType === 'watch' || inquiryType === 'bespoke_sourcing') && timepiece) {
       formattedTimepiece = {
         timepieceId:
           timepiece.timepieceId && mongoose.Types.ObjectId.isValid(timepiece.timepieceId)
@@ -79,13 +141,21 @@ export async function POST(req: NextRequest) {
 
     const newInquiry = new Inquiry({
       type: inquiryType,
+      dossierRef,
       userId: authenticatedUserId,
       name: name.trim(),
       email: email.trim().toLowerCase(),
       phone: phone.trim(),
-      subject: subject?.trim() || (inquiryType === 'watch' ? `Timepiece Inquiry: ${formattedTimepiece?.title || 'Watch'}` : 'Private Concierge Request'),
-      message: message.trim(),
+      subject:
+        subject?.trim() ||
+        (inquiryType === 'bespoke_sourcing'
+          ? `Bespoke Sourcing Dossier: ${formattedSourcingSpecs?.brandModel || 'Timepiece'}`
+          : inquiryType === 'watch'
+            ? `Timepiece Inquiry: ${formattedTimepiece?.title || 'Watch'}`
+            : 'Private Concierge Request'),
+      message: resolvedMessage,
       timepiece: formattedTimepiece,
+      sourcingSpecs: formattedSourcingSpecs,
       status: 'new',
     });
 
@@ -94,6 +164,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
+        dossierRef,
         message: 'Your inquiry has been received by the Private Boutique Concierge.',
         inquiry: newInquiry,
       },
@@ -105,4 +176,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
-

@@ -153,6 +153,7 @@ export async function POST(req: Request) {
       keySpecs,
       seo,
       isFeaturedShowcase,
+      enableBespokeSourcing,
       status,
     } = body;
 
@@ -285,6 +286,7 @@ export async function POST(req: Request) {
       keySpecs: normalizedKeySpecs,
       seo: normalizedSeo,
       isFeaturedShowcase: Boolean(isFeaturedShowcase),
+      enableBespokeSourcing: Boolean(enableBespokeSourcing),
       status: ['active', 'draft', 'sold'].includes(status) ? status : 'active',
     });
 
@@ -354,6 +356,7 @@ export async function PUT(req: Request) {
       keySpecs,
       seo,
       isFeaturedShowcase,
+      enableBespokeSourcing,
       status,
     } = body;
 
@@ -485,6 +488,10 @@ export async function PUT(req: Request) {
           isFeaturedShowcase !== undefined
             ? Boolean(isFeaturedShowcase)
             : existingProduct.isFeaturedShowcase ?? false,
+        enableBespokeSourcing:
+          enableBespokeSourcing !== undefined
+            ? Boolean(enableBespokeSourcing)
+            : existingProduct.enableBespokeSourcing ?? false,
         status: ['active', 'draft', 'sold'].includes(status)
           ? status
           : existingProduct.status,

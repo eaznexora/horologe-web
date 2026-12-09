@@ -151,6 +151,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
   const [gradeBadge, setGradeBadge] = useState("Excellent Condition");
   const [scopeBadge, setScopeBadge] = useState("Full Set");
   const [isFeaturedShowcase, setIsFeaturedShowcase] = useState(false);
+  const [enableBespokeSourcing, setEnableBespokeSourcing] = useState(false);
   const [status, setStatus] = useState<"active" | "draft" | "sold">("active");
 
   // Submission & Success Modal
@@ -219,6 +220,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             setGradeBadge(p.gradeBadge || "Excellent Condition");
             setScopeBadge(p.scopeBadge || "Full Set");
             setIsFeaturedShowcase(Boolean(p.isFeaturedShowcase));
+            setEnableBespokeSourcing(Boolean(p.enableBespokeSourcing));
             setStatus(p.status || "active");
 
             if (Array.isArray(p.pillars) && p.pillars.length > 0) {
@@ -433,6 +435,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     setGradeBadge(p.gradeBadge || "Excellent Condition");
     setScopeBadge(p.scopeBadge || "Full Set");
     setIsFeaturedShowcase(Boolean(p.isFeaturedShowcase));
+    setEnableBespokeSourcing(Boolean(p.enableBespokeSourcing));
     setStatus(p.status || "active");
     setPillars(Array.isArray(p.pillars) && p.pillars.length > 0 ? p.pillars : []);
     setKeySpecs(Array.isArray(p.keySpecs) && p.keySpecs.length > 0 ? p.keySpecs : []);
@@ -509,6 +512,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
           focusKeywords,
         },
         isFeaturedShowcase,
+        enableBespokeSourcing,
         status,
       };
 
@@ -1012,6 +1016,35 @@ export default function EditProductPage({ params }: EditProductPageProps) {
                 <span
                   className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5 ${
                     isFeaturedShowcase ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 pt-5 mt-5 border-t border-[#D4C6B3]/50">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Sparkles size={16} className="text-[#5C4529]" />
+                  <h2 className="font-serif text-[17px] text-[#2C241E] font-medium">
+                    Enable &quot;Request Bespoke Sourcing&quot; Dossier CTA
+                  </h2>
+                </div>
+                <p className="text-xs text-[#7A6C5E] max-w-2xl leading-relaxed">
+                  Displays a full-width bespoke sourcing button below the main CTAs, opening a detailed commission dossier modal linked to WhatsApp and Admin Inquiries.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={enableBespokeSourcing}
+                onClick={() => setEnableBespokeSourcing(!enableBespokeSourcing)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                  enableBespokeSourcing ? "bg-[#5C4529]" : "bg-[#D8CCC0]"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5 ${
+                    enableBespokeSourcing ? "translate-x-5" : "translate-x-0"
                   }`}
                 />
               </button>
