@@ -25,7 +25,8 @@ function GalleryMedia({
         muted
         loop
         playsInline
-        preload="metadata"
+        disablePictureInPicture
+        preload="auto"
         className={className}
       />
     );

@@ -24,14 +24,15 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
       muted
       loop
       playsInline
-      preload="metadata"
+      disablePictureInPicture
+      preload="auto"
       className="w-full h-auto md:w-auto md:h-full object-contain object-right md:object-right-top"
       style={{ maxHeight: '95%' }}
     />
   ) : (
-    <img 
-      src={hohSrc} 
-      alt="Horologe Royale Storefront" 
+    <img
+      src={hohSrc}
+      alt="Horologe Royale Storefront"
       loading="lazy"
       decoding="async"
       className="w-full h-auto md:w-auto md:h-full object-contain object-right md:object-right-top"
@@ -46,14 +47,14 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
         <div className="flex flex-col w-full md:hidden bg-[#E7DDD2]">
           {/* Upper Text Block */}
           <div className="px-5 pt-2 pb-5">
-            <h2 
+            <h2
               className="font-serif tracking-tight uppercase"
               style={{ fontSize: 'clamp(2.75rem, 11vw, 3.5rem)', lineHeight: 1.05 }}
             >
               <span className="block text-[#1C1A17]">THE HOUSE OF</span>
               <span className="block text-[#A38350]">HOROLOGY.</span>
             </h2>
-            <p 
+            <p
               className="mt-3.5 text-[#2B2724] font-normal tracking-normal max-w-none"
               style={{ fontSize: 'clamp(1rem, 4.2vw, 1.15rem)', lineHeight: 1.5 }}
             >
@@ -97,7 +98,7 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
               <span className="block text-[#1C1A17]">THE HOUSE OF</span>
               <span className="block text-[#A38350]">HOROLOGY.</span>
             </h2>
-            
+
             <p className="font-sans md:text-base lg:text-[18px] font-normal md:leading-[1.6] md:text-[#4A4641] md:max-w-[95%] lg:max-w-xl md:mt-[1.3rem]">
               An ever-evolving collection of distinguished timepieces, sourced with discretion and selected for those who appreciate what lies beyond the dial.
             </p>
@@ -163,7 +164,8 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
         </div>
       </div>
 
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         @keyframes marquee {
           0% { transform: translateX(0); }
           100% { transform: translateX(-50%); }

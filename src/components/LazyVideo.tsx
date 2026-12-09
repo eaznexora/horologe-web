@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, VideoHTMLAttributes } from "react";
+import React, { useState, useEffect, useRef, useCallback, VideoHTMLAttributes } from "react";
 
 interface LazyVideoProps extends VideoHTMLAttributes<HTMLVideoElement> {
   src: string;
@@ -22,33 +22,25 @@ export default function LazyVideo({
   playsInline = true,
   className = "",
   style,
+  onLoadedMetadata,
   onLoadedData,
+  onCanPlay,
   ...props
 }: LazyVideoProps) {
-  const [pageReady, setPageReady] = useState<boolean>(false);
+  const [pageReady, setPageReady] = useState<boolean>(priority);
   const [isNearViewport, setIsNearViewport] = useState<boolean>(priority);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
-  const [isDesktop, setIsDesktop] = useState<boolean>(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  // When priority is true, start immediately on mount; otherwise defer until post-paint idle
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (priority) {
+      setPageReady(true);
+      setIsNearViewport(true);
+      return;
+    }
 
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-
-    const handleMediaChange = (e: MediaQueryListEvent) => {
-      setIsDesktop(e.matches);
-    };
-
-    mq.addEventListener("change", handleMediaChange);
-    return () => mq.removeEventListener("change", handleMediaChange);
-  }, []);
-
-  // Defer video network streaming until after window load + idle/600ms post-paint delay
-  // so media range requests never block initial paint or keep the tab favicon spinning.
-  useEffect(() => {
     if (typeof window === "undefined") return;
 
     let cancelled = false;
@@ -92,7 +84,7 @@ export default function LazyVideo({
         win.cancelIdleCallback(idleId);
       }
     };
-  }, []);
+  }, [priority]);
 
   useEffect(() => {
     setIsLoaded(false);
@@ -133,15 +125,28 @@ export default function LazyVideo({
 
   const shouldLoad = pageReady && isNearViewport;
 
-  useEffect(() => {
-    if (!shouldLoad) return;
+  const triggerPlayback = useCallback(() => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || !autoPlay) return;
 
     v.muted = true;
     v.defaultMuted = true;
     v.playsInline = true;
     v.loop = loop;
+
+    const playPromise = v.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        v.muted = true;
+        v.play().catch(() => {});
+      });
+    }
+  }, [autoPlay, loop]);
+
+  useEffect(() => {
+    if (!shouldLoad) return;
+    const v = videoRef.current;
+    if (!v) return;
 
     if (v.readyState >= 2) {
       setIsLoaded(true);
@@ -151,18 +156,38 @@ export default function LazyVideo({
       v.load();
     }
 
-    if (autoPlay) {
-      const playPromise = v.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          v.muted = true;
-          v.play().catch(() => {});
-        });
-      }
-    }
-  }, [shouldLoad, autoPlay, loop, src, sources]);
+    triggerPlayback();
+  }, [shouldLoad, src, sources, triggerPlayback]);
 
-  const resolvedPreload = shouldLoad ? (isDesktop ? "auto" : "metadata") : "none";
+  // Keep visible priority videos playing in sync when entering viewport or returning to tab
+  useEffect(() => {
+    if (!shouldLoad || typeof window === "undefined") return;
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        triggerPlayback();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    let visibilityObserver: IntersectionObserver | undefined;
+    if ("IntersectionObserver" in window && containerRef.current) {
+      visibilityObserver = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            triggerPlayback();
+          }
+        },
+        { threshold: 0.05 }
+      );
+      visibilityObserver.observe(containerRef.current);
+    }
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      visibilityObserver?.disconnect();
+    };
+  }, [shouldLoad, triggerPlayback]);
 
   return (
     <div
@@ -176,14 +201,26 @@ export default function LazyVideo({
           isLoaded ? "opacity-100" : "opacity-0"
         }`}
         style={style}
+        autoPlay={autoPlay}
         muted={muted}
         playsInline={playsInline}
         loop={loop}
+        disablePictureInPicture
         poster={poster}
-        preload={resolvedPreload}
+        preload={shouldLoad ? "auto" : "none"}
+        onLoadedMetadata={(e) => {
+          triggerPlayback();
+          onLoadedMetadata?.(e);
+        }}
         onLoadedData={(e) => {
           setIsLoaded(true);
+          triggerPlayback();
           onLoadedData?.(e);
+        }}
+        onCanPlay={(e) => {
+          setIsLoaded(true);
+          triggerPlayback();
+          onCanPlay?.(e);
         }}
         {...props}
       >

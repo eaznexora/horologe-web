@@ -20,7 +20,8 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
       muted
       loop
       playsInline
-      preload="metadata"
+      disablePictureInPicture
+      preload="auto"
       className="w-full h-full object-cover object-right"
     />
   ) : (
@@ -98,7 +99,7 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
       <div className="block md:hidden w-full px-6 pt-12 pb-0">
         <div className="max-w-md mx-auto">
           {/* Headline */}
-          <h2 
+          <h2
             className="font-serif font-normal uppercase tracking-tight mb-4 text-[50px] leading-[1.04]"
             style={{ fontSize: '50px', lineHeight: 1.04 }}
           >
@@ -108,7 +109,7 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
           </h2>
 
           {/* Body Copy */}
-          <p 
+          <p
             className="text-[#3D352E] font-sans mb-6 text-[19px] leading-relaxed"
             style={{ fontSize: '19px', lineHeight: 1.55 }}
           >
@@ -143,7 +144,8 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
                   muted
                   loop
                   playsInline
-                  preload="metadata"
+                  disablePictureInPicture
+                  preload="auto"
                   className="w-full h-auto object-cover object-top select-none block"
                 />
               ) : (
@@ -163,7 +165,8 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
               muted
               loop
               playsInline
-              preload="metadata"
+              disablePictureInPicture
+              preload="auto"
               className="w-full h-auto object-cover object-top select-none pointer-events-none block"
             />
           ) : (

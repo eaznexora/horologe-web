@@ -56,7 +56,8 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
       muted
       loop
       playsInline
-      preload="metadata"
+      disablePictureInPicture
+      preload="auto"
       className="w-full h-full object-cover object-center block"
     />
   ) : (
@@ -76,7 +77,8 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
       muted
       loop
       playsInline
-      preload="metadata"
+      disablePictureInPicture
+      preload="auto"
       className="w-full h-full object-cover object-top block"
     />
   ) : (

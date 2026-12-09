@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import BannerLink from "@/components/BannerLink";
+import LazyVideo from "@/components/LazyVideo";
 import { isVideoMedia } from "@/lib/bannerMedia";
 
 const DESKTOP_HERO_CARDS = [
@@ -103,40 +104,7 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
     slider.addEventListener("mousedown", handleInteractionStart, { passive: true });
     slider.addEventListener("mouseup", handleInteractionEnd, { passive: true });
 
-    const renderCardMedia = (
-    card: { src: string; alt: string; mediaType?: string },
-    sizes: string,
-    imageClassName: string,
-    videoClassName: string
-  ) => {
-    if (isVideoMedia(card.src, card.mediaType)) {
-      return (
-        <video
-          src={card.src}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          className={videoClassName}
-        />
-      );
-    }
-    return (
-      <Image
-        src={card.src}
-        alt={card.alt}
-        fill
-        loading="lazy"
-        decoding="async"
-        unoptimized={card.src.startsWith("/api/media/")}
-        sizes={sizes}
-        className={imageClassName}
-      />
-    );
-  };
-
-  return () => {
+    return () => {
       clearInterval(autoSlideInterval);
       slider.removeEventListener("touchstart", handleInteractionStart);
       slider.removeEventListener("touchend", handleInteractionEnd);
@@ -154,15 +122,18 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
   ) => {
     if (isVideoMedia(card.src, card.mediaType)) {
       return (
-        <video
-          src={card.src}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          className={videoClassName}
-        />
+        <div className="absolute inset-0 w-full h-full">
+          <LazyVideo
+            key={card.src}
+            src={card.src}
+            autoPlay
+            muted
+            loop
+            playsInline
+            priority
+            className={videoClassName}
+          />
+        </div>
       );
     }
     return (

@@ -46,7 +46,8 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
       muted
       loop
       playsInline
-      preload="metadata"
+      disablePictureInPicture
+      preload="auto"
       className="w-full h-auto block object-cover"
     />
   ) : (
@@ -69,7 +70,8 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
       muted
       loop
       playsInline
-      preload="metadata"
+      disablePictureInPicture
+      preload="auto"
       className="w-full h-auto block object-cover"
     />
   ) : (
