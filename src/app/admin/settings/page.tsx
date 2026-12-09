@@ -88,6 +88,7 @@ export default function AdminSettingsPage() {
     phoneCallUrl: "",
     footerPhone: "",
     footerWhatsapp: "",
+    bespokeSourcingWhatsapp: "",
     footerEmail: "",
     boutiqueAddress: "",
     boutiqueLat: "18.9313818",
@@ -161,6 +162,7 @@ export default function AdminSettingsPage() {
           phoneCallUrl: loadedPhoneUrl,
           footerPhone: loadedPhone,
           footerWhatsapp: loadedWhatsapp,
+          bespokeSourcingWhatsapp: s.bespokeSourcingWhatsapp || "",
           footerEmail: s.footerEmail || "info@horologe.com",
           boutiqueAddress:
             s.boutiqueAddress ||
@@ -823,6 +825,32 @@ export default function AdminSettingsPage() {
                   placeholder="info@horologe.com"
                   className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
                 />
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="block text-xs uppercase tracking-wider text-[#2C241E] font-semibold mb-1">
+                  Bespoke Sourcing WhatsApp Number
+                </label>
+                <input
+                  type="text"
+                  value={socialsState.bespokeSourcingWhatsapp}
+                  onChange={(e) =>
+                    setSocialsState((prev) => ({
+                      ...prev,
+                      bespokeSourcingWhatsapp: e.target.value,
+                    }))
+                  }
+                  placeholder="+971 506199218 (Optional)"
+                  className="w-full px-3 py-2 text-xs bg-[#EFE8DD] border border-[#DFCFC0] text-[#2C241E] rounded-none focus:outline-none focus:border-[#5C4529]"
+                />
+                <p className="text-[11px] text-[#7A6C5E] mt-1">
+                  Dedicated WhatsApp number for private watch sourcing dossiers. Falls back to the primary WhatsApp number if left blank.
+                </p>
+                {sanitizePhoneDigits(socialsState.bespokeSourcingWhatsapp).length >= 6 && (
+                  <span className="text-[10px] text-[#5C4529] font-mono mt-1 block">
+                    Link: https://wa.me/{sanitizePhoneDigits(socialsState.bespokeSourcingWhatsapp)}
+                  </span>
+                )}
               </div>
 
               <div className="md:col-span-3">

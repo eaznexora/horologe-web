@@ -88,6 +88,7 @@ export async function POST(req: NextRequest) {
         linkedinUrl,
         footerPhone,
         footerWhatsapp,
+        bespokeSourcingWhatsapp,
         footerEmail,
         boutiqueAddress,
         boutiqueLat,
@@ -108,6 +109,9 @@ export async function POST(req: NextRequest) {
 
       if (typeof footerPhone === 'string') settings.footerPhone = footerPhone.trim();
       if (typeof footerWhatsapp === 'string') settings.footerWhatsapp = footerWhatsapp.trim();
+      if (typeof bespokeSourcingWhatsapp === 'string') {
+        settings.bespokeSourcingWhatsapp = bespokeSourcingWhatsapp.trim();
+      }
       if (typeof footerEmail === 'string') settings.footerEmail = footerEmail.trim();
       if (typeof boutiqueAddress === 'string') {
         settings.boutiqueAddress = boutiqueAddress.trim();

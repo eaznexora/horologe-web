@@ -8,19 +8,35 @@ import { verifyUserToken, SESSION_COOKIE_NAME } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const DOSSIER_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
 async function generateUniqueDossierRef(): Promise<string> {
-  for (let attempt = 0; attempt < 12; attempt++) {
-    let suffix = '';
-    for (let i = 0; i < 4; i++) {
-      suffix += DOSSIER_CHARSET[Math.floor(Math.random() * DOSSIER_CHARSET.length)];
+  const year = new Date().getFullYear();
+  const prefix = `HR-SRC-${year}-`;
+  const existingForYear = await Inquiry.find({
+    type: 'bespoke_sourcing',
+    dossierRef: { $regex: `^HR-SRC-${year}-\\d+$` },
+  })
+    .select('dossierRef')
+    .lean();
+
+  let maxSeq = 0;
+  for (const item of existingForYear) {
+    if (item.dossierRef && item.dossierRef.startsWith(prefix)) {
+      const seq = parseInt(item.dossierRef.slice(prefix.length), 10);
+      if (!isNaN(seq) && seq > maxSeq) {
+        maxSeq = seq;
+      }
     }
-    const candidate = `HR-SRC-${suffix}`;
+  }
+
+  let nextNumber = maxSeq + 1;
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const candidate = `${prefix}${String(nextNumber).padStart(4, '0')}`;
     const exists = await Inquiry.exists({ dossierRef: candidate });
     if (!exists) return candidate;
+    nextNumber += 1;
   }
-  return `HR-SRC-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+
+  return `${prefix}${String(Date.now()).slice(-4)}`;
 }
 
 export async function POST(req: NextRequest) {

@@ -20,6 +20,7 @@ export interface ISiteSettings {
   // 3. Footer & Boutique Contact Info
   footerPhone: string;
   footerWhatsapp: string;
+  bespokeSourcingWhatsapp?: string;
   footerEmail: string;
   boutiqueAddress: string;
   boutiqueLat: string;
@@ -110,6 +111,11 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
     footerWhatsapp: {
       type: String,
       default: '+91 99675 89330',
+      trim: true,
+    },
+    bespokeSourcingWhatsapp: {
+      type: String,
+      default: '',
       trim: true,
     },
     footerEmail: {

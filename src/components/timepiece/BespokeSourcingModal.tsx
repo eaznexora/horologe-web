@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   X,
+  Check,
   CheckCircle2,
+  ChevronDown,
   Loader2,
   Sparkles,
   MessageSquare,
@@ -44,6 +46,152 @@ const CASE_MATERIALS = [
   "Open to Preference",
 ] as const;
 
+interface LuxuryDropdownProps {
+  label: string;
+  value: string;
+  options: readonly string[];
+  onChange: (nextVal: string) => void;
+}
+
+function LuxuryDropdown({
+  label,
+  value,
+  options,
+  onChange,
+}: LuxuryDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(() =>
+    Math.max(0, options.indexOf(value))
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setHighlightedIndex(Math.max(0, options.indexOf(value)));
+  }, [value, options]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+      } else {
+        setHighlightedIndex((prev) => (prev + 1) % options.length);
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+      } else {
+        setHighlightedIndex((prev) =>
+          prev === 0 ? options.length - 1 : prev - 1
+        );
+      }
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (open) {
+        const chosen = options[highlightedIndex];
+        if (chosen) onChange(chosen);
+        setOpen(false);
+      } else {
+        setOpen(true);
+      }
+    } else if (e.key === "Tab" && open) {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <span className="block text-[10px] font-medium tracking-[0.16em] uppercase text-[#7A6E63] mb-1">
+        {label}
+      </span>
+
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={handleKeyDown}
+        className={`w-full bg-[#EFE8DD]/70 border text-left text-[#2C241E] rounded-none px-3 py-2 text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer outline-none ${
+          open
+            ? "border-[#5C4529] bg-[#FAF6F0]"
+            : "border-[#DFCFC0] hover:border-[#8C7A6B] focus:border-[#5C4529]"
+        }`}
+      >
+        <span className="truncate font-normal">{value}</span>
+        <ChevronDown
+          size={14}
+          className={`text-[#5C4529] shrink-0 transition-transform duration-200 ${
+            open ? "rotate-180" : "rotate-0"
+          }`}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute left-0 right-0 top-full mt-1 z-30 bg-[#FAF6F0] border border-[#DFCFC0] shadow-xl rounded-none py-1 max-h-52 overflow-y-auto animate-in fade-in duration-150"
+        >
+          {options.map((opt, idx) => {
+            const isSelected = opt === value;
+            const isHighlighted = idx === highlightedIndex;
+            return (
+              <li
+                key={opt}
+                role="option"
+                aria-selected={isSelected}
+                onMouseEnter={() => setHighlightedIndex(idx)}
+                onClick={() => {
+                  onChange(opt);
+                  setOpen(false);
+                }}
+                className={`px-3 py-2 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  isSelected
+                    ? "bg-[#EFE8DD] text-[#5C4529] font-semibold"
+                    : isHighlighted
+                      ? "bg-[#EFE8DD]/70 text-[#2C241E]"
+                      : "text-[#2C241E] hover:bg-[#EFE8DD]/60"
+                }`}
+              >
+                <span className="truncate">{opt}</span>
+                {isSelected && (
+                  <Check size={13} className="text-[#5C4529] shrink-0" />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function BespokeSourcingModal({
   isOpen,
   onClose,
@@ -66,8 +214,10 @@ export default function BespokeSourcingModal({
   const [targetBudget, setTargetBudget] = useState("");
   const [notes, setNotes] = useState("");
 
-  // Live Concierge WhatsApp URL
-  const [whatsappBaseUrl, setWhatsappBaseUrl] = useState("https://wa.me/919967589330");
+  // Live Concierge WhatsApp URL (prioritizes bespokeSourcingWhatsapp)
+  const [whatsappBaseUrl, setWhatsappBaseUrl] = useState(
+    "https://wa.me/919967589330"
+  );
 
   // Submission State
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -88,27 +238,32 @@ export default function BespokeSourcingModal({
       try {
         const [meRes, settingsRes] = await Promise.all([
           fetch("/api/auth/me").catch(() => null),
-          fetch(`/api/settings?t=${Date.now()}`, { cache: "no-store" }).catch(() => null),
+          fetch(`/api/settings?t=${Date.now()}`, { cache: "no-store" }).catch(
+            () => null
+          ),
         ]);
 
         if (meRes && meRes.ok) {
           const meData = await meRes.json();
           if (meData.success && meData.user) {
             if (meData.user.name) setName((prev) => prev || meData.user.name);
-            if (meData.user.email) setEmail((prev) => prev || meData.user.email);
-            if (meData.user.phone) setPhone((prev) => prev || meData.user.phone);
+            if (meData.user.email)
+              setEmail((prev) => prev || meData.user.email);
+            if (meData.user.phone)
+              setPhone((prev) => prev || meData.user.phone);
           }
         }
 
         if (settingsRes && settingsRes.ok) {
           const sData = await settingsRes.json();
           if (sData?.success && sData?.settings) {
-            setWhatsappBaseUrl(
-              buildWhatsAppUrl(
-                sData.settings.footerWhatsapp,
-                sData.settings.whatsappUrl
-              )
-            );
+            const s = sData.settings;
+            const preferredWhatsapp =
+              typeof s.bespokeSourcingWhatsapp === "string" &&
+              s.bespokeSourcingWhatsapp.trim()
+                ? s.bespokeSourcingWhatsapp
+                : s.footerWhatsapp;
+            setWhatsappBaseUrl(buildWhatsAppUrl(preferredWhatsapp, s.whatsappUrl));
           }
         }
       } catch {
@@ -122,7 +277,9 @@ export default function BespokeSourcingModal({
   if (!isOpen) return null;
 
   const handlePhoneKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab"].includes(e.key)) {
+    if (
+      ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab"].includes(e.key)
+    ) {
       return;
     }
     if (!/[0-9+\s-]/.test(e.key)) {
@@ -168,12 +325,18 @@ export default function BespokeSourcingModal({
       `Brand & Model: ${specsPayload.brandModel}`,
       specsPayload.reference ? `Reference: ${specsPayload.reference}` : null,
       specsPayload.dialColor ? `Dial: ${specsPayload.dialColor}` : null,
-      specsPayload.caseMaterial ? `Material: ${specsPayload.caseMaterial}` : null,
+      specsPayload.caseMaterial
+        ? `Material: ${specsPayload.caseMaterial}`
+        : null,
       specsPayload.caseSize ? `Case Size: ${specsPayload.caseSize}` : null,
-      specsPayload.strapPreference ? `Bracelet / Strap: ${specsPayload.strapPreference}` : null,
+      specsPayload.strapPreference
+        ? `Bracelet / Strap: ${specsPayload.strapPreference}`
+        : null,
       `Condition: ${specsPayload.condition}`,
       `Scope: ${specsPayload.scope}`,
-      specsPayload.targetBudget ? `Target Budget: ${specsPayload.targetBudget}` : null,
+      specsPayload.targetBudget
+        ? `Target Budget: ${specsPayload.targetBudget}`
+        : null,
       specsPayload.notes ? `Collector Notes: ${specsPayload.notes}` : null,
     ].filter(Boolean);
 
@@ -187,7 +350,9 @@ export default function BespokeSourcingModal({
           name: name.trim(),
           email: email.trim().toLowerCase(),
           phone: phone.trim(),
-          subject: `Bespoke Sourcing Dossier: ${specsPayload.brandModel}${specsPayload.reference ? ` (Ref. ${specsPayload.reference})` : ""}`,
+          subject: `Bespoke Sourcing Dossier: ${specsPayload.brandModel}${
+            specsPayload.reference ? ` (Ref. ${specsPayload.reference})` : ""
+          }`,
           message: summaryLines.join(" | "),
           timepiece: {
             timepieceId: timepiece.timepieceId,
@@ -204,15 +369,17 @@ export default function BespokeSourcingModal({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to transmit bespoke sourcing dossier.");
+        throw new Error(
+          data.error || "Failed to transmit bespoke sourcing dossier."
+        );
       }
 
+      const year = new Date().getFullYear();
       const generatedRef: string =
-        data.dossierRef ||
-        data.inquiry?.dossierRef ||
-        `HR-SRC-${String(data.inquiry?._id || "").slice(-4).toUpperCase() || "0001"}`;
+        data.dossierRef || data.inquiry?.dossierRef || `HR-SRC-${year}-0001`;
 
-      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
       const timepieceUrl = timepiece.slug
         ? `${origin}/timepiece/${timepiece.slug}`
         : origin;
@@ -224,14 +391,24 @@ export default function BespokeSourcingModal({
         `Collector: ${name.trim()}`,
         ``,
         `Requested Specifications:`,
-        `• Timepiece: ${specsPayload.brandModel}${specsPayload.reference ? ` (Ref. ${specsPayload.reference})` : ""}`,
-        specsPayload.dialColor ? `• Dial Color: ${specsPayload.dialColor}` : null,
-        specsPayload.caseMaterial ? `• Case Material: ${specsPayload.caseMaterial}` : null,
+        `• Timepiece: ${specsPayload.brandModel}${
+          specsPayload.reference ? ` (Ref. ${specsPayload.reference})` : ""
+        }`,
+        specsPayload.dialColor
+          ? `• Dial Color: ${specsPayload.dialColor}`
+          : null,
+        specsPayload.caseMaterial
+          ? `• Case Material: ${specsPayload.caseMaterial}`
+          : null,
         specsPayload.caseSize ? `• Case Size: ${specsPayload.caseSize}` : null,
-        specsPayload.strapPreference ? `• Bracelet / Strap: ${specsPayload.strapPreference}` : null,
+        specsPayload.strapPreference
+          ? `• Bracelet / Strap: ${specsPayload.strapPreference}`
+          : null,
         `• Condition: ${specsPayload.condition}`,
         `• Scope: ${specsPayload.scope}`,
-        specsPayload.targetBudget ? `• Target Budget: ${specsPayload.targetBudget}` : null,
+        specsPayload.targetBudget
+          ? `• Target Budget: ${specsPayload.targetBudget}`
+          : null,
         specsPayload.notes ? `• Notes: ${specsPayload.notes}` : null,
         ``,
         `Reference Piece: ${timepieceUrl}`,
@@ -482,22 +659,12 @@ export default function BespokeSourcingModal({
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-[10px] font-medium tracking-[0.16em] uppercase text-[#7A6E63] mb-1">
-                      Case Material / Finish
-                    </label>
-                    <select
-                      value={caseMaterial}
-                      onChange={(e) => setCaseMaterial(e.target.value)}
-                      className="w-full bg-[#EFE8DD]/70 border border-[#DFCFC0] text-[#2C241E] rounded-none px-3 py-2 text-xs outline-none focus:border-[#5C4529] cursor-pointer"
-                    >
-                      {CASE_MATERIALS.map((mat) => (
-                        <option key={mat} value={mat}>
-                          {mat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <LuxuryDropdown
+                    label="Case Material / Finish"
+                    value={caseMaterial}
+                    options={CASE_MATERIALS}
+                    onChange={setCaseMaterial}
+                  />
 
                   <div>
                     <label className="block text-[10px] font-medium tracking-[0.16em] uppercase text-[#7A6E63] mb-1">
@@ -525,39 +692,19 @@ export default function BespokeSourcingModal({
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-[10px] font-medium tracking-[0.16em] uppercase text-[#7A6E63] mb-1">
-                      Condition
-                    </label>
-                    <select
-                      value={condition}
-                      onChange={(e) => setCondition(e.target.value)}
-                      className="w-full bg-[#EFE8DD]/70 border border-[#DFCFC0] text-[#2C241E] rounded-none px-3 py-2 text-xs outline-none focus:border-[#5C4529] cursor-pointer"
-                    >
-                      {CONDITION_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <LuxuryDropdown
+                    label="Condition"
+                    value={condition}
+                    options={CONDITION_OPTIONS}
+                    onChange={setCondition}
+                  />
 
-                  <div>
-                    <label className="block text-[10px] font-medium tracking-[0.16em] uppercase text-[#7A6E63] mb-1">
-                      Scope
-                    </label>
-                    <select
-                      value={scope}
-                      onChange={(e) => setScope(e.target.value)}
-                      className="w-full bg-[#EFE8DD]/70 border border-[#DFCFC0] text-[#2C241E] rounded-none px-3 py-2 text-xs outline-none focus:border-[#5C4529] cursor-pointer"
-                    >
-                      {SCOPE_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <LuxuryDropdown
+                    label="Scope"
+                    value={scope}
+                    options={SCOPE_OPTIONS}
+                    onChange={setScope}
+                  />
                 </div>
 
                 <div>
@@ -607,7 +754,9 @@ export default function BespokeSourcingModal({
                 </button>
                 <p className="text-[10px] text-[#8C7A6B] flex items-center justify-center gap-1.5 text-center">
                   <ShieldCheck size={12} className="text-[#5C4529] shrink-0" />
-                  <span>Generates a formal Horologe Royale commission dossier linked directly to concierge.</span>
+                  <span>
+                    Generates a formal Horologe Royale commission dossier linked directly to concierge.
+                  </span>
                 </p>
               </div>
             </form>

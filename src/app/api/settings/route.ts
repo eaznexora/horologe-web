@@ -42,6 +42,7 @@ export async function GET() {
           linkedinUrl: settings.linkedinUrl,
           footerPhone: settings.footerPhone,
           footerWhatsapp: settings.footerWhatsapp,
+          bespokeSourcingWhatsapp: settings.bespokeSourcingWhatsapp || '',
           footerEmail: settings.footerEmail,
           boutiqueAddress:
             settings.boutiqueAddress ||
@@ -78,6 +79,7 @@ export async function GET() {
           linkedinUrl: '',
           footerPhone: '+91 99675 89330',
           footerWhatsapp: '+91 99675 89330',
+          bespokeSourcingWhatsapp: '',
           footerEmail: 'info@horologe.com',
           boutiqueAddress:
             'Shop No 7A, Oriental Building, Old, Mahatma Gandhi Road, opposite HSBC Bank, Kala Ghoda, Fort, Mumbai, Maharashtra 400001',
