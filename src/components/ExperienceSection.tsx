@@ -118,7 +118,9 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
     card: { src: string; alt: string; mediaType?: string },
     sizes: string,
     imageClassName: string,
-    videoClassName: string
+    videoClassName: string,
+    viewport: "desktop" | "mobile",
+    priority: boolean
   ) => {
     if (isVideoMedia(card.src, card.mediaType)) {
       return (
@@ -130,7 +132,9 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
             muted
             loop
             playsInline
-            priority
+            priority={priority}
+            viewport={viewport}
+            rootMargin="300px"
             className={videoClassName}
           />
         </div>
@@ -172,7 +176,9 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
               card,
               "(max-width: 1440px) 50vw, 700px",
               "object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]",
-              "absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              "absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]",
+              "desktop",
+              true
             );
             return card.linkUrl ? (
               <BannerLink
@@ -200,7 +206,9 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
               card,
               "(max-width: 1440px) 20vw, 280px",
               "object-cover transition-transform duration-700 ease-out group-hover:scale-105",
-              "absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              "absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105",
+              "desktop",
+              true
             );
             return card.linkUrl ? (
               <BannerLink
@@ -253,7 +261,9 @@ export default function ExperienceSection({ banners = {} }: ExperienceSectionPro
               card,
               "72vw",
               "object-cover",
-              "absolute inset-0 w-full h-full object-cover"
+              "absolute inset-0 w-full h-full object-cover",
+              "mobile",
+              index < mobileSliderBase.length
             );
             return card.linkUrl ? (
               <BannerLink

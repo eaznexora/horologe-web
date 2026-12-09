@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import BannerLink from "@/components/BannerLink";
+import LazyVideo from "@/components/LazyVideo";
 import { isVideoMedia } from "@/lib/bannerMedia";
 
 interface CtaSectionProps {
@@ -14,14 +15,14 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
   const ctaLink = ctaSlot?.linkUrl?.trim();
 
   const desktopMedia = isVideoMedia(desktopCta, ctaSlot?.mediaType) ? (
-    <video
+    <LazyVideo
       src={desktopCta}
       autoPlay
       muted
       loop
       playsInline
-      disablePictureInPicture
-      preload="auto"
+      priority
+      viewport="desktop"
       className="w-full h-full object-cover object-right"
     />
   ) : (
@@ -138,14 +139,15 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
           {ctaLink ? (
             <BannerLink href={ctaLink} className="block w-full cursor-pointer">
               {mobileIsVideo ? (
-                <video
+                <LazyVideo
                   src={mobileCta}
                   autoPlay
                   muted
                   loop
                   playsInline
-                  disablePictureInPicture
-                  preload="auto"
+                  priority
+                  viewport="mobile"
+                  wrapperClassName="relative w-full h-auto overflow-hidden"
                   className="w-full h-auto object-cover object-top select-none block"
                 />
               ) : (
@@ -159,14 +161,15 @@ export default function CtaSection({ banners = {} }: CtaSectionProps) {
               )}
             </BannerLink>
           ) : mobileIsVideo ? (
-            <video
+            <LazyVideo
               src={mobileCta}
               autoPlay
               muted
               loop
               playsInline
-              disablePictureInPicture
-              preload="auto"
+              priority
+              viewport="mobile"
+              wrapperClassName="relative w-full h-auto overflow-hidden pointer-events-none"
               className="w-full h-auto object-cover object-top select-none pointer-events-none block"
             />
           ) : (

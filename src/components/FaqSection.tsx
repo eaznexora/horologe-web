@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import BannerLink from "@/components/BannerLink";
+import LazyVideo from "@/components/LazyVideo";
 import { isVideoMedia } from "@/lib/bannerMedia";
 
 const faqItems = [
@@ -50,14 +51,14 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
   const faqLink = faqSlot?.linkUrl?.trim();
 
   const desktopMedia = isVideoMedia(desktopStorefront, faqSlot?.mediaType) ? (
-    <video
+    <LazyVideo
       src={desktopStorefront}
       autoPlay
       muted
       loop
       playsInline
-      disablePictureInPicture
-      preload="auto"
+      priority
+      viewport="desktop"
       className="w-full h-full object-cover object-center block"
     />
   ) : (
@@ -71,14 +72,14 @@ export default function FaqSection({ banners = {} }: FaqSectionProps) {
   );
 
   const mobileMedia = isVideoMedia(mobileStorefront, faqSlot?.mediaType) ? (
-    <video
+    <LazyVideo
       src={mobileStorefront}
       autoPlay
       muted
       loop
       playsInline
-      disablePictureInPicture
-      preload="auto"
+      priority
+      viewport="mobile"
       className="w-full h-full object-cover object-top block"
     />
   ) : (

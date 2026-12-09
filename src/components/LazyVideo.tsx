@@ -1,11 +1,23 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback, VideoHTMLAttributes } from "react";
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  VideoHTMLAttributes,
+} from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 interface LazyVideoProps extends VideoHTMLAttributes<HTMLVideoElement> {
   src: string;
   rootMargin?: string;
   priority?: boolean;
+  viewport?: "all" | "desktop" | "mobile";
+  wrapperClassName?: string;
   sources?: Array<{ src: string; type: string }>;
   poster?: string;
 }
@@ -14,6 +26,8 @@ export default function LazyVideo({
   src,
   rootMargin = "400px",
   priority = false,
+  viewport = "all",
+  wrapperClassName = "relative w-full h-full bg-[#1E1915] bg-gradient-to-br from-[#27201A] via-[#1E1915] to-[#14110E] overflow-hidden",
   sources,
   poster,
   autoPlay = true,
@@ -25,13 +39,36 @@ export default function LazyVideo({
   onLoadedMetadata,
   onLoadedData,
   onCanPlay,
+  onPlaying,
   ...props
 }: LazyVideoProps) {
+  const [matchesViewport, setMatchesViewport] = useState<boolean>(viewport === "all");
   const [pageReady, setPageReady] = useState<boolean>(priority);
   const [isNearViewport, setIsNearViewport] = useState<boolean>(priority);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  // Skip mounting <video> inside hidden CSS breakpoints so mobile never buffers desktop videos
+  useIsomorphicLayoutEffect(() => {
+    if (viewport === "all" || typeof window === "undefined") {
+      setMatchesViewport(true);
+      return;
+    }
+
+    const mq = window.matchMedia("(min-width: 768px)");
+    const syncViewport = () => {
+      setMatchesViewport(viewport === "desktop" ? mq.matches : !mq.matches);
+    };
+
+    syncViewport();
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", syncViewport);
+      return () => mq.removeEventListener("change", syncViewport);
+    }
+    mq.addListener(syncViewport);
+    return () => mq.removeListener(syncViewport);
+  }, [viewport]);
 
   // When priority is true, start immediately on mount; otherwise defer until post-paint idle
   useEffect(() => {
@@ -41,7 +78,7 @@ export default function LazyVideo({
       return;
     }
 
-    if (typeof window === "undefined") return;
+    if (!matchesViewport || typeof window === "undefined") return;
 
     let cancelled = false;
     let delayTimer: number | undefined;
@@ -84,11 +121,11 @@ export default function LazyVideo({
         win.cancelIdleCallback(idleId);
       }
     };
-  }, [priority]);
+  }, [priority, matchesViewport]);
 
   useEffect(() => {
     setIsLoaded(false);
-  }, [src]);
+  }, [src, matchesViewport]);
 
   useEffect(() => {
     if (priority) {
@@ -96,7 +133,7 @@ export default function LazyVideo({
       return;
     }
 
-    if (typeof window === "undefined") return;
+    if (!matchesViewport || typeof window === "undefined") return;
 
     if (!("IntersectionObserver" in window)) {
       setIsNearViewport(true);
@@ -121,27 +158,58 @@ export default function LazyVideo({
     return () => {
       observer.disconnect();
     };
-  }, [priority, rootMargin]);
+  }, [priority, rootMargin, matchesViewport]);
 
-  const shouldLoad = pageReady && isNearViewport;
+  const shouldLoad = matchesViewport && pageReady && isNearViewport;
+
+  const syncDomAutoplayAttrs = useCallback(
+    (el: HTMLVideoElement) => {
+      if (muted) {
+        el.muted = true;
+        el.defaultMuted = true;
+        el.setAttribute("muted", "");
+      }
+      if (playsInline) {
+        el.playsInline = true;
+        el.setAttribute("playsinline", "");
+        el.setAttribute("webkit-playsinline", "");
+      }
+      el.loop = loop;
+    },
+    [loop, muted, playsInline]
+  );
 
   const triggerPlayback = useCallback(() => {
     const v = videoRef.current;
     if (!v || !autoPlay) return;
 
-    v.muted = true;
-    v.defaultMuted = true;
-    v.playsInline = true;
-    v.loop = loop;
+    syncDomAutoplayAttrs(v);
+    if (!v.paused && !v.ended && v.readyState > 2) return;
 
     const playPromise = v.play();
     if (playPromise !== undefined) {
       playPromise.catch(() => {
-        v.muted = true;
+        if (muted) {
+          v.muted = true;
+          v.defaultMuted = true;
+        }
         v.play().catch(() => {});
       });
     }
-  }, [autoPlay, loop]);
+  }, [autoPlay, muted, syncDomAutoplayAttrs]);
+
+  // Synchronous callback ref ensures iOS Safari sees muted + playsinline before autoplay check
+  const setVideoRef = useCallback(
+    (el: HTMLVideoElement | null) => {
+      videoRef.current = el;
+      if (!el) return;
+      syncDomAutoplayAttrs(el);
+      if (autoPlay && shouldLoad) {
+        el.play().catch(() => {});
+      }
+    },
+    [autoPlay, shouldLoad, syncDomAutoplayAttrs]
+  );
 
   useEffect(() => {
     if (!shouldLoad) return;
@@ -157,9 +225,18 @@ export default function LazyVideo({
     }
 
     triggerPlayback();
-  }, [shouldLoad, src, sources, triggerPlayback]);
 
-  // Keep visible priority videos playing in sync when entering viewport or returning to tab
+    const checkTimer = window.setTimeout(() => {
+      const current = videoRef.current;
+      if (current && autoPlay && (current.paused || current.ended)) {
+        triggerPlayback();
+      }
+    }, 150);
+
+    return () => window.clearTimeout(checkTimer);
+  }, [shouldLoad, src, sources, autoPlay, triggerPlayback]);
+
+  // Keep active videos playing when visible, on tab focus, or on first mobile touch/scroll
   useEffect(() => {
     if (!shouldLoad || typeof window === "undefined") return;
 
@@ -169,6 +246,15 @@ export default function LazyVideo({
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const handleUserUnlock = () => {
+      const v = videoRef.current;
+      if (v && autoPlay && (v.paused || v.ended)) {
+        triggerPlayback();
+      }
+    };
+    window.addEventListener("touchstart", handleUserUnlock, { once: true, passive: true });
+    window.addEventListener("scroll", handleUserUnlock, { once: true, passive: true });
 
     let visibilityObserver: IntersectionObserver | undefined;
     if ("IntersectionObserver" in window && containerRef.current) {
@@ -185,49 +271,54 @@ export default function LazyVideo({
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("touchstart", handleUserUnlock);
+      window.removeEventListener("scroll", handleUserUnlock);
       visibilityObserver?.disconnect();
     };
-  }, [shouldLoad, triggerPlayback]);
+  }, [shouldLoad, autoPlay, triggerPlayback]);
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full h-full bg-[#1E1915] bg-gradient-to-br from-[#27201A] via-[#1E1915] to-[#14110E] overflow-hidden"
-    >
-      <video
-        ref={videoRef}
-        src={sources && sources.length > 0 ? undefined : shouldLoad ? src : undefined}
-        className={`${className} transition-opacity duration-500 ease-out ${
-          isLoaded ? "opacity-100" : "opacity-0"
-        }`}
-        style={style}
-        autoPlay={autoPlay}
-        muted={muted}
-        playsInline={playsInline}
-        loop={loop}
-        disablePictureInPicture
-        poster={poster}
-        preload={shouldLoad ? "auto" : "none"}
-        onLoadedMetadata={(e) => {
-          triggerPlayback();
-          onLoadedMetadata?.(e);
-        }}
-        onLoadedData={(e) => {
-          setIsLoaded(true);
-          triggerPlayback();
-          onLoadedData?.(e);
-        }}
-        onCanPlay={(e) => {
-          setIsLoaded(true);
-          triggerPlayback();
-          onCanPlay?.(e);
-        }}
-        {...props}
-      >
-        {shouldLoad && sources && sources.length > 0
-          ? sources.map((s, idx) => <source key={idx} src={s.src} type={s.type} />)
-          : null}
-      </video>
+    <div ref={containerRef} className={wrapperClassName}>
+      {matchesViewport ? (
+        <video
+          ref={setVideoRef}
+          src={sources && sources.length > 0 ? undefined : shouldLoad ? src : undefined}
+          className={`${className} transition-opacity duration-500 ease-out ${
+            isLoaded ? "opacity-100" : "opacity-0"
+          }`}
+          style={style}
+          autoPlay={autoPlay}
+          muted={muted}
+          playsInline={playsInline}
+          loop={loop}
+          disablePictureInPicture
+          poster={poster}
+          preload={shouldLoad ? "auto" : "none"}
+          onLoadedMetadata={(e) => {
+            triggerPlayback();
+            onLoadedMetadata?.(e);
+          }}
+          onLoadedData={(e) => {
+            setIsLoaded(true);
+            triggerPlayback();
+            onLoadedData?.(e);
+          }}
+          onCanPlay={(e) => {
+            setIsLoaded(true);
+            triggerPlayback();
+            onCanPlay?.(e);
+          }}
+          onPlaying={(e) => {
+            setIsLoaded(true);
+            onPlaying?.(e);
+          }}
+          {...props}
+        >
+          {shouldLoad && sources && sources.length > 0
+            ? sources.map((s, idx) => <source key={idx} src={s.src} type={s.type} />)
+            : null}
+        </video>
+      ) : null}
     </div>
   );
 }

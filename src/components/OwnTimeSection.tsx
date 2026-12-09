@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import BannerLink from "@/components/BannerLink";
+import LazyVideo from "@/components/LazyVideo";
 import { isVideoMedia } from "@/lib/bannerMedia";
 
 interface Pillar {
@@ -40,14 +41,15 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
   const ownTimeLink = ownTimeSlot?.linkUrl?.trim();
 
   const desktopMedia = isVideoMedia(desktopSrc, ownTimeSlot?.mediaType) ? (
-    <video
+    <LazyVideo
       src={desktopSrc}
       autoPlay
       muted
       loop
       playsInline
-      disablePictureInPicture
-      preload="auto"
+      priority
+      viewport="desktop"
+      wrapperClassName="relative w-full h-auto overflow-hidden"
       className="w-full h-auto block object-cover"
     />
   ) : (
@@ -64,14 +66,15 @@ export default function OwnTimeSection({ banners = {} }: OwnTimeSectionProps) {
   );
 
   const mobileMedia = isVideoMedia(mobileSrc, ownTimeSlot?.mediaType) ? (
-    <video
+    <LazyVideo
       src={mobileSrc}
       autoPlay
       muted
       loop
       playsInline
-      disablePictureInPicture
-      preload="auto"
+      priority
+      viewport="mobile"
+      wrapperClassName="relative w-full h-auto overflow-hidden"
       className="w-full h-auto block object-cover"
     />
   ) : (

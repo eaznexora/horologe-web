@@ -1,5 +1,6 @@
 import Image from "next/image";
 import BannerLink from "@/components/BannerLink";
+import LazyVideo from "@/components/LazyVideo";
 import { isVideoMedia } from "@/lib/bannerMedia";
 
 const logos = [
@@ -18,14 +19,15 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
   const hohSlot = banners?.["house-of-horology"];
   const hohSrc = hohSlot?.desktopUrl || "/assets/horologe%20store%201.png";
   const hohMedia = isVideoMedia(hohSrc, hohSlot?.mediaType) ? (
-    <video
+    <LazyVideo
       src={hohSrc}
       autoPlay
       muted
       loop
       playsInline
-      disablePictureInPicture
-      preload="auto"
+      priority
+      viewport="all"
+      wrapperClassName="relative w-full h-full overflow-hidden flex justify-end"
       className="w-full h-auto md:w-auto md:h-full object-contain object-right md:object-right-top"
       style={{ maxHeight: '95%' }}
     />
