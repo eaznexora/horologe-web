@@ -49,6 +49,85 @@ const DEFAULT_PILLARS: IPillar[] = [
   },
 ];
 
+function stringArrayEqual(a?: string[], b?: string[]): boolean {
+  const arrA = Array.isArray(a) ? a : [];
+  const arrB = Array.isArray(b) ? b : [];
+  if (arrA.length !== arrB.length) return false;
+  for (let i = 0; i < arrA.length; i++) {
+    if (String(arrA[i] ?? '') !== String(arrB[i] ?? '')) return false;
+  }
+  return true;
+}
+
+function isTimepieceUnchanged(existing: any, payload: any): boolean {
+  if (!existing) return false;
+  const scalarFields = [
+    'name',
+    'slug',
+    'brand',
+    'model',
+    'reference',
+    'sku',
+    'conditionBadge',
+    'gradeBadge',
+    'scopeBadge',
+    'tagline',
+    'heritageHeadline',
+    'heritageStory',
+    'status',
+  ];
+  for (const field of scalarFields) {
+    if (String(existing[field] ?? '') !== String(payload[field] ?? '')) return false;
+  }
+  if (Number(existing.price) !== Number(payload.price)) return false;
+  const exOrig = existing.originalPrice && existing.originalPrice > 0 ? Number(existing.originalPrice) : undefined;
+  const payOrig = payload.originalPrice && payload.originalPrice > 0 ? Number(payload.originalPrice) : undefined;
+  if (exOrig !== payOrig) return false;
+  if (Boolean(existing.isFeaturedShowcase) !== Boolean(payload.isFeaturedShowcase)) return false;
+
+  if (String(existing.category || '') !== String(payload.category || '')) return false;
+  if (String(existing.subCategory || '') !== String(payload.subCategory || '')) return false;
+  if (String(existing.watchCategory || '') !== String(payload.watchCategory || '')) return false;
+
+  if (!stringArrayEqual(existing.images, payload.images)) return false;
+  if (!stringArrayEqual(existing.minorSpecs, payload.minorSpecs)) return false;
+
+  const exPillars = Array.isArray(existing.pillars) ? existing.pillars : [];
+  if (exPillars.length !== payload.pillars.length) return false;
+  for (let i = 0; i < exPillars.length; i++) {
+    if (
+      String(exPillars[i]?.title ?? '') !== String(payload.pillars[i]?.title ?? '') ||
+      String(exPillars[i]?.description ?? '') !== String(payload.pillars[i]?.description ?? '')
+    ) {
+      return false;
+    }
+  }
+
+  const exSpecs = Array.isArray(existing.keySpecs) ? existing.keySpecs : [];
+  if (exSpecs.length !== payload.keySpecs.length) return false;
+  for (let i = 0; i < exSpecs.length; i++) {
+    if (
+      String(exSpecs[i]?.label ?? '') !== String(payload.keySpecs[i]?.label ?? '') ||
+      String(exSpecs[i]?.value ?? '') !== String(payload.keySpecs[i]?.value ?? '')
+    ) {
+      return false;
+    }
+  }
+
+  const exSeo = existing.seo || {};
+  const paySeo = payload.seo || {};
+  if (
+    String(exSeo.metaTitle ?? '') !== String(paySeo.metaTitle ?? '') ||
+    String(exSeo.metaDescription ?? '') !== String(paySeo.metaDescription ?? '') ||
+    String(exSeo.canonicalUrl ?? '') !== String(paySeo.canonicalUrl ?? '') ||
+    !stringArrayEqual(exSeo.keywords, paySeo.keywords)
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
 export async function POST(req: NextRequest) {
   try {
     await connectToDatabase();
@@ -88,12 +167,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Step A: Extract images from ZIP archive into fast lookup map
+    // Step A: Index images in ZIP archive without decompressing/optimizing upfront
     const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'products');
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
 
+    const zipEntryMap = new Map<string, JSZip.JSZipObject>();
     const zipImageMap = new Map<string, string>();
     let imagesExtractedCount = 0;
 
@@ -103,8 +183,7 @@ export async function POST(req: NextRequest) {
         const zip = new JSZip();
         const zipContent = await zip.loadAsync(zipArrayBuffer);
 
-        const fileEntries = Object.values(zipContent.files);
-        for (const entry of fileEntries) {
+        for (const entry of Object.values(zipContent.files)) {
           if (entry.dir) continue;
           const entryName = entry.name;
 
@@ -122,22 +201,10 @@ export async function POST(req: NextRequest) {
             continue;
           }
 
-          const baseFilename = path.basename(entryName);
-          const originalExt = path.extname(baseFilename);
-          const baseWithoutExt = path
-            .basename(baseFilename, originalExt)
-            .replace(/[^a-zA-Z0-9._-]/g, '_');
-          const rawBuffer = await entry.async('nodebuffer');
-          const optimized = await optimizeUploadedImageBuffer(rawBuffer);
-          const safeFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${baseWithoutExt}${optimized.ext}`;
-          const targetPath = path.join(uploadDir, safeFilename);
-
-          await fs.promises.writeFile(/*turbopackIgnore: true*/ targetPath, optimized.buffer);
-
-          const mappedUrl = `/api/media/products/${safeFilename}`;
-          // Store both original case and lowercase for resilient matching
-          zipImageMap.set(baseFilename.toLowerCase(), mappedUrl);
-          imagesExtractedCount++;
+          const baseFilename = path.basename(entryName).toLowerCase();
+          if (!zipEntryMap.has(baseFilename)) {
+            zipEntryMap.set(baseFilename, entry);
+          }
         }
       } catch (zipErr: any) {
         console.error('Failed to parse images ZIP archive:', zipErr);
@@ -170,9 +237,84 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Pre-fetch categories for fast in-memory matching
-    const allCategories = await Category.find({}).lean();
-    const allWatchCategories = await WatchCategory.find({}).lean();
+    // Pre-fetch categories, watch categories, and ALL existing timepieces in one batch
+    const [allCategories, allWatchCategories, existingTimepiecesRaw] = await Promise.all([
+      Category.find({}).lean(),
+      WatchCategory.find({}).lean(),
+      Timepiece.find({}).lean(),
+    ]);
+
+    const existingBySku = new Map<string, any>();
+    const existingBySlug = new Map<string, any>();
+    const existingSlugsSet = new Set<string>();
+
+    for (const tp of existingTimepiecesRaw as any[]) {
+      const skuKey = String(tp.sku || '').trim();
+      if (skuKey && !existingBySku.has(skuKey)) {
+        existingBySku.set(skuKey, tp);
+      }
+      const slugKey = String(tp.slug || '').trim().toLowerCase();
+      if (slugKey) {
+        existingSlugsSet.add(slugKey);
+        if (!existingBySlug.has(slugKey)) {
+          existingBySlug.set(slugKey, tp);
+        }
+      }
+    }
+
+    // Optimize & write ONLY unique ZIP entries actually referenced by the CSV (in bounded concurrency batches)
+    if (zipEntryMap.size > 0) {
+      const neededZipKeys = new Set<string>();
+      for (const row of rows) {
+        const directTokens = [
+          row.image1 || row['Image 1'] || row['image 1'] || row.mainImage || row['Main Image'] || row['main_image'] || row.image || row.Image || '',
+          row.image2 || row['Image 2'] || row['image 2'] || '',
+          row.image3 || row['Image 3'] || row['image 3'] || '',
+          row.image4 || row['Image 4'] || row['image 4'] || '',
+        ]
+          .map((t) => String(t).trim())
+          .filter(Boolean);
+        const delimTokens = (row.galleryImages || row['Gallery Images'] || row.images || row['Images'] || '')
+          .split(/[|,]/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        for (const token of [...directTokens, ...delimTokens]) {
+          if (token.startsWith('/') || token.startsWith('http://') || token.startsWith('https://')) {
+            continue;
+          }
+          const baseKey = path.basename(token).toLowerCase();
+          if (zipEntryMap.has(baseKey)) {
+            neededZipKeys.add(baseKey);
+          }
+        }
+      }
+
+      const uniqueKeys = Array.from(neededZipKeys);
+      const CONCURRENCY = 6;
+      for (let k = 0; k < uniqueKeys.length; k += CONCURRENCY) {
+        const chunk = uniqueKeys.slice(k, k + CONCURRENCY);
+        await Promise.all(
+          chunk.map(async (baseKey) => {
+            const entry = zipEntryMap.get(baseKey);
+            if (!entry) return;
+            const origBase = path.basename(entry.name);
+            const originalExt = path.extname(origBase);
+            const baseWithoutExt = path
+              .basename(origBase, originalExt)
+              .replace(/[^a-zA-Z0-9._-]/g, '_');
+            const rawBuffer = await entry.async('nodebuffer');
+            const optimized = await optimizeUploadedImageBuffer(rawBuffer);
+            const safeFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${baseWithoutExt}${optimized.ext}`;
+            const targetPath = path.join(uploadDir, safeFilename);
+            await fs.promises.writeFile(/*turbopackIgnore: true*/ targetPath, optimized.buffer);
+            zipImageMap.set(baseKey, `/api/media/products/${safeFilename}`);
+            imagesExtractedCount++;
+          })
+        );
+      }
+    }
+
     let defaultParentCategory =
       allCategories.find((c: any) => !c.parentId && c.status === 'active') ||
       allCategories[0];
@@ -192,8 +334,11 @@ export async function POST(req: NextRequest) {
     const warnings: string[] = [];
     const skippedRows: Array<{ row: number; name: string; reason: string }> = [];
     const usedSlugs = new Set<string>();
+    const bulkOperations: any[] = [];
+    const queuedRowMeta: Array<{ row: number; name: string; action: 'create' | 'update' }> = [];
     let createdCount = 0;
     let updatedCount = 0;
+    let unchangedCount = 0;
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -244,7 +389,7 @@ export async function POST(req: NextRequest) {
 
       const parsedOriginalPrice = parsePrice(row.originalPrice || row['Original Price'] || row.compareAtPrice);
 
-      // 3. Match Existing Record (Upsert) by SKU or Canonical Slug
+      // 3. Match Existing Record in Memory (Upsert) by SKU or Canonical Slug
       const rowSku = (row.sku || row.SKU || row.Sku || '').trim();
       const customSlugInput = (row.canonicalSlug || row.slug || row.Slug || '').trim();
       let baseSlug = customSlugInput
@@ -254,10 +399,10 @@ export async function POST(req: NextRequest) {
 
       let existingTimepiece: any = null;
       if (rowSku) {
-        existingTimepiece = await Timepiece.findOne({ sku: rowSku });
+        existingTimepiece = existingBySku.get(rowSku) || null;
       }
       if (!existingTimepiece && baseSlug) {
-        existingTimepiece = await Timepiece.findOne({ slug: baseSlug });
+        existingTimepiece = existingBySlug.get(baseSlug) || null;
       }
 
       let finalSlug = baseSlug;
@@ -266,12 +411,13 @@ export async function POST(req: NextRequest) {
         finalSlug = existingTimepiece.slug;
       } else {
         let counter = 1;
-        while (usedSlugs.has(finalSlug) || (await Timepiece.findOne({ slug: finalSlug }))) {
+        while (usedSlugs.has(finalSlug) || existingSlugsSet.has(finalSlug)) {
           finalSlug = `${baseSlug}-${counter}`;
           counter++;
         }
       }
       usedSlugs.add(finalSlug);
+      existingSlugsSet.add(finalSlug);
 
       // 4. Forgiving Image Resolution (Dedicated image1-image4, mainImage, galleryImages, or pipe-delimited)
       const imageCandidates: string[] = [];
@@ -633,48 +779,88 @@ export async function POST(req: NextRequest) {
       ).toString().trim().toLowerCase();
       const isFeaturedShowcase = ['true', '1', 'yes', 'y'].includes(rawFeaturedShowcase);
 
-      // 12. Database Persistence (Upsert)
-      try {
-        const timepiecePayload = {
-          name: rawName,
-          slug: finalSlug,
-          brand: (row.brand || row.Brand || '').trim() || (rawName.split(' ')[0] || ''),
-          model: (row.model || row.Model || '').trim(),
-          reference: (row.reference || row.Reference || row.ref || row.Ref || '').trim(),
-          sku: rowSku,
-          images: normalizedImages,
-          minorSpecs,
-          category: assignedCategory,
-          subCategory: assignedSubCategory,
-          watchCategory: assignedWatchCategory,
-          conditionBadge: (row.conditionBadge || row.condition || row.Condition || row['Condition Badge'] || 'Preowned').trim(),
-          gradeBadge: (row.gradeBadge || row.grade || row.Grade || row['Grade Badge'] || 'Excellent Condition').trim(),
-          scopeBadge: (row.scopeBadge || row.scope || row.Scope || row.boxAndPapers || row['Box and Papers'] || row['Scope Badge'] || 'Full Set').trim(),
-          tagline: (row.tagline || row.subtitle || row.Subtitle || row.Tagline || '').trim(),
-          price: parsedPrice,
-          originalPrice: parsedOriginalPrice && parsedOriginalPrice > 0 ? parsedOriginalPrice : undefined,
-          heritageHeadline: (row.heritageHeadline || row['Heritage Headline'] || row.highlights || row.Highlights || '').trim(),
-          heritageStory: (row.heritageStory || row['Heritage Story'] || row.description || row.Description || '').trim(),
-          pillars: finalPillars,
-          keySpecs,
-          seo,
-          isFeaturedShowcase,
-          status: finalStatus,
-        };
+      // 12. Queue Database Operation (Skip unchanged existing rows; batch via bulkWrite)
+      const timepiecePayload = {
+        name: rawName,
+        slug: finalSlug,
+        brand: (row.brand || row.Brand || '').trim() || (rawName.split(' ')[0] || ''),
+        model: (row.model || row.Model || '').trim(),
+        reference: (row.reference || row.Reference || row.ref || row.Ref || '').trim(),
+        sku: rowSku,
+        images: normalizedImages,
+        minorSpecs,
+        category: assignedCategory,
+        subCategory: assignedSubCategory,
+        watchCategory: assignedWatchCategory,
+        conditionBadge: (row.conditionBadge || row.condition || row.Condition || row['Condition Badge'] || 'Preowned').trim(),
+        gradeBadge: (row.gradeBadge || row.grade || row.Grade || row['Grade Badge'] || 'Excellent Condition').trim(),
+        scopeBadge: (row.scopeBadge || row.scope || row.Scope || row.boxAndPapers || row['Box and Papers'] || row['Scope Badge'] || 'Full Set').trim(),
+        tagline: (row.tagline || row.subtitle || row.Subtitle || row.Tagline || '').trim(),
+        price: parsedPrice,
+        originalPrice: parsedOriginalPrice && parsedOriginalPrice > 0 ? parsedOriginalPrice : undefined,
+        heritageHeadline: (row.heritageHeadline || row['Heritage Headline'] || row.highlights || row.Highlights || '').trim(),
+        heritageStory: (row.heritageStory || row['Heritage Story'] || row.description || row.Description || '').trim(),
+        pillars: finalPillars,
+        keySpecs,
+        seo,
+        isFeaturedShowcase,
+        status: finalStatus,
+      };
 
-        if (existingTimepiece) {
-          await Timepiece.findByIdAndUpdate(existingTimepiece._id, { $set: timepiecePayload }, { new: true });
-          updatedCount++;
+      if (existingTimepiece) {
+        if (isTimepieceUnchanged(existingTimepiece, timepiecePayload)) {
+          unchangedCount++;
         } else {
-          await Timepiece.create(timepiecePayload);
-          createdCount++;
+          bulkOperations.push({
+            updateOne: {
+              filter: { _id: existingTimepiece._id },
+              update: { $set: timepiecePayload },
+            },
+          });
+          queuedRowMeta.push({ row: rowIndex, name: rawName, action: 'update' });
+          updatedCount++;
         }
-      } catch (insertErr: any) {
-        skippedRows.push({
-          row: rowIndex,
-          name: rawName,
-          reason: insertErr.message || 'Database persistence error',
+      } else {
+        const now = new Date();
+        bulkOperations.push({
+          insertOne: {
+            document: {
+              ...timepiecePayload,
+              enableBespokeSourcing: false,
+              createdAt: now,
+              updatedAt: now,
+            },
+          },
         });
+        queuedRowMeta.push({ row: rowIndex, name: rawName, action: 'create' });
+        existingBySlug.set(finalSlug, { ...timepiecePayload, slug: finalSlug });
+        if (rowSku && !existingBySku.has(rowSku)) {
+          existingBySku.set(rowSku, { ...timepiecePayload, slug: finalSlug });
+        }
+        createdCount++;
+      }
+    }
+
+    if (bulkOperations.length > 0) {
+      try {
+        await Timepiece.bulkWrite(bulkOperations, { ordered: false });
+      } catch (bulkErr: any) {
+        const writeErrors = bulkErr?.writeErrors || [];
+        if (writeErrors.length > 0) {
+          for (const we of writeErrors) {
+            const errIdx = typeof we?.index === 'number' ? we.index : -1;
+            const meta = errIdx >= 0 ? queuedRowMeta[errIdx] : undefined;
+            if (meta?.action === 'create') createdCount = Math.max(0, createdCount - 1);
+            if (meta?.action === 'update') updatedCount = Math.max(0, updatedCount - 1);
+            skippedRows.push({
+              row: meta?.row || 0,
+              name: meta?.name || 'Batch item',
+              reason: we?.errmsg || we?.message || 'Database bulkWrite error',
+            });
+          }
+        } else {
+          throw bulkErr;
+        }
       }
     }
 
@@ -683,6 +869,7 @@ export async function POST(req: NextRequest) {
       importedCount: createdCount + updatedCount,
       createdCount,
       updatedCount,
+      unchangedCount,
       imagesExtractedCount,
       warnings,
       skippedRows,

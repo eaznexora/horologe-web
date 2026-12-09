@@ -29,6 +29,7 @@ HR-NAUTILUS-02,Patek Philippe Nautilus 5711/1A-010 Blue Dial,Patek Philippe,Naut
 interface ImportReport {
   createdCount: number;
   updatedCount?: number;
+  unchangedCount?: number;
   importedCount?: number;
   imagesExtractedCount: number;
   unmatchedImages: string[];
@@ -45,6 +46,7 @@ export default function BulkImportPage() {
   const [totalRowsCount, setTotalRowsCount] = useState<number>(0);
 
   const [isImporting, setIsImporting] = useState<boolean>(false);
+  const [importStatusText, setImportStatusText] = useState<string>("");
   const [report, setReport] = useState<ImportReport | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showFieldReference, setShowFieldReference] = useState<boolean>(false);
@@ -122,8 +124,16 @@ export default function BulkImportPage() {
       return;
     }
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 290_000);
+
     try {
       setIsImporting(true);
+      setImportStatusText(
+        zipFile
+          ? `Uploading ${csvFile.name} (${totalRowsCount} watches) and ${zipFile.name}, optimizing unique images, and running batch Vault sync...`
+          : `Uploading ${csvFile.name} (${totalRowsCount} watches) and running batch Vault sync...`
+      );
       setErrorMessage(null);
       setReport(null);
 
@@ -136,7 +146,20 @@ export default function BulkImportPage() {
       const res = await fetch("/api/admin/products/bulk-import", {
         method: "POST",
         body: formData,
+        signal: controller.signal,
       });
+
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        if ([502, 504, 520, 522, 524].includes(res.status)) {
+          throw new Error(
+            `Gateway timeout (${res.status}) while finishing batch ingestion. The server may have already completed importing your catalog — please check /admin/products before retrying.`
+          );
+        }
+        throw new Error(
+          `Unexpected server response (HTTP ${res.status}). Please check /admin/products before retrying to verify whether the batch completed.`
+        );
+      }
 
       const data = await res.json();
 
@@ -147,6 +170,7 @@ export default function BulkImportPage() {
       setReport({
         createdCount: data.createdCount ?? 0,
         updatedCount: data.updatedCount ?? 0,
+        unchangedCount: data.unchangedCount ?? 0,
         importedCount: data.importedCount ?? ((data.createdCount || 0) + (data.updatedCount || 0)),
         imagesExtractedCount: data.imagesExtractedCount || 0,
         unmatchedImages: data.unmatchedImages || [],
@@ -156,9 +180,22 @@ export default function BulkImportPage() {
       });
     } catch (err: any) {
       console.error("Bulk import failed:", err);
-      setErrorMessage(err.message || "An unexpected error occurred during bulk intake.");
+      const msg = String(err?.message || "");
+      const isTimeoutOrNetwork =
+        err?.name === "AbortError" ||
+        msg.toLowerCase().includes("failed to fetch") ||
+        msg.toLowerCase().includes("networkerror") ||
+        msg.toLowerCase().includes("unexpected token");
+
+      setErrorMessage(
+        isTimeoutOrNetwork
+          ? "Network timeout or connection interruption while awaiting server response. Your import may have finished in the background — please check /admin/products before retrying."
+          : msg || "An unexpected error occurred during bulk intake."
+      );
     } finally {
+      window.clearTimeout(timeoutId);
       setIsImporting(false);
+      setImportStatusText("");
     }
   };
 
@@ -715,35 +752,53 @@ export default function BulkImportPage() {
       )}
 
       {/* 5. Execution Button & Status */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 bg-[#EFE8DD] border border-[#DFCFC0] rounded-none">
-        <div className="text-xs text-[#2C241E]">
-          <span className="font-semibold block uppercase tracking-wider">
-            Ready for Vault Ingestion
-          </span>
-          <span className="text-[#7A6C5E]">
-            {csvFile ? `Proceeding with "${csvFile.name}" (${totalRowsCount} watches)` : "Please select a .csv file above"}
-            {zipFile ? ` and "${zipFile.name}" image archive.` : " (No image archive attached — will use default logo fallback for missing assets)."}
-          </span>
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 bg-[#EFE8DD] border border-[#DFCFC0] rounded-none">
+          <div className="text-xs text-[#2C241E]">
+            <span className="font-semibold block uppercase tracking-wider">
+              {isImporting ? "Batch Vault Sync In Progress" : "Ready for Vault Ingestion"}
+            </span>
+            <span className="text-[#7A6C5E]">
+              {isImporting
+                ? importStatusText
+                : csvFile
+                  ? `Proceeding with "${csvFile.name}" (${totalRowsCount} watches)${
+                      zipFile
+                        ? ` and "${zipFile.name}" image archive.`
+                        : " (No image archive attached — will preserve existing DB images or apply default fallback)."
+                    }`
+                  : "Please select a .csv file above"}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={!csvFile || isImporting}
+            onClick={handleExecuteImport}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 bg-[#5C4529] hover:bg-[#4A3720] text-[#FAF6F0] text-xs font-semibold uppercase tracking-widest transition-all rounded-none shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          >
+            {isImporting ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin text-[#FAF6F0]" />
+                <span>Processing {totalRowsCount} Timepieces...</span>
+              </>
+            ) : (
+              <>
+                <span>Import Timepieces to Vault</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
+          </button>
         </div>
 
-        <button
-          type="button"
-          disabled={!csvFile || isImporting}
-          onClick={handleExecuteImport}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 bg-[#5C4529] hover:bg-[#4A3720] text-[#FAF6F0] text-xs font-semibold uppercase tracking-widest transition-all rounded-none shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-        >
-          {isImporting ? (
-            <>
-              <RefreshCw className="w-4 h-4 animate-spin text-[#FAF6F0]" />
-              <span>Importing {totalRowsCount} Timepieces...</span>
-            </>
-          ) : (
-            <>
-              <span>Import Timepieces to Vault</span>
-              <ArrowRight className="w-4 h-4" />
-            </>
-          )}
-        </button>
+        {isImporting && (
+          <div className="p-3.5 border border-[#DFCFC0] bg-[#FAF6F0] text-xs text-[#5C4529] flex items-center gap-2.5">
+            <Clock className="w-4 h-4 shrink-0 animate-pulse" />
+            <span>
+              Optimizing new ZIP photography and running single-batch MongoDB sync — please keep this window open until completion.
+            </span>
+          </div>
+        )}
       </div>
 
       {/* 6. Post-Import Report Card */}
@@ -762,6 +817,9 @@ export default function BulkImportPage() {
                   Vault catalog updated successfully:{" "}
                   <strong className="text-[#5C4529] font-semibold">
                     {report.updatedCount || 0} Updated, {report.createdCount} Created
+                    {typeof report.unchangedCount === "number" && report.unchangedCount > 0
+                      ? `, ${report.unchangedCount} Unchanged`
+                      : ""}
                   </strong>
                   .
                 </span>
@@ -788,7 +846,11 @@ export default function BulkImportPage() {
                   {report.importedCount ?? (report.createdCount + (report.updatedCount || 0))}
                 </span>
                 <span className="text-xs text-[#7A6C5E] font-medium">
-                  ({report.updatedCount || 0} Updated, {report.createdCount} Created)
+                  ({report.updatedCount || 0} Updated, {report.createdCount} Created
+                  {typeof report.unchangedCount === "number" && report.unchangedCount > 0
+                    ? `, ${report.unchangedCount} Unchanged`
+                    : ""}
+                  )
                 </span>
               </div>
             </div>
