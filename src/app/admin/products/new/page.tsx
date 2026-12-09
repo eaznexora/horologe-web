@@ -23,6 +23,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
+import { uploadProductImageFile } from "@/lib/uploadProductImage";
 
 interface SubCategoryItem {
   _id: string;
@@ -146,6 +147,7 @@ export default function AddProductPage() {
 
   // UI Feedback
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [createdProductSlug, setCreatedProductSlug] = useState<string | null>(null);
 
@@ -218,29 +220,56 @@ export default function AddProductPage() {
     }
   };
 
-  // Image Upload Handlers
-  const handleFileChange = (slotIndex: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  // Image Upload Handlers (direct disk upload via /api/admin/upload-media)
+  const handleFileChange = async (
+    slotIndex: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
+    const objectPreview = URL.createObjectURL(file);
+    setUploadingSlot(slotIndex);
+    setImageSlots((prev) =>
+      prev.map((slot, idx) =>
+        idx === slotIndex
+          ? { ...slot, file, previewUrl: objectPreview, fileName: file.name }
+          : slot
+      )
+    );
+
+    try {
+      const uploadedUrl = await uploadProductImageFile(file);
       setImageSlots((prev) =>
         prev.map((slot, idx) =>
           idx === slotIndex
-            ? { ...slot, file, previewUrl: result, fileName: file.name }
+            ? { ...slot, file: null, previewUrl: uploadedUrl, fileName: file.name }
             : slot
         )
       );
       setImages((prev) => {
         const next = [...prev];
-        next[slotIndex] = result;
+        next[slotIndex] = uploadedUrl;
         return next;
       });
-      showToast(`Loaded ${INITIAL_IMAGE_SLOTS[slotIndex].label}`);
-    };
-    reader.readAsDataURL(file);
+      showToast(`Uploaded ${INITIAL_IMAGE_SLOTS[slotIndex].label}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Image upload failed";
+      setImageSlots((prev) =>
+        prev.map((slot, idx) =>
+          idx === slotIndex
+            ? { ...slot, file: null, previewUrl: images[slotIndex] || "", fileName: "" }
+            : slot
+        )
+      );
+      showToast(msg);
+    } finally {
+      URL.revokeObjectURL(objectPreview);
+      setUploadingSlot(null);
+      if (fileInputRefs.current[slotIndex]) {
+        fileInputRefs.current[slotIndex]!.value = "";
+      }
+    }
   };
 
   const handleClearImage = (slotIndex: number, e: React.MouseEvent) => {
@@ -377,6 +406,10 @@ export default function AddProductPage() {
 
   // Submit Handler
   const handleSubmit = async (actionType: "active" | "draft") => {
+    if (uploadingSlot !== null) {
+      showToast("Please wait for the image upload to finish");
+      return;
+    }
     if (!name.trim()) {
       showToast("Product Title / Name is required");
       return;
@@ -389,9 +422,10 @@ export default function AddProductPage() {
     try {
       setIsSubmitting(true);
 
-      const imagesPayload = imageSlots.map(
-        (slot, idx) => slot.previewUrl || images[idx] || "/logo.png"
-      );
+      const imagesPayload = imageSlots.map((slot, idx) => {
+        const candidate = images[idx] || slot.previewUrl || "/logo.png";
+        return candidate.startsWith("blob:") ? "/logo.png" : candidate;
+      });
 
       const payload = {
         name: name.trim(),
@@ -488,22 +522,20 @@ export default function AddProductPage() {
             <button
               type="button"
               onClick={() => setStatus("active")}
-              className={`text-[11px] px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
-                status === "active"
+              className={`text-[11px] px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${status === "active"
                   ? "bg-[#5C4529] text-white shadow-2xs"
                   : "text-[#7A6C5E] hover:text-[#2C241E]"
-              }`}
+                }`}
             >
               In Stock
             </button>
             <button
               type="button"
               onClick={() => setStatus("draft")}
-              className={`text-[11px] px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${
-                status === "draft"
+              className={`text-[11px] px-2.5 py-1 rounded-lg font-medium transition-all cursor-pointer ${status === "draft"
                   ? "bg-[#8C7A6B] text-white shadow-2xs"
                   : "text-[#7A6C5E] hover:text-[#2C241E]"
-              }`}
+                }`}
             >
               Under Review
             </button>
@@ -672,8 +704,8 @@ export default function AddProductPage() {
                           idx === 0
                             ? "e.g. Chronograph"
                             : idx === 1
-                            ? "e.g. Automatic"
-                            : "e.g. Oystersteel"
+                              ? "e.g. Automatic"
+                              : "e.g. Oystersteel"
                         }
                         value={minorSpecs[idx] || ""}
                         onChange={(e) => handleMinorSpecChange(idx, e.target.value)}
@@ -747,8 +779,8 @@ export default function AddProductPage() {
                         {!parentCategory
                           ? "Select Parent First"
                           : availableSubcategories.length === 0
-                          ? "No Subcategories"
-                          : "Select Subcategory..."}
+                            ? "No Subcategories"
+                            : "Select Subcategory..."}
                       </option>
                       {availableSubcategories.map((s) => (
                         <option key={s._id} value={s._id}>
@@ -852,14 +884,12 @@ export default function AddProductPage() {
                 role="switch"
                 aria-checked={isFeaturedShowcase}
                 onClick={() => setIsFeaturedShowcase(!isFeaturedShowcase)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
-                  isFeaturedShowcase ? "bg-[#5C4529]" : "bg-[#D8CCC0]"
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${isFeaturedShowcase ? "bg-[#5C4529]" : "bg-[#D8CCC0]"
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5 ${
-                    isFeaturedShowcase ? "translate-x-5" : "translate-x-0"
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5 ${isFeaturedShowcase ? "translate-x-5" : "translate-x-0"
+                    }`}
                 />
               </button>
             </div>
@@ -881,14 +911,12 @@ export default function AddProductPage() {
                 role="switch"
                 aria-checked={enableBespokeSourcing}
                 onClick={() => setEnableBespokeSourcing(!enableBespokeSourcing)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
-                  enableBespokeSourcing ? "bg-[#5C4529]" : "bg-[#D8CCC0]"
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${enableBespokeSourcing ? "bg-[#5C4529]" : "bg-[#D8CCC0]"
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5 ${
-                    enableBespokeSourcing ? "translate-x-5" : "translate-x-0"
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5 ${enableBespokeSourcing ? "translate-x-5" : "translate-x-0"
+                    }`}
                 />
               </button>
             </div>

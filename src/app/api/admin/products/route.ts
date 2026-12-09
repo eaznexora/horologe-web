@@ -4,6 +4,29 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { Timepiece } from '@/models/Timepiece';
 import { Category } from '@/models/Category';
 import { WatchCategory } from '@/models/WatchCategory';
+import { persistProductImageIfDataUri } from '@/lib/productMedia';
+
+async function normalizeIncomingImages(
+  imagesInput: unknown,
+  fallbackSingleImage?: unknown
+): Promise<string[]> {
+  const rawImages: string[] = Array.isArray(imagesInput) ? imagesInput : [];
+  const fallbackFirst =
+    typeof fallbackSingleImage === 'string' && fallbackSingleImage.trim()
+      ? fallbackSingleImage.trim()
+      : '';
+
+  const normalized: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const rawUrl = (rawImages[i] || (i === 0 ? fallbackFirst : '') || '').trim();
+    if (rawUrl && rawUrl.length > 0) {
+      normalized.push(await persistProductImageIfDataUri(rawUrl));
+    } else {
+      normalized.push('/logo.png');
+    }
+  }
+  return normalized;
+}
 
 // Helper to generate a clean URL-friendly slug
 function generateSlug(text: string): string {
@@ -187,13 +210,8 @@ export async function POST(req: Request) {
       counter++;
     }
 
-    // Normalize images: exactly 4 slots, fallback missing or empty entries to '/logo.png'
-    const rawImages: string[] = Array.isArray(images) ? images : [];
-    const normalizedImages: string[] = [];
-    for (let i = 0; i < 4; i++) {
-      const url = rawImages[i]?.trim();
-      normalizedImages.push(url && url.length > 0 ? url : '/logo.png');
-    }
+    // Normalize images: exactly 4 slots, persist any data:image/ blobs cleanly to disk
+    const normalizedImages = await normalizeIncomingImages(images, body.image);
 
     // Normalize minor specs (up to 3 items)
     const normalizedMinorSpecs: string[] = (
@@ -386,13 +404,8 @@ export async function PUT(req: Request) {
       }
     }
 
-    // Normalize images (exactly 4 slots)
-    const rawImages: string[] = Array.isArray(images) ? images : [];
-    const normalizedImages: string[] = [];
-    for (let i = 0; i < 4; i++) {
-      const url = rawImages[i]?.trim();
-      normalizedImages.push(url && url.length > 0 ? url : '/logo.png');
-    }
+    // Normalize images (exactly 4 slots, convert any data:image/ blobs to disk files)
+    const normalizedImages = await normalizeIncomingImages(images, body.image);
 
     // Normalize minor specs (up to 3 items)
     const normalizedMinorSpecs: string[] = (

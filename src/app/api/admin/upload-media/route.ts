@@ -8,6 +8,8 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/png',
   'image/jpeg',
   'image/webp',
+  'image/avif',
+  'image/gif',
   'video/mp4',
   'video/webm',
 ]);
@@ -16,6 +18,8 @@ const EXTENSION_MAP: Record<string, string> = {
   'image/png': '.png',
   'image/jpeg': '.jpg',
   'image/webp': '.webp',
+  'image/avif': '.avif',
+  'image/gif': '.gif',
   'video/mp4': '.mp4',
   'video/webm': '.webm',
 };
@@ -40,9 +44,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Support subfolder: 'insights' or default 'banners'
+    // Support subfolder: 'products', 'insights', or default 'banners'
     const folderParam = (formData.get('folder') as string | null)?.toLowerCase().trim();
-    const subfolder = folderParam === 'insights' ? 'insights' : 'banners';
+    const subfolder =
+      folderParam === 'products'
+        ? 'products'
+        : folderParam === 'insights'
+          ? 'insights'
+          : 'banners';
 
     // Ensure public/uploads/[subfolder] directory exists
     const uploadDir = path.join(process.cwd(), 'public', 'uploads', subfolder);

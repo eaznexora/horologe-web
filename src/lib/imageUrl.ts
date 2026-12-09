@@ -1,16 +1,21 @@
 /**
  * Client-safe image URL normalizer for Horologe Royale timepieces.
- * Converts /api/media/products/... into direct /uploads/products/...
- * to allow direct static serving by Next.js and Nginx, while supporting
- * bare filenames, absolute URLs, and fallback to /logo.png.
+ * Preserves data:/blob:/http:/https:/root-relative URLs immediately, converts
+ * /api/media/products/... into direct /uploads/products/... paths, and
+ * falls back cleanly to /logo.png.
  */
 export function normalizeProductImageUrl(url?: string | null): string {
   if (!url || typeof url !== 'string') return '/logo.png';
   const trimmed = url.trim();
   if (!trimmed || trimmed === '/logo.png' || trimmed === 'logo.png') return '/logo.png';
 
-  // Remote external images (http/https)
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+  // Data URIs, Blob URLs, Remote external images (http/https)
+  if (
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://')
+  ) {
     return trimmed;
   }
 
@@ -26,8 +31,8 @@ export function normalizeProductImageUrl(url?: string | null): string {
     return `/uploads/${subpath}`;
   }
 
-  // Already starting with /uploads/ or /assets/
-  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/assets/')) {
+  // Root-relative path (e.g. /uploads/..., /assets/..., /image.jpg)
+  if (trimmed.startsWith('/')) {
     return trimmed;
   }
 
@@ -39,11 +44,6 @@ export function normalizeProductImageUrl(url?: string | null): string {
   // products/ without leading slash
   if (trimmed.startsWith('products/')) {
     return `/uploads/${trimmed}`;
-  }
-
-  // Root-relative path (e.g. /image.jpg)
-  if (trimmed.startsWith('/')) {
-    return trimmed;
   }
 
   // Bare filename (e.g. "omega-speedmaster-1.webp") -> prefix with /uploads/products/

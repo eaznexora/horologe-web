@@ -38,7 +38,7 @@ async function resolveSiteOrigin(): Promise<string> {
 
 function toAbsoluteUrl(assetPath: string | undefined, origin: string): string {
   const target = assetPath?.trim() || "/assets/Rolex Daytona.png";
-  if (/^https?:\/\//i.test(target)) {
+  if (/^(https?:\/\/|data:|blob:)/i.test(target)) {
     return target;
   }
   const normalizedPath = (target.startsWith("/") ? target : `/${target}`).replace(

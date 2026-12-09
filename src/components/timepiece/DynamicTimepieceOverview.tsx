@@ -35,6 +35,7 @@ export interface DynamicTimepieceData {
 
 // Re-export pure currency formatter
 import { formatINR } from "@/lib/currency";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 export { formatINR };
 
 export default function DynamicTimepieceOverview({
@@ -402,7 +403,7 @@ export default function DynamicTimepieceOverview({
             product.keySpecs?.[0]?.value ||
             product.slug.toUpperCase(),
           price: product.price,
-          image: product.images?.[0] || "/assets/Rolex Daytona.png",
+          image: normalizeProductImageUrl(product.images?.[0]),
         }}
       />
 
@@ -426,7 +427,7 @@ export default function DynamicTimepieceOverview({
             product.keySpecs?.[0]?.value ||
             product.slug.toUpperCase(),
           price: product.price,
-          image: product.images?.[0] || "/assets/Rolex Daytona.png",
+          image: normalizeProductImageUrl(product.images?.[0]),
         }}
       />
     </section>
