@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { ArrowLeft, Calendar, ShieldCheck, Sparkles, Watch } from "lucide-react";
-import PrintDossierButton from "@/components/sourcing/PrintDossierButton";
+import DownloadDossierButton from "@/components/sourcing/DownloadDossierButton";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Inquiry, ISourcingSpecs } from "@/models/Inquiry";
 import { formatINR } from "@/lib/currency";
@@ -187,36 +187,12 @@ export default async function BespokeSourcingDossierPage({ params }: PageProps) 
         ? "ACTIVE VAULT SEARCH"
         : "COMMISSION RECEIVED";
 
+  const formattedCommissionDate = formatCommissionDate(record.createdAt);
+
   return (
     <div className="min-h-screen bg-[#E7DDD2] text-[#2C241E] font-sans antialiased selection:bg-[#5C4529] selection:text-[#FAF6F0]">
-      <style>{`
-        @media print {
-          body {
-            background-color: #ffffff !important;
-            color: #000000 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-          .dossier-sheet {
-            box-shadow: none !important;
-            border: 1px solid #5C4529 !important;
-            margin: 0 auto !important;
-            padding: 20px 26px !important;
-            max-width: 100% !important;
-            width: 100% !important;
-          }
-          @page {
-            size: A4 portrait;
-            margin: 10mm;
-          }
-        }
-      `}</style>
-
-      {/* Screen-Only Minimal Certificate Action Strip (Matches /invoice/[orderNumber]) */}
-      <div className="no-print sticky top-0 z-30 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-[#DFCFC0] px-4 sm:px-8 py-3">
+      {/* Top Action Strip */}
+      <div className="sticky top-0 z-30 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-[#DFCFC0] px-4 sm:px-8 py-3">
         <div className="max-w-[850px] mx-auto flex flex-wrap items-center justify-between gap-3">
           <Link
             href={
@@ -234,13 +210,23 @@ export default async function BespokeSourcingDossierPage({ params }: PageProps) 
             </span>
           </Link>
 
-          <PrintDossierButton />
+          <DownloadDossierButton
+            dossierRef={record.dossierRef}
+            collectorName={record.name}
+            commissionDate={formattedCommissionDate}
+            statusLabel={statusLabel}
+            specRows={specRows}
+            notes={specs.notes}
+          />
         </div>
       </div>
 
-      {/* Standalone Dossier Document Canvas */}
-      <main className="py-8 sm:py-12 px-3 sm:px-6 flex justify-center print:py-0 print:px-0">
-        <article className="dossier-sheet w-full max-w-[850px] bg-[#FAF6F0] border-2 border-[#5C4529]/75 shadow-[0_12px_48px_rgba(44,36,30,0.12)] rounded-none p-6 sm:p-10 md:p-12 space-y-8">
+      {/* Standalone Dossier Certificate Canvas */}
+      <main className="py-8 sm:py-12 px-3 sm:px-6 flex justify-center">
+        <article
+          id="horologe-dossier-sheet"
+          className="w-full max-w-[850px] bg-[#FAF6F0] border-2 border-[#5C4529]/75 shadow-[0_12px_48px_rgba(44,36,30,0.12)] rounded-none p-6 sm:p-10 md:p-12 space-y-8"
+        >
           {/* Formal Masthead with Horologe Royale Crest */}
           <header className="border-b-2 border-[#5C4529] pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
@@ -284,7 +270,7 @@ export default async function BespokeSourcingDossierPage({ params }: PageProps) 
                 </span>
                 <span className="text-[#7A6C5E] inline-flex items-center gap-1">
                   <Calendar size={11} />
-                  {formatCommissionDate(record.createdAt)}
+                  {formattedCommissionDate}
                 </span>
               </div>
             </div>
@@ -328,7 +314,8 @@ export default async function BespokeSourcingDossierPage({ params }: PageProps) 
                 {record.timepiece.slug && (
                   <Link
                     href={`/timepiece/${record.timepiece.slug}`}
-                    className="no-print inline-flex items-center justify-center gap-1.5 px-4 py-2.5 border border-[#5C4529] text-xs uppercase tracking-[0.16em] text-[#2C241E] hover:bg-[#E2D6C6] transition-colors shrink-0"
+                    data-pdf-ignore="true"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 border border-[#5C4529] text-xs uppercase tracking-[0.16em] text-[#2C241E] hover:bg-[#E2D6C6] transition-colors shrink-0"
                   >
                     <Watch size={13} />
                     <span>Inspect Reference</span>

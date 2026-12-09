@@ -56,6 +56,7 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
 
   // Resolve initial mode: query parameter overrides initialMode if present
   const queryMode = searchParams.get("mode");
+  const googleParam = searchParams.get("google");
   const redirectParam = searchParams.get("redirect");
   const reasonParam = searchParams.get("reason");
   const targetDestination = redirectParam && redirectParam.startsWith("/") ? redirectParam : "/account";
@@ -242,14 +243,70 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
     }
   };
 
-  const handleSocialAuth = (provider: "Google") => {
+  // Handle post-Google OAuth callback (?google=success) without ever stalling on banner
+  useEffect(() => {
+    if (googleParam !== "success") return;
+    let active = true;
+    setStatusNotice("Authenticated via Google. Preparing your account...");
+
+    const fallbackTimer = setTimeout(() => {
+      if (active && typeof window !== "undefined") {
+        window.location.assign(targetDestination);
+      }
+    }, 1500);
+
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        clearTimeout(fallbackTimer);
+        if (data?.authenticated && data?.user) {
+          window.location.assign(targetDestination);
+        } else {
+          setStatusNotice(null);
+          setApiError("Unable to finalize Google session. Please sign in with your email below.");
+        }
+      })
+      .catch(() => {
+        if (active && typeof window !== "undefined") {
+          window.location.assign(targetDestination);
+        }
+      });
+
+    return () => {
+      active = false;
+      clearTimeout(fallbackTimer);
+    };
+  }, [googleParam, targetDestination]);
+
+  const handleSocialAuth = async (provider: "Google") => {
+    setApiError(null);
     setStatusNotice(`Connecting with ${provider}... Please wait.`);
-    setTimeout(() => {
-      setStatusNotice(`Authenticated via ${provider}. Preparing your account...`);
-      setTimeout(() => {
-        router.push(targetDestination);
-      }, 1000);
-    }, 800);
+
+    try {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+
+      if (data?.authenticated && data?.user) {
+        setStatusNotice(`Authenticated via ${provider}. Preparing your account...`);
+        const fallbackTimer = setTimeout(() => {
+          window.location.assign(targetDestination);
+        }, 1500);
+        window.location.assign(targetDestination);
+        void fallbackTimer;
+        return;
+      }
+
+      setStatusNotice(null);
+      setApiError(
+        "Google Single Sign-On is not currently enabled. Please sign in or create an account with your email below."
+      );
+    } catch {
+      setStatusNotice(null);
+      setApiError(
+        "Unable to reach authentication service. Please sign in using your email and password below."
+      );
+    }
   };
 
   // Resolve Active Media Slot
@@ -347,6 +404,35 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.22, ease: [0.25, 1, 0.5, 1] }}
           >
+            {/* Clean Brand Wordmark Return-Home Link */}
+            <div className="mb-5 pb-4 border-b border-[#DFCFC0]/80 flex items-center justify-between">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2.5 group"
+                aria-label="Return to Horologe Royale Home"
+              >
+                <img
+                  src="/logo.png"
+                  alt="Horologe Royale"
+                  className="h-8 w-8 object-contain"
+                />
+                <div className="flex flex-col">
+                  <span className="font-serif text-sm tracking-[0.2em] uppercase text-[#2C241E] group-hover:text-[#5C4529] transition-colors">
+                    HOROLOGE ROYALE
+                  </span>
+                  <span className="text-[9px] tracking-[0.22em] uppercase text-[#8C7A6B]">
+                    by Watch Care
+                  </span>
+                </div>
+              </Link>
+              <Link
+                href="/"
+                className="text-[10px] uppercase tracking-[0.18em] text-[#7A6C5E] hover:text-[#5C4529] transition-colors"
+              >
+                Return Home
+              </Link>
+            </div>
+
             {/* Header Titles */}
             <div className="mb-5 sm:mb-6">
               <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.22em] uppercase text-[#8C7A6B] mb-1.5 block">

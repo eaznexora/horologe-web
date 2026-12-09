@@ -237,7 +237,7 @@ export default function BespokeSourcingModal({
     async function hydrateModalContext() {
       try {
         const [meRes, settingsRes] = await Promise.all([
-          fetch("/api/auth/me").catch(() => null),
+          fetch("/api/auth/me", { cache: "no-store" }).catch(() => null),
           fetch(`/api/settings?t=${Date.now()}`, { cache: "no-store" }).catch(
             () => null
           ),
@@ -245,12 +245,13 @@ export default function BespokeSourcingModal({
 
         if (meRes && meRes.ok) {
           const meData = await meRes.json();
-          if (meData.success && meData.user) {
-            if (meData.user.name) setName((prev) => prev || meData.user.name);
-            if (meData.user.email)
-              setEmail((prev) => prev || meData.user.email);
-            if (meData.user.phone)
-              setPhone((prev) => prev || meData.user.phone);
+          if (meData?.authenticated && meData?.user) {
+            const u = meData.user;
+            const resolvedName = u.name || u.fullName;
+            const resolvedPhone = u.phone || u.mobile;
+            if (resolvedName) setName((prev) => prev || resolvedName);
+            if (u.email) setEmail((prev) => prev || u.email);
+            if (resolvedPhone) setPhone((prev) => prev || resolvedPhone);
           }
         }
 

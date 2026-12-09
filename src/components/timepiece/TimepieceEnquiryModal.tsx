@@ -55,13 +55,16 @@ export default function TimepieceEnquiryModal({
 
     async function loadUser() {
       try {
-        const res = await fetch("/api/auth/me");
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
-          if (data.success && data.user) {
-            if (data.user.name && !name) setName(data.user.name);
-            if (data.user.email && !email) setEmail(data.user.email);
-            if (data.user.phone && !phone) setPhone(data.user.phone);
+          if (data?.authenticated && data?.user) {
+            const u = data.user;
+            const resolvedName = u.name || u.fullName;
+            const resolvedPhone = u.phone || u.mobile;
+            if (resolvedName) setName((prev) => prev || resolvedName);
+            if (u.email) setEmail((prev) => prev || u.email);
+            if (resolvedPhone) setPhone((prev) => prev || resolvedPhone);
           }
         }
       } catch {

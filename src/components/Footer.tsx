@@ -199,8 +199,9 @@ export default function Footer({
                 width={265}
                 height={180}
                 style={{ height: "auto" }}
+                loading="lazy"
+                decoding="async"
                 className="w-[250px] lg:w-[265px] h-auto object-contain"
-                priority
               />
             </div>
             <p className="text-[16px] leading-[1.65] text-[#3A342E] max-w-[310px] text-left">
@@ -300,6 +301,8 @@ export default function Footer({
                   alt="Facebook"
                   width={28}
                   height={28}
+                  loading="lazy"
+                  decoding="async"
                   className="w-7 h-7 object-contain"
                 />
               </a>
@@ -314,6 +317,8 @@ export default function Footer({
                   alt="Instagram"
                   width={28}
                   height={28}
+                  loading="lazy"
+                  decoding="async"
                   className="w-7 h-7 object-contain"
                 />
               </a>
@@ -328,6 +333,8 @@ export default function Footer({
                   alt="WhatsApp"
                   width={28}
                   height={28}
+                  loading="lazy"
+                  decoding="async"
                   className="w-7 h-7 object-contain"
                 />
               </a>
@@ -340,6 +347,8 @@ export default function Footer({
                   alt="Call Us"
                   width={28}
                   height={28}
+                  loading="lazy"
+                  decoding="async"
                   className="w-7 h-7 object-contain"
                 />
               </a>
@@ -384,8 +393,9 @@ export default function Footer({
               width={460}
               height={310}
               style={{ height: "auto" }}
+              loading="lazy"
+              decoding="async"
               className="w-[420px] sm:w-[460px] max-w-full w-full h-auto object-contain mx-auto"
-              priority
             />
           </div>
           <p
@@ -522,6 +532,8 @@ export default function Footer({
                 alt="Facebook"
                 width={24}
                 height={24}
+                loading="lazy"
+                decoding="async"
                 className="w-6 h-6 object-contain"
               />
             </a>
@@ -536,6 +548,8 @@ export default function Footer({
                 alt="Instagram"
                 width={24}
                 height={24}
+                loading="lazy"
+                decoding="async"
                 className="w-6 h-6 object-contain"
               />
             </a>
@@ -550,6 +564,8 @@ export default function Footer({
                 alt="WhatsApp"
                 width={24}
                 height={24}
+                loading="lazy"
+                decoding="async"
                 className="w-6 h-6 object-contain"
               />
             </a>
@@ -562,6 +578,8 @@ export default function Footer({
                 alt="Call"
                 width={24}
                 height={24}
+                loading="lazy"
+                decoding="async"
                 className="w-6 h-6 object-contain"
               />
             </a>
