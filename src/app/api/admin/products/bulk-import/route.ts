@@ -7,6 +7,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { Timepiece, IPillar, IKeySpec } from '@/models/Timepiece';
 import { Category } from '@/models/Category';
 import { WatchCategory } from '@/models/WatchCategory';
+import { optimizeUploadedImageBuffer } from '@/lib/optimizeImage';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -122,12 +123,16 @@ export async function POST(req: NextRequest) {
           }
 
           const baseFilename = path.basename(entryName);
-          const sanitizedBase = baseFilename.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const safeFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${sanitizedBase}`;
-          const buffer = await entry.async('nodebuffer');
+          const originalExt = path.extname(baseFilename);
+          const baseWithoutExt = path
+            .basename(baseFilename, originalExt)
+            .replace(/[^a-zA-Z0-9._-]/g, '_');
+          const rawBuffer = await entry.async('nodebuffer');
+          const optimized = await optimizeUploadedImageBuffer(rawBuffer);
+          const safeFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${baseWithoutExt}${optimized.ext}`;
           const targetPath = path.join(uploadDir, safeFilename);
 
-          await fs.promises.writeFile(targetPath, buffer);
+          await fs.promises.writeFile(/*turbopackIgnore: true*/ targetPath, optimized.buffer);
 
           const mappedUrl = `/api/media/products/${safeFilename}`;
           // Store both original case and lowercase for resilient matching

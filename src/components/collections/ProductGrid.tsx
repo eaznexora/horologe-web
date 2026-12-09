@@ -672,8 +672,11 @@ export default function ProductGrid({
                       decoding={isAboveFold ? "sync" : "async"}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                       onError={(e) => {
-                        const target = e.currentTarget as HTMLImageElement;
-                        if (target.src !== "/logo.png") target.src = "/logo.png";
+                        const target = e.currentTarget;
+                        if (!target.dataset.fallbackApplied) {
+                          target.dataset.fallbackApplied = "true";
+                          target.src = "/logo.png";
+                        }
                       }}
                     />
 

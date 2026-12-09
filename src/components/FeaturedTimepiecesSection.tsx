@@ -92,6 +92,13 @@ export default async function FeaturedTimepiecesSection({
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out rounded-none"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (!target.dataset.fallbackApplied) {
+                        target.dataset.fallbackApplied = "true";
+                        target.src = "/logo.png";
+                      }
+                    }}
                   />
 
                   {/* Status Badge for Sold Timepieces - Top-Left Frame Only */}

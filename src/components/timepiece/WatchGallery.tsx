@@ -99,8 +99,11 @@ export default function WatchGallery({
                   alt={`${watchName} thumbnail ${idx + 1}`}
                   className="w-full h-full object-cover rounded-none"
                   onError={(e) => {
-                    const target = e.currentTarget as HTMLImageElement;
-                    if (target.src !== "/logo.png") target.src = "/logo.png";
+                    const target = e.currentTarget;
+                    if (!target.dataset.fallbackApplied) {
+                      target.dataset.fallbackApplied = "true";
+                      target.src = "/logo.png";
+                    }
                   }}
                 />
               </button>
@@ -133,8 +136,11 @@ export default function WatchGallery({
                   alt={`${watchName} - View ${idx + 1}`}
                   className="w-full h-full object-cover select-none"
                   onError={(e) => {
-                    const target = e.currentTarget as HTMLImageElement;
-                    if (target.src !== "/logo.png") target.src = "/logo.png";
+                    const target = e.currentTarget;
+                    if (!target.dataset.fallbackApplied) {
+                      target.dataset.fallbackApplied = "true";
+                      target.src = "/logo.png";
+                    }
                   }}
                 />
               </div>

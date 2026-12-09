@@ -1,19 +1,11 @@
 import fs from 'fs/promises';
 import path from 'path';
-
-const DATA_IMAGE_EXT_MAP: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/jpg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-  'image/avif': '.avif',
-  'image/gif': '.gif',
-};
+import { optimizeUploadedImageBuffer } from '@/lib/optimizeImage';
 
 /**
  * If an incoming product image URL is a raw `data:image/...;base64,...` string,
- * decodes it to disk under `public/uploads/products/` and returns the lightweight
- * `/api/media/products/<filename>` path so MongoDB stays free of multi-MB base64 blobs.
+ * decodes and optimizes it with sharp (max 1800px, auto-oriented, WebP q82),
+ * writes it under `public/uploads/products/`, and returns `/api/media/products/<filename>`.
  */
 export async function persistProductImageIfDataUri(
   url?: string | null
@@ -33,17 +25,18 @@ export async function persistProductImageIfDataUri(
 
   const mime = match[1].toLowerCase();
   const base64Payload = match[2];
-  const ext = DATA_IMAGE_EXT_MAP[mime] || '.png';
 
   const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'products');
   await fs.mkdir(uploadDir, { recursive: true });
 
+  const rawBuffer = Buffer.from(base64Payload, 'base64');
+  const optimized = await optimizeUploadedImageBuffer(rawBuffer, mime);
+
   const uniqueId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const filename = `product-${uniqueId}${ext}`;
+  const filename = `product-${uniqueId}${optimized.ext}`;
   const targetPath = path.join(uploadDir, filename);
 
-  const buffer = Buffer.from(base64Payload, 'base64');
-  await fs.writeFile(/*turbopackIgnore: true*/ targetPath, buffer);
+  await fs.writeFile(/*turbopackIgnore: true*/ targetPath, optimized.buffer);
 
   return `/api/media/products/${filename}`;
 }
