@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { getHomepageFeaturedTimepieces, Product } from "@/lib/catalog";
 import { formatINR } from "@/lib/currency";
+import SafeImage from "@/components/SafeImage";
 
 export interface FeaturedWatchCard {
   id: string;
@@ -86,19 +87,13 @@ export default async function FeaturedTimepiecesSection({
               >
                 {/* Watch Image & Desktop Hover Overlay */}
                 <div className="relative w-full aspect-[4/5] overflow-hidden bg-[#D8CCC0]/40 shadow-sm group-hover:shadow-md transition-shadow duration-500 rounded-none">
-                  <img
+                  <SafeImage
                     src={watch.image || "/logo.png"}
+                    fallbackSrc="/logo.png"
                     alt={watch.name}
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out rounded-none"
-                    onError={(e) => {
-                      const target = e.currentTarget;
-                      if (!target.dataset.fallbackApplied) {
-                        target.dataset.fallbackApplied = "true";
-                        target.src = "/logo.png";
-                      }
-                    }}
                   />
 
                   {/* Status Badge for Sold Timepieces - Top-Left Frame Only */}
