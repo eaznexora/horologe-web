@@ -112,14 +112,16 @@ function NotificationsDeskContent() {
       const res = await fetch(
         `/api/admin/notifications?scope=${activeTab}&category=${activeCategory}&t=${Date.now()}`
       );
-      const data = await res.json();
-      if (data?.success) {
-        setItems(data.items || []);
-        if (activeTab === "recent") {
-          setUnreadCount(data.unreadCount || 0);
-          setRecentCount(data.totalCount || 0);
-        } else {
-          setArchiveCount(data.totalCount || 0);
+      if (res.ok && res.headers.get("content-type")?.includes("application/json")) {
+        const data = await res.json();
+        if (data?.success) {
+          setItems(data.items || []);
+          if (activeTab === "recent") {
+            setUnreadCount(data.unreadCount || 0);
+            setRecentCount(data.totalCount || 0);
+          } else {
+            setArchiveCount(data.totalCount || 0);
+          }
         }
       }
 
@@ -128,13 +130,15 @@ function NotificationsDeskContent() {
       const oppRes = await fetch(
         `/api/admin/notifications?scope=${oppScope}&category=all&t=${Date.now()}`
       );
-      const oppData = await oppRes.json();
-      if (oppData?.success) {
-        if (oppScope === "recent") {
-          setUnreadCount(oppData.unreadCount || 0);
-          setRecentCount(oppData.totalCount || 0);
-        } else {
-          setArchiveCount(oppData.totalCount || 0);
+      if (oppRes.ok && oppRes.headers.get("content-type")?.includes("application/json")) {
+        const oppData = await oppRes.json();
+        if (oppData?.success) {
+          if (oppScope === "recent") {
+            setUnreadCount(oppData.unreadCount || 0);
+            setRecentCount(oppData.totalCount || 0);
+          } else {
+            setArchiveCount(oppData.totalCount || 0);
+          }
         }
       }
     } catch (err) {
