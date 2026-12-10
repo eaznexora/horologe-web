@@ -1,28 +1,60 @@
 import React from "react";
 
-const reviews = [
+interface CollectorReview {
+  id: number;
+  quote: string;
+  author: string;
+  role: string;
+  rating: 4 | 5;
+}
+
+const reviews: CollectorReview[] = [
   {
     id: 1,
     quote:
-      "Acquiring a reference 116500LN requires immense trust. The Horologe Royale team provided full provenance documentation, pristine condition verification, and seamless hand-delivery in Mumbai. Flawless concierge execution.",
-    author: "A. Singhania",
-    role: "Private Collector, Mumbai",
+      "Tracked down a clean 116500LN with complete box and papers through their private desk. They shared macro movement shots and serial verification before I even visited the Kala Ghoda salon—zero pressure and very straightforward.",
+    author: "Vikramaditya Nair",
+    role: "Collector, Mumbai",
+    rating: 5,
   },
   {
     id: 2,
     quote:
-      "Selling my Royal Oak was effortless. From initial digital valuation to physical inspection at their Kala Ghoda boutique, their horologists were transparent, professional, and expedited settlement within the same day.",
-    author: "R. Mehta",
-    role: "Verified Client, Dubai",
+      "Sold my Royal Oak 15400ST through Horologe Royale. The physical inspection in Fort took a little longer than I initially expected, but their valuation was fair, transparent, and the bank transfer cleared the very same afternoon.",
+    author: "Tariq Al-Mansoori",
+    role: "Verified Seller, Dubai",
+    rating: 4,
   },
   {
     id: 3,
     quote:
-      "An extraordinary curation of rare vintage and contemporary references. The depth of knowledge and discretion shown by their private desk gives complete confidence with every acquisition.",
-    author: "Z. Rashid",
-    role: "First-Time Horology Collector",
+      "Bought my first neo-vintage Datejust here after months of looking elsewhere. What stood out was how honestly they walked me through the dial condition and service history rather than just pushing a sale.",
+    author: "Rohan Deshmukh",
+    role: "First-Time Buyer, Pune",
+    rating: 5,
   },
 ];
+
+function ReviewStars({ rating }: { rating: number }) {
+  return (
+    <div
+      className="flex items-center justify-center gap-1.5 mb-3"
+      aria-label={`${rating} out of 5 stars`}
+    >
+      {[...Array(5)].map((_, i) => (
+        <svg
+          key={i}
+          className={`w-[18px] h-[18px] fill-current ${
+            i < rating ? "text-[#D9A742]" : "text-[#4D443B]/25"
+          }`}
+          viewBox="0 0 24 24"
+        >
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+        </svg>
+      ))}
+    </div>
+  );
+}
 
 export default function ReviewsSection() {
   return (
@@ -70,18 +102,8 @@ export default function ReviewsSection() {
               className="bg-[#DDD2C3] p-6 sm:p-7 flex flex-col justify-between min-h-[220px]"
             >
               <div>
-                {/* 5 Stars */}
-                <div className="flex items-center justify-center gap-1.5 mb-3 text-[#D9A742]">
-                  {[...Array(5)].map((_, i) => (
-                    <svg
-                      key={i}
-                      className="w-[18px] h-[18px] fill-current"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                    </svg>
-                  ))}
-                </div>
+                {/* Star Rating */}
+                <ReviewStars rating={review.rating} />
 
                 {/* Hairline Divider */}
                 <div className="w-full h-[1px] bg-[#C4B7A5] mb-4" />
@@ -139,18 +161,8 @@ export default function ReviewsSection() {
                 className="bg-[#DDD2C3] p-6 sm:p-7 flex flex-col justify-between min-h-[220px]"
               >
                 <div>
-                  {/* 5 Stars */}
-                  <div className="flex items-center justify-center gap-1.5 mb-3 text-[#D9A742]">
-                    {[...Array(5)].map((_, i) => (
-                      <svg
-                        key={i}
-                        className="w-[18px] h-[18px] fill-current"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                      </svg>
-                    ))}
-                  </div>
+                  {/* Star Rating */}
+                  <ReviewStars rating={review.rating} />
 
                   {/* Hairline Divider */}
                   <div className="w-full h-[1px] bg-[#C4B7A5] mb-4" />
