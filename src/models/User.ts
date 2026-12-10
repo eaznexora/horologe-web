@@ -21,6 +21,8 @@ export interface IUser {
   passwordHash?: string;
   phone?: string;
   country?: string;
+  avatar?: string;
+  emailVerified?: boolean;
   role: 'customer' | 'admin';
   status?: 'active' | 'blocked';
   blockedAt?: Date;
@@ -59,6 +61,8 @@ const UserSchema = new Schema<IUser>(
     passwordHash: { type: String },
     phone: { type: String, trim: true },
     country: { type: String, default: 'India', trim: true },
+    avatar: { type: String, default: '', trim: true },
+    emailVerified: { type: Boolean, default: false },
     role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
     status: { type: String, enum: ['active', 'blocked'], default: 'active' },
     blockedAt: { type: Date },

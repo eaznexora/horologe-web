@@ -6,6 +6,7 @@ import React, {
   useLayoutEffect,
   useRef,
   useCallback,
+  useMemo,
   VideoHTMLAttributes,
 } from "react";
 
@@ -48,6 +49,15 @@ export default function LazyVideo({
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const prevSourcesKeyRef = useRef<string>("");
+
+  const sourcesKey = useMemo(
+    () =>
+      sources && sources.length > 0
+        ? sources.map((s) => `${s.src}|${s.type}`).join(";")
+        : "",
+    [sources]
+  );
 
   // Skip mounting <video> inside hidden CSS breakpoints so mobile never buffers desktop videos
   useIsomorphicLayoutEffect(() => {
@@ -125,7 +135,7 @@ export default function LazyVideo({
 
   useEffect(() => {
     setIsLoaded(false);
-  }, [src, matchesViewport]);
+  }, [src, sourcesKey, matchesViewport]);
 
   useEffect(() => {
     if (priority) {
@@ -212,7 +222,10 @@ export default function LazyVideo({
   );
 
   useEffect(() => {
-    if (!shouldLoad) return;
+    if (!shouldLoad) {
+      prevSourcesKeyRef.current = "";
+      return;
+    }
     const v = videoRef.current;
     if (!v) return;
 
@@ -220,8 +233,11 @@ export default function LazyVideo({
       setIsLoaded(true);
     }
 
-    if (sources && sources.length > 0) {
+    if (sources && sources.length > 0 && prevSourcesKeyRef.current !== sourcesKey) {
+      prevSourcesKeyRef.current = sourcesKey;
       v.load();
+    } else if (!sources || sources.length === 0) {
+      prevSourcesKeyRef.current = "";
     }
 
     triggerPlayback();
@@ -234,7 +250,7 @@ export default function LazyVideo({
     }, 150);
 
     return () => window.clearTimeout(checkTimer);
-  }, [shouldLoad, src, sources, autoPlay, triggerPlayback]);
+  }, [shouldLoad, src, sourcesKey, autoPlay, triggerPlayback]);
 
   // Keep active videos playing when visible, on tab focus, or on first mobile touch/scroll
   useEffect(() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import BannerLink from "@/components/BannerLink";
@@ -59,6 +59,7 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
   // Resolve initial mode: query parameter overrides initialMode if present
   const queryMode = searchParams.get("mode");
   const googleParam = searchParams.get("google");
+  const errorParam = searchParams.get("error");
   const redirectParam = searchParams.get("redirect");
   const reasonParam = searchParams.get("reason");
   const targetDestination = redirectParam && redirectParam.startsWith("/") ? redirectParam : "/account";
@@ -72,10 +73,12 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
   // Dynamic Banners State & Viewport Detection
   const [bannersState, setBannersState] = useState<Record<string, AuthCardBannerData>>(banners);
   const [isMobile, setIsMobile] = useState(false);
+  const hasFetchedBannersRef = useRef(false);
 
   useEffect(() => {
     if (banners && Object.keys(banners).length > 0) {
       setBannersState(banners);
+      hasFetchedBannersRef.current = true;
     }
   }, [banners]);
 
@@ -88,14 +91,19 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  // Client-side fallback fetch if banners were not provided via SSR
+  // Client-side fallback fetch at most once if banners were not provided via SSR
   useEffect(() => {
-    if (bannersState && Object.keys(bannersState).length > 0) return;
+    if (hasFetchedBannersRef.current) return;
+    if (banners && Object.keys(banners).length > 0) {
+      hasFetchedBannersRef.current = true;
+      return;
+    }
+    hasFetchedBannersRef.current = true;
     let isMounted = true;
     fetch("/api/banners?page=auth")
       .then((res) => res.json())
       .then((data) => {
-        if (isMounted && data.banners) {
+        if (isMounted && data.banners && Object.keys(data.banners).length > 0) {
           setBannersState(data.banners);
         }
       })
@@ -105,7 +113,7 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
     return () => {
       isMounted = false;
     };
-  }, [bannersState]);
+  }, [banners]);
 
   // Form Fields State
   const [email, setEmail] = useState("");
@@ -281,34 +289,30 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
     };
   }, [googleParam, targetDestination]);
 
-  const handleSocialAuth = async (provider: "Google") => {
-    setApiError(null);
-    setStatusNotice(`Connecting with ${provider}... Please wait.`);
-
-    try {
-      const res = await fetch("/api/auth/me", { cache: "no-store" });
-      const data = await res.json().catch(() => null);
-
-      if (data?.authenticated && data?.user) {
-        setStatusNotice(`Authenticated via ${provider}. Preparing your account...`);
-        const fallbackTimer = setTimeout(() => {
-          window.location.assign(targetDestination);
-        }, 1500);
-        window.location.assign(targetDestination);
-        void fallbackTimer;
-        return;
-      }
-
-      setStatusNotice(null);
+  useEffect(() => {
+    if (!errorParam) return;
+    setStatusNotice(null);
+    if (errorParam === "google_not_configured") {
       setApiError(
-        "Google Single Sign-On is not currently enabled. Please sign in or create an account with your email below."
+        "Google Single Sign-On is not yet configured on this server. Please sign in or create an account with your email below."
       );
-    } catch {
-      setStatusNotice(null);
+    } else if (errorParam === "account_suspended") {
       setApiError(
-        "Unable to reach authentication service. Please sign in using your email and password below."
+        "Your collector vault privileges have been suspended by the Concierge Directorate."
+      );
+    } else if (errorParam === "google_auth_failed") {
+      setApiError(
+        "Google sign-in could not be completed. Please try again or sign in with your email below."
       );
     }
+  }, [errorParam]);
+
+  const handleSocialAuth = (provider: "Google") => {
+    setApiError(null);
+    setStatusNotice(`Connecting with ${provider}... Please wait.`);
+    window.location.assign(
+      `/api/auth/google?redirect=${encodeURIComponent(targetDestination)}`
+    );
   };
 
   // Resolve Active Media Slot
@@ -351,13 +355,6 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
               src={activeVideoSrc}
               priority
               viewport="all"
-              poster="/assets/admin-hero-watch.jpg"
-              sources={[
-                {
-                  src: activeVideoSrc,
-                  type: activeVideoSrc.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4",
-                },
-              ]}
               wrapperClassName="absolute inset-0 w-full h-full bg-black overflow-hidden"
               className="w-full h-full object-cover object-center scale-[1.02] transition-transform duration-700 ease-out"
             />
