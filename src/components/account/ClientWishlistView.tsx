@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Heart, ChevronDown, Loader2 } from "lucide-react";
 import AccountSidebar from "./AccountSidebar";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 
 export interface WishlistItem {
   id: string;
@@ -49,7 +50,7 @@ export default function ClientWishlistView({
             specsLine2: item.minorSpecs?.[1] || "Authenticated Set",
             price: item.price ? `₹${Number(item.price).toLocaleString("en-IN")}` : "Price Upon Request",
             rawPrice: Number(item.price) || 0,
-            image: item.images?.[0] || "/assets/admin-hero-watch.jpg",
+            image: normalizeProductImageUrl(item.images?.[0] || "/assets/admin-hero-watch.jpg"),
             href: item.slug ? `/timepiece/${item.slug}` : "/collections",
             dateAdded: item.createdAt || new Date().toISOString(),
           };
@@ -269,6 +270,15 @@ export default function ClientWishlistView({
                         <img
                           src={item.image}
                           alt={`${item.brand} ${item.model}`}
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (!target.dataset.fallbackApplied) {
+                              target.dataset.fallbackApplied = "true";
+                              target.src = "/logo.png";
+                            }
+                          }}
                           className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
                         />
                         {/* Floating Remove Button */}
@@ -341,6 +351,15 @@ export default function ClientWishlistView({
                         <img
                           src={item.image}
                           alt={`${item.brand} ${item.model}`}
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (!target.dataset.fallbackApplied) {
+                              target.dataset.fallbackApplied = "true";
+                              target.src = "/logo.png";
+                            }
+                          }}
                           className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
                         />
                         {/* Floating Remove Button */}

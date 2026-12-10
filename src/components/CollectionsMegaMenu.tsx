@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 export interface SubCategoryItem {
   _id: string;
@@ -136,7 +137,7 @@ export default function CollectionsMegaMenu({ onOpenChange }: CollectionsMegaMen
         if (menuRes.ok) {
           const menuData = await menuRes.json();
           if (menuData.success && menuData.banner?.imageUrl && isMounted) {
-            setVaultBannerUrl(menuData.banner.imageUrl);
+            setVaultBannerUrl(normalizeMediaUrl(menuData.banner.imageUrl));
             setVaultBannerLink(menuData.banner.linkUrl || null);
             setVaultBannerCaption(menuData.banner.caption || null);
             return;
@@ -154,7 +155,7 @@ export default function CollectionsMegaMenu({ onOpenChange }: CollectionsMegaMen
             data.banners["collections-brandnew"] ||
             null;
           if (banner && (banner.desktopUrl || banner.mobileUrl)) {
-            setVaultBannerUrl(banner.desktopUrl || banner.mobileUrl);
+            setVaultBannerUrl(normalizeMediaUrl(banner.desktopUrl || banner.mobileUrl));
           }
         }
       } catch {
@@ -340,6 +341,15 @@ export default function CollectionsMegaMenu({ onOpenChange }: CollectionsMegaMen
                     <img
                       src={vaultBannerUrl}
                       alt="Horologe Royale Curated Vaults"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.dataset.fallbackApplied) {
+                          target.dataset.fallbackApplied = "true";
+                          target.src = "/logo.png";
+                        }
+                      }}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />
@@ -370,6 +380,15 @@ export default function CollectionsMegaMenu({ onOpenChange }: CollectionsMegaMen
                     <img
                       src={vaultBannerUrl}
                       alt="Horologe Royale Curated Vaults"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.dataset.fallbackApplied) {
+                          target.dataset.fallbackApplied = "true";
+                          target.src = "/logo.png";
+                        }
+                      }}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />

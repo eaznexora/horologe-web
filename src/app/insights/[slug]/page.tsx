@@ -9,6 +9,9 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { InsightArticle } from "@/models/InsightArticle";
 import { SiteBanner } from "@/models/SiteBanner";
 import ArticleMotionWrapper from "@/components/insights/ArticleMotionWrapper";
+import LazyVideo from "@/components/LazyVideo";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
+import { isVideoMedia } from "@/lib/bannerMedia";
 import {
   getArticleBySlug,
   getRelatedArticles,
@@ -40,7 +43,7 @@ async function fetchArticle(slug: string) {
         date: (liveArticle as any).date,
         readTime: (liveArticle as any).readTime || "5 MIN READ",
         excerpt: (liveArticle as any).excerpt,
-        image: (liveArticle as any).image,
+        image: normalizeMediaUrl((liveArticle as any).image, (liveArticle as any).image),
         author: (liveArticle as any).author || "Horologe Royale Editorial Desk",
         pullQuote: (liveArticle as any).pullQuote || "",
         content: Array.isArray((liveArticle as any).content) ? (liveArticle as any).content : [],
@@ -76,7 +79,7 @@ async function fetchRelatedArticles(currentSlug: string, count = 3) {
         date: art.date,
         readTime: art.readTime || "5 MIN READ",
         excerpt: art.excerpt,
-        image: art.image,
+        image: normalizeMediaUrl(art.image, art.image),
       }));
     }
   } catch (err) {
@@ -97,8 +100,8 @@ async function fetchArticleBanner() {
 
     if (banner) {
       return {
-        desktopUrl: (banner as any).desktopUrl || "",
-        mobileUrl: (banner as any).mobileUrl || "",
+        desktopUrl: normalizeMediaUrl((banner as any).desktopUrl),
+        mobileUrl: normalizeMediaUrl((banner as any).mobileUrl),
         linkUrl: (banner as any).linkUrl || "",
         mediaType: ((banner as any).mediaType as "image" | "video") || "image",
       };
@@ -131,7 +134,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description: article.excerpt,
       images: [
         {
-          url: article.image,
+          url: normalizeMediaUrl(article.image, article.image),
           alt: article.title,
         },
       ],
@@ -153,6 +156,8 @@ export default async function InsightArticlePage({ params }: PageProps) {
   ]);
 
   const bannerMedia = articleBanner?.desktopUrl?.trim();
+  const bannerMobileMedia = articleBanner?.mobileUrl?.trim() || bannerMedia;
+  const bannerIsVideo = isVideoMedia(bannerMedia, articleBanner?.mediaType || "image");
   const bannerLink = articleBanner?.linkUrl?.trim() || "/collections";
 
   return (
@@ -262,26 +267,32 @@ export default async function InsightArticlePage({ params }: PageProps) {
                 <div className="w-full p-7 sm:p-10 bg-[#1C1713] text-[#FAF6F0] rounded-none border border-[#2C241E] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative overflow-hidden">
                   {bannerMedia && (
                     <>
-                      {articleBanner?.mediaType === "video" ? (
-                        <video
-                          src={bannerMedia}
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-                        />
+                      {bannerIsVideo ? (
+                        <>
+                          <LazyVideo
+                            src={bannerMedia}
+                            viewport="desktop"
+                            className="hidden sm:block absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+                          />
+                          <LazyVideo
+                            src={bannerMobileMedia || bannerMedia}
+                            viewport="mobile"
+                            className="sm:hidden absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+                          />
+                        </>
                       ) : (
                         <picture className="absolute inset-0 w-full h-full pointer-events-none select-none">
-                          {articleBanner?.mobileUrl?.trim() && (
+                          {bannerMobileMedia && (
                             <source
                               media="(max-width: 639px)"
-                              srcSet={articleBanner.mobileUrl.trim()}
+                              srcSet={bannerMobileMedia}
                             />
                           )}
                           <img
                             src={bannerMedia}
                             alt="Banner Background"
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover"
                           />
                         </picture>

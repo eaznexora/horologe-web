@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BannerLink from "@/components/BannerLink";
 import { Camera, X, CheckCircle2, ChevronDown, ArrowRight, Check } from "lucide-react";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 interface UploadedPhoto {
   id: string;
@@ -181,8 +182,11 @@ export default function SellYourLuxuryPage() {
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  const sellHeroDesktop = banners["sell-hero"]?.desktopUrl || "/assets/sell-your-luxury-hero.jpg";
-  const sellHeroSrc = (isMobile && banners["sell-hero"]?.mobileUrl) || sellHeroDesktop;
+  const sellHeroDesktop = normalizeMediaUrl(banners["sell-hero"]?.desktopUrl, "/assets/sell-your-luxury-hero.jpg");
+  const sellHeroSrc = normalizeMediaUrl(
+    isMobile ? banners["sell-hero"]?.mobileUrl : undefined,
+    sellHeroDesktop
+  );
   const sellHeroLink = banners["sell-hero"]?.linkUrl?.trim();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);

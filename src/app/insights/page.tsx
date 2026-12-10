@@ -8,6 +8,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { InsightCategory } from "@/models/InsightCategory";
 import { InsightArticle } from "@/models/InsightArticle";
 import { SiteBanner } from "@/models/SiteBanner";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 import {
   CATEGORIES,
   INSIGHTS_ARTICLES,
@@ -81,7 +82,7 @@ export default async function InsightsPage() {
         readTime: art.readTime || "5 MIN READ",
         title: art.title,
         excerpt: art.excerpt,
-        image: art.image,
+        image: normalizeMediaUrl(art.image, art.image),
         author: art.author || "Horologe Royale Editorial Desk",
         pullQuote: art.pullQuote || "",
         content: Array.isArray(art.content) ? art.content : [],
@@ -94,8 +95,8 @@ export default async function InsightsPage() {
     if (liveBanners && liveBanners.length > 0) {
       liveBanners.forEach((b: any) => {
         bannerMap[b.slotKey] = {
-          desktopUrl: b.desktopUrl || "",
-          mobileUrl: b.mobileUrl || "",
+          desktopUrl: normalizeMediaUrl(b.desktopUrl),
+          mobileUrl: normalizeMediaUrl(b.mobileUrl),
           linkUrl: b.linkUrl || "",
           mediaType: b.mediaType || "image",
         };

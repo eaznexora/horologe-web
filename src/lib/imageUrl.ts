@@ -1,15 +1,18 @@
 /**
- * Client-safe image URL normalizer for Horologe Royale timepieces.
- * Preserves data:/blob:/http:/https:/root-relative URLs immediately, converts
- * /api/media/products/... into direct /uploads/products/... paths, and
- * falls back cleanly to /logo.png.
+ * Generic client- and server-safe media URL normalizer for Horologe Royale
+ * (banners, insights, editorial videos, navigation drawers, and assets).
+ * Rewrites `/api/media/<subpath>` into direct static `/uploads/<subpath>`
+ * so Nginx serves assets from disk without Node.js proxying.
  */
-export function normalizeProductImageUrl(url?: string | null): string {
-  if (!url || typeof url !== 'string') return '/logo.png';
+export function normalizeMediaUrl(
+  url?: string | null,
+  fallback = ''
+): string {
+  if (!url || typeof url !== 'string') return fallback;
   const trimmed = url.trim();
-  if (!trimmed || trimmed === '/logo.png' || trimmed === 'logo.png') return '/logo.png';
+  if (!trimmed) return fallback;
 
-  // Data URIs, Blob URLs, Remote external images (http/https)
+  // Data URIs, Blob URLs, Remote external assets (http/https)
   if (
     trimmed.startsWith('data:') ||
     trimmed.startsWith('blob:') ||
@@ -17,12 +20,6 @@ export function normalizeProductImageUrl(url?: string | null): string {
     trimmed.startsWith('https://')
   ) {
     return trimmed;
-  }
-
-  // Rewrite /api/media/products/<filename> -> /uploads/products/<filename>
-  if (trimmed.startsWith('/api/media/products/')) {
-    const filename = trimmed.slice('/api/media/products/'.length);
-    return `/uploads/products/${filename}`;
   }
 
   // Rewrite /api/media/<subpath> -> /uploads/<subpath>
@@ -41,11 +38,34 @@ export function normalizeProductImageUrl(url?: string | null): string {
     return `/${trimmed}`;
   }
 
+  return trimmed;
+}
+
+/**
+ * Client-safe image URL normalizer for Horologe Royale timepieces.
+ * Preserves data:/blob:/http:/https:/root-relative URLs immediately, converts
+ * /api/media/products/... into direct /uploads/products/... paths, and
+ * falls back cleanly to /logo.png.
+ */
+export function normalizeProductImageUrl(url?: string | null): string {
+  const base = normalizeMediaUrl(url, '/logo.png');
+  if (!base || base === '/logo.png' || base === 'logo.png') return '/logo.png';
+
+  if (
+    base.startsWith('data:') ||
+    base.startsWith('blob:') ||
+    base.startsWith('http://') ||
+    base.startsWith('https://') ||
+    base.startsWith('/')
+  ) {
+    return base;
+  }
+
   // products/ without leading slash
-  if (trimmed.startsWith('products/')) {
-    return `/uploads/${trimmed}`;
+  if (base.startsWith('products/')) {
+    return `/uploads/${base}`;
   }
 
   // Bare filename (e.g. "omega-speedmaster-1.webp") -> prefix with /uploads/products/
-  return `/uploads/products/${trimmed}`;
+  return `/uploads/products/${base}`;
 }

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { X, CheckCircle2, ArrowRight, ShieldCheck, Clock, Send, Loader2 } from "lucide-react";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 
 // INR currency formatter
 function formatINR(val: number): string {
@@ -225,12 +226,19 @@ export default function TimepieceEnquiryModal({
             {/* Watch Dossier Header inside Modal */}
             <div className="flex items-center gap-3.5 p-3 bg-[#EFE8DD]/70 border border-[#DFCFC0] rounded-none">
               <div className="relative w-16 h-16 rounded-none border border-[#DFCFC0] bg-white overflow-hidden shrink-0 shadow-2xs">
-                <Image
-                  src={timepiece.image || "/assets/Rolex Daytona.png"}
+                <img
+                  src={normalizeProductImageUrl(timepiece.image || "/assets/Rolex Daytona.png")}
                   alt={timepiece.title}
-                  fill
-                  className="object-cover"
-                  sizes="64px"
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (!target.dataset.fallbackApplied) {
+                      target.dataset.fallbackApplied = "true";
+                      target.src = "/logo.png";
+                    }
+                  }}
+                  className="w-full h-full object-cover"
                 />
               </div>
               <div className="flex-1 min-w-0">

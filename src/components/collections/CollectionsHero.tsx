@@ -1,13 +1,14 @@
 import React from "react";
 import BannerLink from "@/components/BannerLink";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 interface CollectionsHeroProps {
   banners?: Record<string, { desktopUrl?: string; mobileUrl?: string; linkUrl?: string; mediaType?: string }>;
 }
 
 export default function CollectionsHero({ banners = {} }: CollectionsHeroProps) {
-  const desktopImg = banners?.["collections-hero"]?.desktopUrl || "/assets/categories-hero.png";
-  const mobileImg = banners?.["collections-hero"]?.mobileUrl || desktopImg;
+  const desktopImg = normalizeMediaUrl(banners?.["collections-hero"]?.desktopUrl, "/assets/categories-hero.png");
+  const mobileImg = normalizeMediaUrl(banners?.["collections-hero"]?.mobileUrl, desktopImg);
   const heroLink = banners?.["collections-hero"]?.linkUrl?.trim();
 
   return (
@@ -32,6 +33,9 @@ export default function CollectionsHero({ banners = {} }: CollectionsHeroProps) 
               <img
                 src={desktopImg}
                 alt="Horologe Royale Boutique Experience"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-auto object-contain object-top block"
               />
             </BannerLink>
@@ -39,6 +43,9 @@ export default function CollectionsHero({ banners = {} }: CollectionsHeroProps) 
             <img
               src={desktopImg}
               alt="Horologe Royale Boutique Experience"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="w-full max-w-[480px] lg:max-w-[520px] xl:max-w-[560px] h-auto object-contain object-top block"
             />
           )}
@@ -65,6 +72,9 @@ export default function CollectionsHero({ banners = {} }: CollectionsHeroProps) 
               <img
                 src={mobileImg}
                 alt="Horologe Royale Boutique Experience"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-auto object-contain object-center block"
               />
             </BannerLink>
@@ -72,6 +82,9 @@ export default function CollectionsHero({ banners = {} }: CollectionsHeroProps) 
             <img
               src={mobileImg}
               alt="Horologe Royale Boutique Experience"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="w-full max-w-[380px] h-auto object-contain object-center block"
             />
           )}

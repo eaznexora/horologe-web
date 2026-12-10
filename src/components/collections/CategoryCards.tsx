@@ -2,6 +2,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import BannerLink from "@/components/BannerLink";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 interface CategoryCardItem {
   id: string;
@@ -39,12 +40,12 @@ interface CategoryCardsProps {
 }
 
 export default function CategoryCards({ banners = {} }: CategoryCardsProps) {
-  const preownedDesktop = banners?.["collections-preowned"]?.desktopUrl || "/assets/categories-preowned.png";
-  const preownedMobile = banners?.["collections-preowned"]?.mobileUrl || preownedDesktop;
+  const preownedDesktop = normalizeMediaUrl(banners?.["collections-preowned"]?.desktopUrl, "/assets/categories-preowned.png");
+  const preownedMobile = normalizeMediaUrl(banners?.["collections-preowned"]?.mobileUrl, preownedDesktop);
   const preownedLink = banners?.["collections-preowned"]?.linkUrl?.trim();
 
-  const brandnewDesktop = banners?.["collections-brandnew"]?.desktopUrl || "/assets/categories-brandnew.png";
-  const brandnewMobile = banners?.["collections-brandnew"]?.mobileUrl || brandnewDesktop;
+  const brandnewDesktop = normalizeMediaUrl(banners?.["collections-brandnew"]?.desktopUrl, "/assets/categories-brandnew.png");
+  const brandnewMobile = normalizeMediaUrl(banners?.["collections-brandnew"]?.mobileUrl, brandnewDesktop);
   const brandnewLink = banners?.["collections-brandnew"]?.linkUrl?.trim();
 
   const desktopCards = [

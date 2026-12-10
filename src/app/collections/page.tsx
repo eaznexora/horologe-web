@@ -9,6 +9,7 @@ import Footer from "@/components/Footer";
 import { connectToDatabase } from "@/lib/mongodb";
 import { SiteBanner } from "@/models/SiteBanner";
 import { fetchCatalogProducts } from "@/lib/catalog";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -28,8 +29,8 @@ async function getCollectionsBanners() {
     > = {};
     records.forEach((item: any) => {
       map[item.slotKey] = {
-        desktopUrl: item.desktopUrl || "",
-        mobileUrl: item.mobileUrl || "",
+        desktopUrl: normalizeMediaUrl(item.desktopUrl),
+        mobileUrl: normalizeMediaUrl(item.mobileUrl),
         linkUrl: item.linkUrl || "",
         mediaType: item.mediaType || "image",
         isActive: item.isActive !== false,

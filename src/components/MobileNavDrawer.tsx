@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User, X, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 export interface SubCategoryItem {
   _id: string;
@@ -180,7 +181,7 @@ export default function MobileNavDrawer({
         if (menuRes.ok) {
           const menuData = await menuRes.json();
           if (menuData.success && menuData.banner?.imageUrl && isMounted) {
-            setVaultBannerUrl(menuData.banner.imageUrl);
+            setVaultBannerUrl(normalizeMediaUrl(menuData.banner.imageUrl));
             setVaultBannerLink(menuData.banner.linkUrl || null);
             setVaultBannerCaption(menuData.banner.caption || null);
             return;
@@ -198,7 +199,7 @@ export default function MobileNavDrawer({
             data.banners["collections-brandnew"] ||
             null;
           if (banner && (banner.mobileUrl || banner.desktopUrl)) {
-            setVaultBannerUrl(banner.mobileUrl || banner.desktopUrl);
+            setVaultBannerUrl(normalizeMediaUrl(banner.mobileUrl || banner.desktopUrl));
           }
         }
       } catch {
@@ -467,6 +468,15 @@ export default function MobileNavDrawer({
                     <img
                       src={vaultBannerUrl}
                       alt="Horologe Royale Curated Vaults"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.dataset.fallbackApplied) {
+                          target.dataset.fallbackApplied = "true";
+                          target.src = "/logo.png";
+                        }
+                      }}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />
@@ -497,6 +507,15 @@ export default function MobileNavDrawer({
                     <img
                       src={vaultBannerUrl}
                       alt="Horologe Royale Curated Vaults"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.dataset.fallbackApplied) {
+                          target.dataset.fallbackApplied = "true";
+                          target.src = "/logo.png";
+                        }
+                      }}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />

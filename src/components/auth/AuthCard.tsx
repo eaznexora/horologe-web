@@ -12,6 +12,8 @@ import {
   Loader2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import LazyVideo from "@/components/LazyVideo";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 export type AuthMode = "signin" | "signup";
 
@@ -313,10 +315,12 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
   const activeSlotKey = mode === "signin" ? "auth-signin" : "auth-signup";
   const activeSlot = bannersState?.[activeSlotKey];
   const defaultVideo = mode === "signin" ? "/assets/login%20page.mp4" : "/assets/account%20creation.mp4";
-  const activeVideoSrc =
+  const activeVideoSrc = normalizeMediaUrl(
     (isMobile && activeSlot?.mobileUrl?.trim()) ||
-    activeSlot?.desktopUrl?.trim() ||
-    defaultVideo;
+      activeSlot?.desktopUrl?.trim() ||
+      defaultVideo,
+    defaultVideo
+  );
 
   const isImageMedia =
     activeSlot?.mediaType === "image" ||
@@ -336,23 +340,27 @@ function AuthCardContent({ initialMode = "signin", banners = {} }: AuthCardProps
             <img
               src={activeVideoSrc}
               alt="Horologe Royale Authentication"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02] transition-transform duration-700 ease-out"
             />
           ) : (
-            <video
+            <LazyVideo
               key={`${mode}-${activeVideoSrc}`}
-              autoPlay
-              loop
-              muted
-              playsInline
+              src={activeVideoSrc}
+              priority
+              viewport="all"
               poster="/assets/admin-hero-watch.jpg"
-              className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02] transition-transform duration-700 ease-out"
-            >
-              <source
-                src={activeVideoSrc}
-                type={activeVideoSrc.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"}
-              />
-            </video>
+              sources={[
+                {
+                  src: activeVideoSrc,
+                  type: activeVideoSrc.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4",
+                },
+              ]}
+              wrapperClassName="absolute inset-0 w-full h-full bg-black overflow-hidden"
+              className="w-full h-full object-cover object-center scale-[1.02] transition-transform duration-700 ease-out"
+            />
           )}
           {/* Rich cinematic gradient vignette overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/20 pointer-events-none" />

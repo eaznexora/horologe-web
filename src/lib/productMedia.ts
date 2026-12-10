@@ -5,7 +5,7 @@ import { optimizeUploadedImageBuffer } from '@/lib/optimizeImage';
 /**
  * If an incoming product image URL is a raw `data:image/...;base64,...` string,
  * decodes and optimizes it with sharp (max 1800px, auto-oriented, WebP q82),
- * writes it under `public/uploads/products/`, and returns `/api/media/products/<filename>`.
+ * writes it under `public/uploads/products/`, and returns `/uploads/products/<filename>`.
  */
 export async function persistProductImageIfDataUri(
   url?: string | null
@@ -38,5 +38,41 @@ export async function persistProductImageIfDataUri(
 
   await fs.writeFile(/*turbopackIgnore: true*/ targetPath, optimized.buffer);
 
-  return `/api/media/products/${filename}`;
+  return `/uploads/products/${filename}`;
+}
+
+/**
+ * Checks an array of timepiece image URLs for legacy `data:image/...` base64 blobs.
+ * If any are found, converts and compresses them to WebP files under `public/uploads/products/`,
+ * writes the cleaned array back to MongoDB once (if `productId` is supplied), and returns it.
+ */
+export async function healTimepieceDataUriImages(
+  productId: unknown,
+  rawImages: unknown
+): Promise<string[]> {
+  const images = Array.isArray(rawImages)
+    ? rawImages.map((img) => (typeof img === 'string' ? img : ''))
+    : [];
+
+  const hasLegacyDataUri = images.some((img) =>
+    img.trim().startsWith('data:image/')
+  );
+  if (!hasLegacyDataUri) {
+    return images;
+  }
+
+  const healed = await Promise.all(
+    images.map((img) => (img ? persistProductImageIfDataUri(img) : Promise.resolve(img)))
+  );
+
+  if (productId) {
+    try {
+      const { Timepiece } = await import('@/models/Timepiece');
+      await Timepiece.updateOne({ _id: productId }, { $set: { images: healed } });
+    } catch (err) {
+      console.warn('[HEAL_LEGACY_DATA_URI_UPDATE_ERROR]:', err);
+    }
+  }
+
+  return healed;
 }

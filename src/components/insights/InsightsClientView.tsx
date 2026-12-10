@@ -4,6 +4,9 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import LazyVideo from "@/components/LazyVideo";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 const LUXURY_EASE: [number, number, number, number] = [0.25, 0.1, 0.25, 1.0];
 
@@ -39,10 +42,11 @@ export default function InsightsClientView({
   const [activePage, setActivePage] = useState<number>(1);
 
   const bottomBanner = banners?.["insights-bottom"];
-  const bottomDesktopUrl = bottomBanner?.desktopUrl?.trim() || "/assets/CTA-desktop.png";
-  const bottomMobileUrl = bottomBanner?.mobileUrl?.trim() || bottomDesktopUrl;
+  const bottomDesktopUrl = normalizeMediaUrl(bottomBanner?.desktopUrl, "/assets/CTA-desktop.png");
+  const bottomMobileUrl = normalizeMediaUrl(bottomBanner?.mobileUrl, bottomDesktopUrl);
   const bottomLinkUrl = bottomBanner?.linkUrl?.trim() || "/collections";
   const bottomMediaType = bottomBanner?.mediaType || "image";
+  const bottomIsVideo = isVideoMedia(bottomDesktopUrl, bottomMediaType);
 
   // All dynamic categories starting with "ALL STORIES"
   const allCategoryTabs = ["ALL STORIES", ...categories.filter((c) => c !== "ALL STORIES")];
@@ -159,9 +163,12 @@ export default function InsightsClientView({
                     className="lg:col-span-6 relative aspect-[16/10] lg:aspect-auto lg:min-h-[380px] overflow-hidden cursor-pointer block bg-[#EFE8DD]"
                   >
                     <Image
-                      src={featuredArticle.image}
+                      src={normalizeMediaUrl(featuredArticle.image, featuredArticle.image)}
                       alt={featuredArticle.title}
                       fill
+                      priority
+                      loading="eager"
+                      decoding="async"
                       className="object-cover object-center group-hover:scale-[1.02] transition-transform duration-1000 ease-out"
                       sizes="(max-width: 1024px) 100vw, 50vw"
                     />
@@ -240,9 +247,11 @@ export default function InsightsClientView({
                         className="relative aspect-[16/10] w-full overflow-hidden cursor-pointer bg-[#EFE8DD] block"
                       >
                         <Image
-                          src={article.image}
+                          src={normalizeMediaUrl(article.image, article.image)}
                           alt={article.title}
                           fill
+                          loading="lazy"
+                          decoding="async"
                           className="object-cover object-center group-hover:scale-[1.02] transition-transform duration-1000 ease-out"
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         />
@@ -315,15 +324,21 @@ export default function InsightsClientView({
             {/* Right Background Image with Smooth Gradient */}
             <div className="absolute right-0 top-0 bottom-0 w-full sm:w-[65%] lg:w-[58%] select-none pointer-events-none">
               <div className="relative w-full h-full">
-                {bottomMediaType === "video" ? (
-                  <video
-                    src={bottomDesktopUrl}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="w-full h-full object-cover object-right"
-                  />
+                {bottomIsVideo ? (
+                  <>
+                    <LazyVideo
+                      src={bottomDesktopUrl}
+                      viewport="desktop"
+                      wrapperClassName="hidden md:block relative w-full h-full bg-[#1C1713] overflow-hidden"
+                      className="w-full h-full object-cover object-right"
+                    />
+                    <LazyVideo
+                      src={bottomMobileUrl}
+                      viewport="mobile"
+                      wrapperClassName="md:hidden relative w-full h-full bg-[#1C1713] overflow-hidden"
+                      className="w-full h-full object-cover object-right"
+                    />
+                  </>
                 ) : (
                   <picture className="w-full h-full">
                     {bottomBanner?.mobileUrl?.trim() && (
@@ -332,6 +347,15 @@ export default function InsightsClientView({
                     <img
                       src={bottomDesktopUrl}
                       alt="Gold Luxury Timepiece with Bracelet"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.dataset.fallbackApplied) {
+                          target.dataset.fallbackApplied = "true";
+                          target.src = "/logo.png";
+                        }
+                      }}
                       className="w-full h-full object-cover object-right"
                     />
                   </picture>

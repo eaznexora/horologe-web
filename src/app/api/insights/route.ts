@@ -3,6 +3,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { InsightCategory } from '@/models/InsightCategory';
 import { InsightArticle } from '@/models/InsightArticle';
 import { INSIGHTS_ARTICLES } from '@/data/insightsArticles';
+import { normalizeMediaUrl } from '@/lib/imageUrl';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -59,9 +60,14 @@ export async function GET(request: NextRequest) {
       ? {}
       : { status: 'published' };
 
-    const articles = await InsightArticle.find(filter)
+    const rawArticles = await InsightArticle.find(filter)
       .sort({ featured: -1, createdAt: -1 })
       .lean();
+
+    const articles = rawArticles.map((art: any) => ({
+      ...art,
+      image: normalizeMediaUrl(art.image, art.image),
+    }));
 
     return NextResponse.json(
       {

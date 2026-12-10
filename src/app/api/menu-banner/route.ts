@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { NavigationMenuBanner } from '@/models/NavigationMenuBanner';
+import { normalizeMediaUrl } from '@/lib/imageUrl';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -16,18 +17,25 @@ export async function GET() {
   try {
     await connectToDatabase();
 
-    const banner = await NavigationMenuBanner.findOne({ key: 'navigation-menu' }).lean();
+    const banner: any = await NavigationMenuBanner.findOne({ key: 'navigation-menu' }).lean();
 
-    return NextResponse.json(
-      {
-        success: true,
-        banner: banner || {
+    const normalizedBanner = banner
+      ? {
+          ...banner,
+          imageUrl: normalizeMediaUrl(banner.imageUrl),
+        }
+      : {
           key: 'navigation-menu',
           imageUrl: '',
           linkUrl: '',
           caption: '',
           updatedAt: new Date(),
-        },
+        };
+
+    return NextResponse.json(
+      {
+        success: true,
+        banner: normalizedBanner,
       },
       { status: 200, headers: NO_CACHE_HEADERS }
     );

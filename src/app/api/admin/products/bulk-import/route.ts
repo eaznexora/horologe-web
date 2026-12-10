@@ -8,6 +8,8 @@ import { Timepiece, IPillar, IKeySpec } from '@/models/Timepiece';
 import { Category } from '@/models/Category';
 import { WatchCategory } from '@/models/WatchCategory';
 import { optimizeUploadedImageBuffer } from '@/lib/optimizeImage';
+import { persistProductImageIfDataUri } from '@/lib/productMedia';
+import { normalizeProductImageUrl } from '@/lib/imageUrl';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -280,7 +282,12 @@ export async function POST(req: NextRequest) {
           .filter(Boolean);
 
         for (const token of [...directTokens, ...delimTokens]) {
-          if (token.startsWith('/') || token.startsWith('http://') || token.startsWith('https://')) {
+          if (
+            token.startsWith('/') ||
+            token.startsWith('http://') ||
+            token.startsWith('https://') ||
+            token.startsWith('data:')
+          ) {
             continue;
           }
           const baseKey = path.basename(token).toLowerCase();
@@ -308,7 +315,7 @@ export async function POST(req: NextRequest) {
             const safeFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${baseWithoutExt}${optimized.ext}`;
             const targetPath = path.join(uploadDir, safeFilename);
             await fs.promises.writeFile(/*turbopackIgnore: true*/ targetPath, optimized.buffer);
-            zipImageMap.set(baseKey, `/api/media/products/${safeFilename}`);
+            zipImageMap.set(baseKey, `/uploads/products/${safeFilename}`);
             imagesExtractedCount++;
           })
         );
@@ -466,13 +473,18 @@ export async function POST(req: NextRequest) {
       for (const token of imageCandidates) {
         if (matchedImages.length >= 4) break;
 
+        if (token.startsWith('data:image/')) {
+          matchedImages.push(await persistProductImageIfDataUri(token));
+          continue;
+        }
+
         // Is it already a full URL or absolute path?
         if (
           token.startsWith('/') ||
           token.startsWith('http://') ||
           token.startsWith('https://')
         ) {
-          matchedImages.push(token);
+          matchedImages.push(normalizeProductImageUrl(token));
           continue;
         }
 

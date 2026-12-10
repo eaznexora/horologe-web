@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -8,6 +9,8 @@ import DynamicTimepieceSpecifications from "@/components/timepiece/DynamicTimepi
 import CustomerReviews from "@/components/timepiece/CustomerReviews";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Timepiece } from "@/models/Timepiece";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
+import { healTimepieceDataUriImages } from "@/lib/productMedia";
 import "@/models/Category";
 import "@/models/WatchCategory";
 
@@ -15,12 +18,29 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+const getNormalizedTimepieceBySlug = cache(async (slug: string) => {
+  await connectToDatabase();
+  const rawTimepiece: any = await Timepiece.findOne({ slug: slug.toLowerCase() })
+    .populate("category", "name slug")
+    .populate("subCategory", "name slug")
+    .populate("watchCategory", "name slug")
+    .lean();
+
+  if (!rawTimepiece) return null;
+
+  const healedImages = await healTimepieceDataUriImages(
+    rawTimepiece._id,
+    rawTimepiece.images
+  );
+  rawTimepiece.images = healedImages.map((img) => normalizeProductImageUrl(img));
+  return JSON.parse(JSON.stringify(rawTimepiece));
+});
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
 
   try {
-    await connectToDatabase();
-    const timepiece = await Timepiece.findOne({ slug: slug.toLowerCase() }).lean();
+    const timepiece = await getNormalizedTimepieceBySlug(slug);
 
     if (timepiece) {
       const title =
@@ -30,7 +50,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         timepiece.tagline ||
         `Precision engineered luxury horology. Explore the ${timepiece.name} at Horologe Royale.`;
       const mainImage =
-        timepiece.images && timepiece.images[0] ? timepiece.images[0] : "/logo.png";
+        timepiece.images && timepiece.images[0]
+          ? normalizeProductImageUrl(timepiece.images[0])
+          : "/logo.png";
       const canonical = timepiece.seo?.canonicalUrl || `/timepiece/${slug}`;
 
       return {
@@ -79,16 +101,7 @@ export default async function DynamicTimepiecePage({ params }: PageProps) {
 
   let product = null;
   try {
-    await connectToDatabase();
-    const rawTimepiece = await Timepiece.findOne({ slug: slug.toLowerCase() })
-      .populate("category", "name slug")
-      .populate("subCategory", "name slug")
-      .populate("watchCategory", "name slug")
-      .lean();
-
-    if (rawTimepiece) {
-      product = JSON.parse(JSON.stringify(rawTimepiece));
-    }
+    product = await getNormalizedTimepieceBySlug(slug);
   } catch (error) {
     console.error("Error fetching timepiece for slug:", slug, error);
   }

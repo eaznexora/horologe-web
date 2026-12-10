@@ -8,6 +8,8 @@ import DownloadDossierButton from "@/components/sourcing/DownloadDossierButton";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Inquiry, ISourcingSpecs } from "@/models/Inquiry";
 import { formatINR } from "@/lib/currency";
+import SafeImage from "@/components/SafeImage";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -37,7 +39,8 @@ async function resolveSiteOrigin(): Promise<string> {
 }
 
 function toAbsoluteUrl(assetPath: string | undefined, origin: string): string {
-  const target = assetPath?.trim() || "/assets/Rolex Daytona.png";
+  const normalized = normalizeProductImageUrl(assetPath || "/assets/Rolex Daytona.png");
+  const target = normalized || "/assets/Rolex Daytona.png";
   if (/^(https?:\/\/|data:|blob:)/i.test(target)) {
     return target;
   }
@@ -284,9 +287,12 @@ export default async function BespokeSourcingDossierPage({ params }: PageProps) 
               </span>
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 bg-[#EFE8DD]/75 border border-[#DFCFC0]">
                 <div className="w-20 h-20 bg-white border border-[#DFCFC0] shrink-0 overflow-hidden">
-                  <img
-                    src={record.timepiece.image || "/assets/Rolex Daytona.png"}
+                  <SafeImage
+                    src={normalizeProductImageUrl(record.timepiece.image || "/assets/Rolex Daytona.png")}
+                    fallbackSrc="/logo.png"
                     alt={record.timepiece.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>

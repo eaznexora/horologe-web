@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/siteSettingsHelpers";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 import type { TimepieceEnquiryData } from "./TimepieceEnquiryModal";
 
 interface BespokeSourcingModalProps {
@@ -527,8 +528,17 @@ export default function BespokeSourcingModal({
             <div className="flex items-center gap-3.5 p-3 bg-[#EFE8DD]/75 border border-[#DFCFC0] rounded-none mb-5">
               <div className="w-14 h-14 bg-white border border-[#DFCFC0] shrink-0 overflow-hidden">
                 <img
-                  src={timepiece.image || "/assets/Rolex Daytona.png"}
+                  src={normalizeProductImageUrl(timepiece.image || "/assets/Rolex Daytona.png")}
                   alt={timepiece.title}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (!target.dataset.fallbackApplied) {
+                      target.dataset.fallbackApplied = "true";
+                      target.src = "/logo.png";
+                    }
+                  }}
                   className="w-full h-full object-cover"
                 />
               </div>

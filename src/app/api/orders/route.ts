@@ -6,6 +6,7 @@ import { Order } from '@/models/Order';
 import { User } from '@/models/User';
 import { AbandonedCheckout } from '@/models/AbandonedCheckout';
 import { verifyUserToken, signUserToken, setSessionCookie, hashPassword, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { normalizeProductImageUrl } from '@/lib/imageUrl';
 
 export async function POST(req: NextRequest) {
   try {
@@ -110,7 +111,7 @@ export async function POST(req: NextRequest) {
       model: it.model || it.name || 'Timepiece',
       reference: it.reference || it.slug || 'HR-REF-VAULT',
       price: Number(it.price) || 0,
-      image: it.image || '/assets/admin-hero-watch.jpg',
+      image: it.image ? normalizeProductImageUrl(it.image) : '/assets/admin-hero-watch.jpg',
       hsnCode: it.hsnCode || '910121',
       quantity: Number(it.quantity) || 1,
       caseSize: it.caseSize || '',

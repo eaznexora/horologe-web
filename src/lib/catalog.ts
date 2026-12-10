@@ -44,6 +44,7 @@ export interface CatalogQueryResult {
 
 export { normalizeProductImageUrl } from '@/lib/imageUrl';
 import { normalizeProductImageUrl } from '@/lib/imageUrl';
+import { healTimepieceDataUriImages } from '@/lib/productMedia';
 
 export const BENCHMARK_PRODUCT: Product = {
   id: 'p1-benchmark',
@@ -450,29 +451,35 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
       .limit(limit)
       .lean();
 
-    const mappedProducts: Product[] = rawDocs.map((p: any) => ({
-      id: String(p._id),
-      name: p.name,
-      brand: p.watchCategory?.name || p.brand || p.category?.name || 'Horologe',
-      watchCategorySlug: p.watchCategory?.slug || '',
-      categorySlug: p.category?.slug || '',
-      categoryName: p.category?.name || '',
-      subCategorySlug: p.subCategory?.slug || '',
-      subCategoryName: p.subCategory?.name || '',
-      image: normalizeProductImageUrl(p.images && p.images[0] ? p.images[0] : '/logo.png'),
-      description:
-        p.tagline ||
-        (p.minorSpecs && p.minorSpecs.length > 0
-          ? p.minorSpecs.join(' | ')
-          : 'Certified luxury timepiece.'),
-      price:
-        p.status === 'sold'
-          ? (p.price === 0 ? 'Acquired — Archive Valuation' : 'ACQUIRED')
-          : (p.price === 0 ? 'Price Upon Request' : formatINR(p.price, false)),
-      rawPrice: p.price,
-      href: `/timepiece/${p.slug}`,
-      status: p.status || (p.price === 0 ? 'sold' : 'active'),
-    }));
+    const mappedProducts: Product[] = await Promise.all(
+      rawDocs.map(async (p: any) => {
+        const healedImages = await healTimepieceDataUriImages(p._id, p.images);
+        const primaryImg = healedImages[0] || '/logo.png';
+        return {
+          id: String(p._id),
+          name: p.name,
+          brand: p.watchCategory?.name || p.brand || p.category?.name || 'Horologe',
+          watchCategorySlug: p.watchCategory?.slug || '',
+          categorySlug: p.category?.slug || '',
+          categoryName: p.category?.name || '',
+          subCategorySlug: p.subCategory?.slug || '',
+          subCategoryName: p.subCategory?.name || '',
+          image: normalizeProductImageUrl(primaryImg),
+          description:
+            p.tagline ||
+            (p.minorSpecs && p.minorSpecs.length > 0
+              ? p.minorSpecs.join(' | ')
+              : 'Certified luxury timepiece.'),
+          price:
+            p.status === 'sold'
+              ? (p.price === 0 ? 'Acquired — Archive Valuation' : 'ACQUIRED')
+              : (p.price === 0 ? 'Price Upon Request' : formatINR(p.price, false)),
+          rawPrice: p.price,
+          href: `/timepiece/${p.slug}`,
+          status: p.status || (p.price === 0 ? 'sold' : 'active'),
+        };
+      })
+    );
 
     if (totalCount > 0 || mappedProducts.length > 0) {
       return {
@@ -554,40 +561,43 @@ export async function getHomepageFeaturedTimepieces(limit = 8): Promise<Product[
 
     const chosen = validDocs.slice(0, limit);
 
-    return chosen.map((p: any) => {
-      const rawPrice = typeof p.price === 'number' ? p.price : 0;
-      const brand = p.watchCategory?.name || p.brand || p.category?.name || 'Horologe';
-      const tagline = p.tagline || (p.minorSpecs && p.minorSpecs.length > 0 ? p.minorSpecs.join(' · ') : 'Certified Haute Horlogerie');
-      const image = normalizeProductImageUrl(p.images && p.images[0] ? p.images[0] : '/logo.png');
-      const status = p.status || (rawPrice === 0 ? 'sold' : 'active');
+    return Promise.all(
+      chosen.map(async (p: any) => {
+        const healedImages = await healTimepieceDataUriImages(p._id, p.images);
+        const rawPrice = typeof p.price === 'number' ? p.price : 0;
+        const brand = p.watchCategory?.name || p.brand || p.category?.name || 'Horologe';
+        const tagline = p.tagline || (p.minorSpecs && p.minorSpecs.length > 0 ? p.minorSpecs.join(' · ') : 'Certified Haute Horlogerie');
+        const image = normalizeProductImageUrl(healedImages[0] ? healedImages[0] : '/logo.png');
+        const status = p.status || (rawPrice === 0 ? 'sold' : 'active');
 
-      let displayPrice = '';
-      if (status === 'sold') {
-        displayPrice = rawPrice === 0 ? 'Acquired — Archive Valuation' : 'ACQUIRED';
-      } else {
-        displayPrice = rawPrice === 0 ? 'Price Upon Request' : formatINR(rawPrice, false);
-      }
+        let displayPrice = '';
+        if (status === 'sold') {
+          displayPrice = rawPrice === 0 ? 'Acquired — Archive Valuation' : 'ACQUIRED';
+        } else {
+          displayPrice = rawPrice === 0 ? 'Price Upon Request' : formatINR(rawPrice, false);
+        }
 
-      return {
-        id: String(p._id),
-        name: p.name,
-        brand,
-        watchCategorySlug: p.watchCategory?.slug || '',
-        categorySlug: p.category?.slug || '',
-        categoryName: p.category?.name || '',
-        subCategorySlug: p.subCategory?.slug || '',
-        subCategoryName: p.subCategory?.name || '',
-        image,
-        description: tagline,
-        tagline,
-        price: displayPrice,
-        rawPrice,
-        originalPrice: p.originalPrice,
-        slug: p.slug,
-        href: p.slug ? `/timepiece/${p.slug}` : '/timepiece',
-        status,
-      };
-    });
+        return {
+          id: String(p._id),
+          name: p.name,
+          brand,
+          watchCategorySlug: p.watchCategory?.slug || '',
+          categorySlug: p.category?.slug || '',
+          categoryName: p.category?.name || '',
+          subCategorySlug: p.subCategory?.slug || '',
+          subCategoryName: p.subCategory?.name || '',
+          image,
+          description: tagline,
+          tagline,
+          price: displayPrice,
+          rawPrice,
+          originalPrice: p.originalPrice,
+          slug: p.slug,
+          href: p.slug ? `/timepiece/${p.slug}` : '/timepiece',
+          status,
+        };
+      })
+    );
   } catch (error) {
     console.error('[GET_HOMEPAGE_FEATURED_TIMEPIECES_ERROR]:', error);
     return [];

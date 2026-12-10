@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import AboutUsClientView from "@/components/about/AboutUsClientView";
 import { connectToDatabase } from "@/lib/mongodb";
 import { SiteBanner } from "@/models/SiteBanner";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -49,8 +50,8 @@ async function getAboutUsBanners() {
 
     records.forEach((item: any) => {
       map[item.slotKey] = {
-        desktopUrl: item.desktopUrl || "",
-        mobileUrl: item.mobileUrl || "",
+        desktopUrl: normalizeMediaUrl(item.desktopUrl),
+        mobileUrl: normalizeMediaUrl(item.mobileUrl),
         linkUrl: item.linkUrl || "",
         mediaType: item.mediaType || "image",
         isActive: item.isActive !== false,

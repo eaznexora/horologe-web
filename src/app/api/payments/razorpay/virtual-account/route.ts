@@ -4,6 +4,7 @@ import { Order } from "@/models/Order";
 import { cookies } from "next/headers";
 import { verifyUserToken, SESSION_COOKIE_NAME } from "@/lib/auth";
 import mongoose from "mongoose";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -211,14 +212,19 @@ export async function POST(req: NextRequest) {
           email: cleanEmail,
           phone: customerPhone?.trim() || "",
         },
-        items: items && items.length > 0 ? items : [
-          {
-            name: timepieceTitle || "Certified Haute Horlogerie Timepiece",
-            price: numericAmount,
-            quantity: 1,
-            brand: "Horologe Royale",
-          },
-        ],
+        items: items && items.length > 0
+          ? items.map((it: any) => ({
+              ...it,
+              image: it?.image ? normalizeProductImageUrl(it.image) : '/assets/admin-hero-watch.jpg',
+            }))
+          : [
+              {
+                name: timepieceTitle || "Certified Haute Horlogerie Timepiece",
+                price: numericAmount,
+                quantity: 1,
+                brand: "Horologe Royale",
+              },
+            ],
         shippingAddress: shippingAddress || {
           name: customerName?.trim() || "Valued Collector",
           line1: "Primary Delivery Residence",

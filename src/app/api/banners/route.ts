@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { SiteBanner } from '@/models/SiteBanner';
+import { normalizeMediaUrl } from '@/lib/imageUrl';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -47,8 +48,8 @@ export async function GET(req: NextRequest) {
 
     banners.forEach((item: any) => {
       bannerMap[item.slotKey] = {
-        desktopUrl: item.desktopUrl || '',
-        mobileUrl: item.mobileUrl || '',
+        desktopUrl: normalizeMediaUrl(item.desktopUrl),
+        mobileUrl: normalizeMediaUrl(item.mobileUrl),
         linkUrl: item.linkUrl || '',
         mediaType: item.mediaType || 'image',
         isActive: item.isActive !== false,

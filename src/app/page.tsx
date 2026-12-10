@@ -17,6 +17,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { SiteBanner } from "@/models/SiteBanner";
 import { getSiteSettings } from "@/models/SiteSettings";
 import { getHomepageFeaturedTimepieces } from "@/lib/catalog";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -72,8 +73,8 @@ async function getHomeBanners() {
     > = {};
     records.forEach((item: any) => {
       map[item.slotKey] = {
-        desktopUrl: item.desktopUrl || "",
-        mobileUrl: item.mobileUrl || "",
+        desktopUrl: normalizeMediaUrl(item.desktopUrl),
+        mobileUrl: normalizeMediaUrl(item.mobileUrl),
         linkUrl: item.linkUrl || "",
         mediaType: item.mediaType || "image",
       };

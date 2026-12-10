@@ -16,6 +16,9 @@ import {
 import TextReveal from "./TextReveal";
 import HeritageTimeline from "./HeritageTimeline";
 import PillarsShowcase from "./PillarsShowcase";
+import LazyVideo from "@/components/LazyVideo";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
+import { isVideoMedia } from "@/lib/bannerMedia";
 
 const LUXURY_EASE: [number, number, number, number] = [0.25, 0.1, 0.25, 1.0];
 
@@ -31,24 +34,21 @@ interface AboutUsClientViewProps {
   banners?: Record<string, BannerData>;
 }
 
-function isVideoMedia(url?: string, type?: "image" | "video"): boolean {
-  if (!url) return false;
-  const cleanUrl = url.toLowerCase().split("?")[0].split("#")[0];
-  if (cleanUrl.match(/\.(mp4|webm|mov|m4v|ogg)$/)) {
-    return true;
-  }
-  if (cleanUrl.match(/\.(png|jpe?g|webp|gif|svg|avif)$/)) {
-    return false;
-  }
-  return type === "video";
+function normalizeBannerPair(desktop?: string, mobile?: string, fallback = "") {
+  const desktopUrl = normalizeMediaUrl(desktop, fallback);
+  const mobileUrl = normalizeMediaUrl(mobile, desktopUrl);
+  return { desktopUrl, mobileUrl };
 }
 
 export default function AboutUsClientView({ banners = {} }: AboutUsClientViewProps) {
   // 1. Hero visual configuration (about-hero)
   const heroBanner = banners["about-hero"];
   const isHeroActive = heroBanner?.isActive !== false;
-  const heroDesktop = heroBanner?.desktopUrl?.trim() || ABOUT_HERO_CONTENT.defaultMediaUrl;
-  const heroMobile = heroBanner?.mobileUrl?.trim() || heroDesktop;
+  const { desktopUrl: heroDesktop, mobileUrl: heroMobile } = normalizeBannerPair(
+    heroBanner?.desktopUrl,
+    heroBanner?.mobileUrl,
+    ABOUT_HERO_CONTENT.defaultMediaUrl
+  );
   const heroIsVideo = isVideoMedia(heroDesktop, heroBanner?.mediaType || "video");
 
   // 2. Heritage & Craftsmanship Showcase visual configuration (about-heritage-visual / about-craftsmanship-visual / about-origin-story)
@@ -57,24 +57,33 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
     banners["about-craftsmanship-visual"] ||
     banners["about-origin-story"];
   const isHeritageActive = heritageBanner?.isActive !== false;
-  const heritageDesktop = heritageBanner?.desktopUrl?.trim() || MAISON_ORIGIN_STORY.image;
-  const heritageMobile = heritageBanner?.mobileUrl?.trim() || heritageDesktop;
+  const { desktopUrl: heritageDesktop, mobileUrl: heritageMobile } = normalizeBannerPair(
+    heritageBanner?.desktopUrl,
+    heritageBanner?.mobileUrl,
+    MAISON_ORIGIN_STORY.image
+  );
   const heritageIsVideo = isVideoMedia(heritageDesktop, heritageBanner?.mediaType || "image");
   const heritageLink = isHeritageActive ? heritageBanner?.linkUrl?.trim() : undefined;
 
   // 3. Mid-page Atelier film configuration (about-atelier-film)
   const atelierBanner = banners["about-atelier-film"];
   const isAtelierActive = atelierBanner?.isActive !== false;
-  const atelierDesktop = atelierBanner?.desktopUrl?.trim() || MAISON_ATELIER_FILM_CONTENT.defaultMediaUrl;
-  const atelierMobile = atelierBanner?.mobileUrl?.trim() || atelierDesktop;
+  const { desktopUrl: atelierDesktop, mobileUrl: atelierMobile } = normalizeBannerPair(
+    atelierBanner?.desktopUrl,
+    atelierBanner?.mobileUrl,
+    MAISON_ATELIER_FILM_CONTENT.defaultMediaUrl
+  );
   const atelierIsVideo = isVideoMedia(atelierDesktop, atelierBanner?.mediaType || "image");
   const atelierLink = isAtelierActive ? atelierBanner?.linkUrl?.trim() : undefined;
 
   // 4. Bottom Salon CTA banner configuration (about-salon-cta)
   const salonBanner = banners["about-salon-cta"];
   const isSalonActive = salonBanner?.isActive !== false;
-  const salonDesktop = salonBanner?.desktopUrl?.trim() || MAISON_SALON_CTA.defaultMediaUrl;
-  const salonMobile = salonBanner?.mobileUrl?.trim() || salonDesktop;
+  const { desktopUrl: salonDesktop, mobileUrl: salonMobile } = normalizeBannerPair(
+    salonBanner?.desktopUrl,
+    salonBanner?.mobileUrl,
+    MAISON_SALON_CTA.defaultMediaUrl
+  );
   const salonLink = salonBanner?.linkUrl?.trim() || MAISON_SALON_CTA.primaryButtonHref;
   const salonIsVideo = isVideoMedia(salonDesktop, salonBanner?.mediaType || "image");
 
@@ -103,14 +112,22 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
             className="absolute inset-0 w-full h-[115%] -top-[7%] select-none pointer-events-none"
           >
             {heroIsVideo ? (
-              <video
-                src={heroDesktop}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover object-center"
-              />
+              <>
+                <LazyVideo
+                  src={heroDesktop}
+                  priority
+                  viewport="desktop"
+                  wrapperClassName="hidden md:block relative w-full h-full bg-[#1C1713] overflow-hidden"
+                  className="w-full h-full object-cover object-center"
+                />
+                <LazyVideo
+                  src={heroMobile}
+                  priority
+                  viewport="mobile"
+                  wrapperClassName="md:hidden relative w-full h-full bg-[#1C1713] overflow-hidden"
+                  className="w-full h-full object-cover object-center"
+                />
+              </>
             ) : (
               <picture className="w-full h-full">
                 {heroMobile && (
@@ -119,6 +136,9 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                 <img
                   src={heroDesktop}
                   alt="Horologe Royale Atelier Staging"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full h-full object-cover object-center"
                 />
               </picture>
@@ -217,14 +237,20 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                   {heritageLink ? (
                     <Link href={heritageLink} className="block w-full h-full relative">
                       {heritageIsVideo ? (
-                        <video
-                          src={heritageDesktop}
-                          autoPlay
-                          muted
-                          loop
-                          playsInline
-                          className="w-full h-full object-cover object-center scale-105 group-hover:scale-110 transition-transform duration-1000 ease-out"
-                        />
+                        <>
+                          <LazyVideo
+                            src={heritageDesktop}
+                            viewport="desktop"
+                            wrapperClassName="hidden md:block relative w-full h-full bg-[#EFE8DD] overflow-hidden"
+                            className="w-full h-full object-cover object-center scale-105 group-hover:scale-110 transition-transform duration-1000 ease-out"
+                          />
+                          <LazyVideo
+                            src={heritageMobile}
+                            viewport="mobile"
+                            wrapperClassName="md:hidden relative w-full h-full bg-[#EFE8DD] overflow-hidden"
+                            className="w-full h-full object-cover object-center scale-105 group-hover:scale-110 transition-transform duration-1000 ease-out"
+                          />
+                        </>
                       ) : (
                         <picture className="w-full h-full block">
                           {heritageMobile && (
@@ -233,20 +259,28 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                           <img
                             src={heritageDesktop}
                             alt="Horologe Royale Atelier Bench"
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover object-center scale-105 group-hover:scale-110 transition-transform duration-1000 ease-out"
                           />
                         </picture>
                       )}
                     </Link>
                   ) : heritageIsVideo ? (
-                    <video
-                      src={heritageDesktop}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      className="w-full h-full object-cover object-center scale-105 group-hover:scale-110 transition-transform duration-1000 ease-out"
-                    />
+                    <>
+                      <LazyVideo
+                        src={heritageDesktop}
+                        viewport="desktop"
+                        wrapperClassName="hidden md:block relative w-full h-full bg-[#EFE8DD] overflow-hidden"
+                        className="w-full h-full object-cover object-center scale-105 group-hover:scale-110 transition-transform duration-1000 ease-out"
+                      />
+                      <LazyVideo
+                        src={heritageMobile}
+                        viewport="mobile"
+                        wrapperClassName="md:hidden relative w-full h-full bg-[#EFE8DD] overflow-hidden"
+                        className="w-full h-full object-cover object-center scale-105 group-hover:scale-110 transition-transform duration-1000 ease-out"
+                      />
+                    </>
                   ) : (
                     <picture className="w-full h-full block">
                       {heritageMobile && (
@@ -255,6 +289,8 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                       <img
                         src={heritageDesktop}
                         alt="Horologe Royale Atelier Bench"
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover object-center scale-105 group-hover:scale-110 transition-transform duration-1000 ease-out"
                       />
                     </picture>
@@ -326,14 +362,20 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                     className="absolute inset-0 w-full h-[115%] -top-[7.5%]"
                   >
                     {atelierIsVideo ? (
-                      <video
-                        src={atelierDesktop}
-                        autoPlay
-                        muted
-                        loop
-                        playsInline
-                        className="w-full h-full object-cover object-center"
-                      />
+                      <>
+                        <LazyVideo
+                          src={atelierDesktop}
+                          viewport="desktop"
+                          wrapperClassName="hidden md:block relative w-full h-full bg-[#1C1713] overflow-hidden"
+                          className="w-full h-full object-cover object-center"
+                        />
+                        <LazyVideo
+                          src={atelierMobile}
+                          viewport="mobile"
+                          wrapperClassName="md:hidden relative w-full h-full bg-[#1C1713] overflow-hidden"
+                          className="w-full h-full object-cover object-center"
+                        />
+                      </>
                     ) : (
                       <picture className="w-full h-full">
                         {atelierMobile && (
@@ -342,6 +384,8 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                         <img
                           src={atelierDesktop}
                           alt="Atelier Horology Calibration"
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover object-center"
                         />
                       </picture>
@@ -363,14 +407,20 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                     className="absolute inset-0 w-full h-[115%] -top-[7.5%]"
                   >
                     {atelierIsVideo ? (
-                      <video
-                        src={atelierDesktop}
-                        autoPlay
-                        muted
-                        loop
-                        playsInline
-                        className="w-full h-full object-cover object-center"
-                      />
+                      <>
+                        <LazyVideo
+                          src={atelierDesktop}
+                          viewport="desktop"
+                          wrapperClassName="hidden md:block relative w-full h-full bg-[#1C1713] overflow-hidden"
+                          className="w-full h-full object-cover object-center"
+                        />
+                        <LazyVideo
+                          src={atelierMobile}
+                          viewport="mobile"
+                          wrapperClassName="md:hidden relative w-full h-full bg-[#1C1713] overflow-hidden"
+                          className="w-full h-full object-cover object-center"
+                        />
+                      </>
                     ) : (
                       <picture className="w-full h-full">
                         {atelierMobile && (
@@ -379,6 +429,8 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                         <img
                           src={atelierDesktop}
                           alt="Atelier Horology Calibration"
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover object-center"
                         />
                       </picture>
@@ -422,14 +474,20 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
               {salonDesktop && (
                 <div className="absolute inset-0 select-none pointer-events-none">
                   {salonIsVideo ? (
-                    <video
-                      src={salonDesktop}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="w-full h-full object-cover object-right"
-                    />
+                    <>
+                      <LazyVideo
+                        src={salonDesktop}
+                        viewport="desktop"
+                        wrapperClassName="hidden md:block relative w-full h-full bg-[#1C1713] overflow-hidden"
+                        className="w-full h-full object-cover object-right"
+                      />
+                      <LazyVideo
+                        src={salonMobile}
+                        viewport="mobile"
+                        wrapperClassName="md:hidden relative w-full h-full bg-[#1C1713] overflow-hidden"
+                        className="w-full h-full object-cover object-right"
+                      />
+                    </>
                   ) : (
                     <picture className="w-full h-full">
                       {salonMobile && (
@@ -438,6 +496,8 @@ export default function AboutUsClientView({ banners = {} }: AboutUsClientViewPro
                       <img
                         src={salonDesktop}
                         alt="Horologe Royale Boutique Invitation"
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover object-right"
                       />
                     </picture>

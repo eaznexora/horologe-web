@@ -7,6 +7,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BannerLink from "@/components/BannerLink";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 const BoutiqueMap = dynamic(() => import("@/components/concierge/BoutiqueMap"), {
   ssr: false,
@@ -137,12 +138,18 @@ export default function ConciergePage() {
       "Horologe Royale by Watch Care, Shop No 7A, Old Oriental Building, Mahatma Gandhi Road, Fort, Mumbai 400001"
     )}`;
 
-  const heroDesktop = banners["concierge-hero"]?.desktopUrl || "/assets/categories-hero.png";
-  const activeConciergeHero = (isMobile && banners["concierge-hero"]?.mobileUrl) || heroDesktop;
+  const heroDesktop = normalizeMediaUrl(banners["concierge-hero"]?.desktopUrl, "/assets/categories-hero.png");
+  const activeConciergeHero = normalizeMediaUrl(
+    isMobile ? banners["concierge-hero"]?.mobileUrl : undefined,
+    heroDesktop
+  );
   const heroLink = banners["concierge-hero"]?.linkUrl?.trim();
 
-  const boutiqueDesktop = banners["concierge-boutique"]?.desktopUrl || "/assets/horologe store 1.png";
-  const activeConciergeBoutique = (isMobile && banners["concierge-boutique"]?.mobileUrl) || boutiqueDesktop;
+  const boutiqueDesktop = normalizeMediaUrl(banners["concierge-boutique"]?.desktopUrl, "/assets/horologe store 1.png");
+  const activeConciergeBoutique = normalizeMediaUrl(
+    isMobile ? banners["concierge-boutique"]?.mobileUrl : undefined,
+    boutiqueDesktop
+  );
   const boutiqueLink = banners["concierge-boutique"]?.linkUrl?.trim();
 
   const subjectRef = useRef<HTMLDivElement>(null);

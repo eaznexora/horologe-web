@@ -97,6 +97,8 @@ export default function WatchGallery({
                 <img
                   src={imgSrc}
                   alt={`${watchName} thumbnail ${idx + 1}`}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover rounded-none"
                   onError={(e) => {
                     const target = e.currentTarget;
@@ -134,6 +136,9 @@ export default function WatchGallery({
                 <img
                   src={src}
                   alt={`${watchName} - View ${idx + 1}`}
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  fetchPriority={idx === 0 ? "high" : "auto"}
+                  decoding="async"
                   className="w-full h-full object-cover select-none"
                   onError={(e) => {
                     const target = e.currentTarget;
