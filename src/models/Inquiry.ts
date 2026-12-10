@@ -23,7 +23,18 @@ export interface ISourcingSpecs {
   notes?: string;
 }
 
-export type InquiryType = 'watch' | 'general' | 'bespoke_sourcing';
+export interface IValuationDetails {
+  valuationRef?: string;
+  brand: string;
+  model: string;
+  condition?: string;
+  boxIncluded?: string;
+  papersIncluded?: string;
+  details?: string;
+  photos?: string[];
+}
+
+export type InquiryType = 'watch' | 'general' | 'bespoke_sourcing' | 'sell_valuation';
 
 export interface IInquiry {
   _id?: mongoose.Types.ObjectId;
@@ -37,6 +48,7 @@ export interface IInquiry {
   message: string;
   timepiece?: IInquiryTimepiece;
   sourcingSpecs?: ISourcingSpecs | null;
+  valuationDetails?: IValuationDetails | null;
   status: 'new' | 'in_review' | 'resolved';
   adminNotes?: string;
   createdAt: Date;
@@ -72,11 +84,25 @@ const SourcingSpecsSchema = new Schema<ISourcingSpecs>(
   { _id: false }
 );
 
+const ValuationDetailsSchema = new Schema<IValuationDetails>(
+  {
+    valuationRef: { type: String, default: '', trim: true, uppercase: true, index: true },
+    brand: { type: String, default: '', trim: true },
+    model: { type: String, default: '', trim: true },
+    condition: { type: String, default: '', trim: true },
+    boxIncluded: { type: String, default: '', trim: true },
+    papersIncluded: { type: String, default: '', trim: true },
+    details: { type: String, default: '', trim: true },
+    photos: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
 const InquirySchema = new Schema<IInquiry>(
   {
     type: {
       type: String,
-      enum: ['watch', 'general', 'bespoke_sourcing'],
+      enum: ['watch', 'general', 'bespoke_sourcing', 'sell_valuation'],
       default: 'general',
       index: true,
     },
@@ -96,6 +122,7 @@ const InquirySchema = new Schema<IInquiry>(
     message: { type: String, required: true, trim: true },
     timepiece: { type: InquiryTimepieceSchema, default: null },
     sourcingSpecs: { type: SourcingSpecsSchema, default: null },
+    valuationDetails: { type: ValuationDetailsSchema, default: null },
     status: {
       type: String,
       enum: ['new', 'in_review', 'resolved'],

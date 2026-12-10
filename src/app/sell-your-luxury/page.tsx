@@ -147,6 +147,9 @@ function CustomSelect({
 
 export default function SellYourLuxuryPage() {
   // Form State
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [brand, setBrand] = useState("");
   const [model, setModel] = useState("");
   const [condition, setCondition] = useState("");
@@ -172,6 +175,19 @@ export default function SellYourLuxuryPage() {
       .then((data) => {
         if (data?.success && data?.banners) {
           setBanners(data.banners);
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.authenticated && data?.user) {
+          const u = data.user;
+          if (u.name) setFullName((prev) => prev || u.name);
+          if (u.email) setEmail((prev) => prev || u.email);
+          const resolvedPhone = u.phone || u.mobile;
+          if (resolvedPhone) setPhone((prev) => prev || resolvedPhone);
         }
       })
       .catch(() => {});
@@ -237,11 +253,23 @@ export default function SellYourLuxuryPage() {
   };
 
   // Form Submit Handler
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     closeDropdown();
     setFormError("");
 
+    if (!fullName.trim()) {
+      setFormError("Please enter your full name.");
+      return;
+    }
+    if (!phone.trim() || phone.trim().replace(/\D/g, "").length < 8) {
+      setFormError("Please enter a valid telephone or WhatsApp number.");
+      return;
+    }
+    if (!email.trim() || !email.includes("@")) {
+      setFormError("Please enter a valid email address.");
+      return;
+    }
     if (!brand) {
       setFormError("Please select a brand.");
       return;
@@ -265,12 +293,69 @@ export default function SellYourLuxuryPage() {
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      const generatedRef = `HR-VAL-${Math.floor(100000 + Math.random() * 900000)}`;
+    try {
+      let uploadedPhotoUrls: string[] = [];
+      if (photos.length > 0) {
+        uploadedPhotoUrls = await Promise.all(
+          photos.map(async (item) => {
+            const fd = new FormData();
+            fd.append("file", item.file);
+            const uploadRes = await fetch("/api/inquiries/upload-photo", {
+              method: "POST",
+              body: fd,
+            });
+            const uploadData = await uploadRes.json().catch(() => null);
+            if (!uploadRes.ok || !uploadData?.success || !uploadData?.url) {
+              throw new Error(
+                uploadData?.error || "Failed to upload one of your watch photographs."
+              );
+            }
+            return uploadData.url as string;
+          })
+        );
+      }
+
+      const res = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "sell_valuation",
+          name: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim(),
+          subject: `Sell Valuation Request: ${brand} ${model.trim()}`,
+          valuationDetails: {
+            brand,
+            model: model.trim(),
+            condition,
+            boxIncluded,
+            papersIncluded,
+            details: details.trim(),
+            photos: uploadedPhotoUrls,
+          },
+        }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(
+          data?.error || "Unable to transmit your valuation request right now."
+        );
+      }
+
+      const generatedRef =
+        data.referenceId ||
+        data.inquiry?.valuationDetails?.valuationRef ||
+        `HR-VAL-${Math.floor(100000 + Math.random() * 900000)}`;
       setReferenceId(generatedRef);
-      setIsSubmitting(false);
       setIsSuccessModalOpen(true);
-    }, 800);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to submit valuation request.";
+      setFormError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetForm = () => {
@@ -365,7 +450,56 @@ export default function SellYourLuxuryPage() {
 
             {/* Valuation Intake Form */}
             <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-4.5">
-              
+              {/* 0. COLLECTOR CONTACT DETAILS */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 relative z-10">
+                <div>
+                  <label className="block text-[11px] sm:text-[11.5px] uppercase tracking-[0.08em] font-medium text-[#7C7064] mb-1.5">
+                    FULL NAME *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    onFocus={closeDropdown}
+                    placeholder="Your Full Name"
+                    className="w-full bg-[#F4ECE2]/80 border border-[#E2D6C5] text-[#2C241E] placeholder-[#A5998B] rounded-md px-3.5 py-3 focus:border-[#5C4529] focus:bg-[#FAF7F2] focus:outline-none text-sm transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] sm:text-[11.5px] uppercase tracking-[0.08em] font-medium text-[#7C7064] mb-1.5">
+                    PHONE / WHATSAPP *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) =>
+                      setPhone(e.target.value.replace(/[^0-9+\s-]/g, ""))
+                    }
+                    onFocus={closeDropdown}
+                    placeholder="+91 98200 12345"
+                    className="w-full bg-[#F4ECE2]/80 border border-[#E2D6C5] text-[#2C241E] placeholder-[#A5998B] rounded-md px-3.5 py-3 focus:border-[#5C4529] focus:bg-[#FAF7F2] focus:outline-none text-sm transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] sm:text-[11.5px] uppercase tracking-[0.08em] font-medium text-[#7C7064] mb-1.5">
+                    EMAIL ADDRESS *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onFocus={closeDropdown}
+                    placeholder="collector@domain.com"
+                    className="w-full bg-[#F4ECE2]/80 border border-[#E2D6C5] text-[#2C241E] placeholder-[#A5998B] rounded-md px-3.5 py-3 focus:border-[#5C4529] focus:bg-[#FAF7F2] focus:outline-none text-sm transition-colors"
+                  />
+                </div>
+              </div>
+
               {/* 1. CUSTOM BRAND DROPDOWN */}
               <CustomSelect
                 label="BRAND"

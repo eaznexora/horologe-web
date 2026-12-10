@@ -44,18 +44,29 @@ export async function GET(req: NextRequest) {
         { 'timepiece.reference': { $regex: search, $options: 'i' } },
         { 'sourcingSpecs.brandModel': { $regex: search, $options: 'i' } },
         { 'sourcingSpecs.reference': { $regex: search, $options: 'i' } },
+        { 'valuationDetails.valuationRef': { $regex: search, $options: 'i' } },
+        { 'valuationDetails.brand': { $regex: search, $options: 'i' } },
+        { 'valuationDetails.model': { $regex: search, $options: 'i' } },
       ];
     }
 
-    const [inquiries, totalCount, watchCount, generalCount, bespokeCount, newCount] =
-      await Promise.all([
-        Inquiry.find(query).sort({ createdAt: -1 }).lean(),
-        Inquiry.countDocuments({}),
-        Inquiry.countDocuments({ type: 'watch' }),
-        Inquiry.countDocuments({ type: 'general' }),
-        Inquiry.countDocuments({ type: 'bespoke_sourcing' }),
-        Inquiry.countDocuments({ status: 'new' }),
-      ]);
+    const [
+      inquiries,
+      totalCount,
+      watchCount,
+      generalCount,
+      bespokeCount,
+      valuationCount,
+      newCount,
+    ] = await Promise.all([
+      Inquiry.find(query).sort({ createdAt: -1 }).lean(),
+      Inquiry.countDocuments({}),
+      Inquiry.countDocuments({ type: 'watch' }),
+      Inquiry.countDocuments({ type: 'general' }),
+      Inquiry.countDocuments({ type: 'bespoke_sourcing' }),
+      Inquiry.countDocuments({ type: 'sell_valuation' }),
+      Inquiry.countDocuments({ status: 'new' }),
+    ]);
 
     return NextResponse.json(
       {
@@ -66,6 +77,7 @@ export async function GET(req: NextRequest) {
           watchCount,
           generalCount,
           bespokeCount,
+          valuationCount,
           newCount,
         },
       },

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Phone, Globe, ChevronDown } from "lucide-react";
+import { Phone, Mail, ChevronDown } from "lucide-react";
 import { buildWhatsAppUrl, buildTelUrl } from "@/lib/siteSettingsHelpers";
 
 interface FooterProps {
@@ -122,7 +122,7 @@ export default function Footer({
             href={`mailto:${siteSettings.footerEmail || "info@horologe.com"}`}
             className="flex items-center gap-2 hover:text-[#1F1914] transition-colors"
           >
-            <Globe size={15} className="text-[#3E342B]" />
+            <Mail size={15} className="text-[#3E342B]" />
             <span>{siteSettings.footerEmail || "info@horologe.com"}</span>
           </a>
         </div>
@@ -166,10 +166,10 @@ export default function Footer({
             className="flex items-center justify-center gap-2.5 pt-1.5 pb-0.5 text-[15.8px] font-normal tracking-wide hover:opacity-80 transition-opacity"
           >
             <svg
-              className="w-[19px] h-[19px] fill-[#765733] shrink-0"
+              className="w-[18px] h-[18px] fill-[#765733] shrink-0"
               viewBox="0 0 24 24"
             >
-              <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 3.95-3.56c-.6 1.11-1.06 2.31-1.38 3.56zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-3.95 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z" />
+              <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
             </svg>
             <span>{siteSettings.footerEmail || "info@horologe.com"}</span>
           </a>

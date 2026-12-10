@@ -21,7 +21,9 @@ import {
   Filter,
   Watch,
   User,
+  Camera,
 } from "lucide-react";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 // INR Formatter
 function formatINR(val: number): string {
@@ -82,9 +84,20 @@ interface SourcingSpecs {
   notes?: string;
 }
 
+interface ValuationDetails {
+  valuationRef?: string;
+  brand?: string;
+  model?: string;
+  condition?: string;
+  boxIncluded?: string;
+  papersIncluded?: string;
+  details?: string;
+  photos?: string[];
+}
+
 interface InquiryRecord {
   _id: string;
-  type: "watch" | "general" | "bespoke_sourcing";
+  type: "watch" | "general" | "bespoke_sourcing" | "sell_valuation";
   dossierRef?: string;
   name: string;
   email: string;
@@ -93,6 +106,7 @@ interface InquiryRecord {
   message: string;
   timepiece?: InquiryTimepiece | null;
   sourcingSpecs?: SourcingSpecs | null;
+  valuationDetails?: ValuationDetails | null;
   status: "new" | "in_review" | "resolved";
   adminNotes?: string;
   createdAt: string;
@@ -104,6 +118,7 @@ interface InquiryCounts {
   watchCount: number;
   generalCount: number;
   bespokeCount?: number;
+  valuationCount?: number;
   newCount: number;
 }
 
@@ -114,13 +129,16 @@ export default function AdminInquiriesPage() {
     watchCount: 0,
     generalCount: 0,
     bespokeCount: 0,
+    valuationCount: 0,
     newCount: 0,
   });
 
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState<"all" | "watch" | "general" | "bespoke_sourcing">("all");
+  const [selectedType, setSelectedType] = useState<
+    "all" | "watch" | "general" | "bespoke_sourcing" | "sell_valuation"
+  >("all");
   const [selectedStatus, setSelectedStatus] = useState<"all" | "new" | "in_review" | "resolved">("all");
 
   // Deletion Modal
@@ -254,6 +272,15 @@ export default function AdminInquiriesPage() {
       message = `Greetings ${inquiry.name}, this is the Private Concierge at Horologe Royale regarding your Bespoke Sourcing Dossier${
         inquiry.dossierRef ? ` (${inquiry.dossierRef})` : ""
       } for the ${watchTitle}. Our specialists are reviewing global vault allocations for your specifications.${dossierLink}`;
+    } else if (inquiry.type === "sell_valuation" && inquiry.valuationDetails) {
+      const watchName =
+        [inquiry.valuationDetails.brand, inquiry.valuationDetails.model]
+          .filter(Boolean)
+          .join(" ") || "your timepiece";
+      const refTag = inquiry.valuationDetails.valuationRef
+        ? ` (Ref. ${inquiry.valuationDetails.valuationRef})`
+        : "";
+      message = `Greetings ${inquiry.name}, this is the Private Appraisal & Acquisition Desk at Horologe Royale regarding your valuation request${refTag} for your ${watchName}. Our senior horologists have reviewed your watch details and would be pleased to share our evaluation.`;
     } else if (inquiry.type === "watch" && inquiry.timepiece) {
       message = `Greetings ${inquiry.name}, this is the Private Boutique Concierge at Horologe Royale regarding your inquiry on the ${inquiry.timepiece.title} (Ref. ${inquiry.timepiece.reference || "HR-VAULT"}). How may we assist you with private viewing or bespoke acquisitions today?`;
     } else {
@@ -427,6 +454,18 @@ export default function AdminInquiriesPage() {
             <Sparkles size={13} />
             <span>Bespoke Sourcing ({counts.bespokeCount || 0})</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setSelectedType("sell_valuation")}
+            className={`px-4 py-2 text-xs uppercase tracking-[0.18em] font-semibold rounded-none transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+              selectedType === "sell_valuation"
+                ? "bg-[#2C241E] text-[#FAF6F0]"
+                : "bg-transparent text-[#7A6C5E] hover:text-[#2C241E] hover:bg-white/50"
+            }`}
+          >
+            <Camera size={13} />
+            <span>Sell / Valuation ({counts.valuationCount || 0})</span>
+          </button>
         </div>
 
         {/* Search & Status Controls */}
@@ -493,6 +532,7 @@ export default function AdminInquiriesPage() {
           {inquiries.map((inquiry) => {
             const isWatch = inquiry.type === "watch";
             const isBespoke = inquiry.type === "bespoke_sourcing";
+            const isValuation = inquiry.type === "sell_valuation";
             const sanitizedPhone = sanitizeWhatsAppNumber(inquiry.phone);
 
             return (
@@ -511,6 +551,11 @@ export default function AdminInquiriesPage() {
                             <Sparkles size={11} className="text-[#C9A86A]" />
                             BESPOKE SOURCING
                           </span>
+                        ) : isValuation ? (
+                          <span className="bg-[#6E4F2E] text-[#FAF6F0] border border-[#9D7E50]/40 rounded-none px-2.5 py-0.5 text-[10px] uppercase font-semibold font-sans tracking-[0.16em] flex items-center gap-1.5 shadow-2xs">
+                            <Camera size={11} />
+                            SELL VALUATION
+                          </span>
                         ) : isWatch ? (
                           <span className="bg-[#5C4529] text-[#FAF6F0] rounded-none px-2.5 py-0.5 text-[10px] uppercase font-semibold font-sans tracking-[0.16em] flex items-center gap-1.5 shadow-2xs">
                             <Watch size={11} />
@@ -520,6 +565,12 @@ export default function AdminInquiriesPage() {
                           <span className="bg-[#EFE8DD] text-[#2C241E] border border-[#DFCFC0] rounded-none px-2.5 py-0.5 text-[10px] uppercase font-semibold font-sans tracking-[0.16em] flex items-center gap-1.5">
                             <Mail size={11} />
                             CONCIERGE INQUIRY
+                          </span>
+                        )}
+
+                        {isValuation && inquiry.valuationDetails?.valuationRef && (
+                          <span className="bg-[#EFE8DD] text-[#5C4529] border border-[#5C4529]/30 rounded-none px-2.5 py-0.5 text-[10px] font-['Times_New_Roman',serif] font-semibold tracking-wider">
+                            {inquiry.valuationDetails.valuationRef}
                           </span>
                         )}
 
@@ -743,6 +794,113 @@ export default function AdminInquiriesPage() {
                             {inquiry.sourcingSpecs.notes}
                           </div>
                         )}
+                      </div>
+                    )}
+
+                    {/* If Sell Valuation: Watch Appraisal Details & Uploaded Photos */}
+                    {isValuation && inquiry.valuationDetails && (
+                      <div className="bg-white/75 border border-[#DFCFC0] p-3.5 rounded-none space-y-3">
+                        <div className="flex items-center justify-between border-b border-[#DFCFC0]/70 pb-1.5">
+                          <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#5C4529]">
+                            Sell Valuation Submission
+                          </span>
+                          {inquiry.valuationDetails.valuationRef && (
+                            <span className="text-[10px] font-['Times_New_Roman',serif] font-semibold text-[#5C4529]">
+                              Ref. {inquiry.valuationDetails.valuationRef}
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                          {inquiry.valuationDetails.brand && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Brand
+                              </span>
+                              <span className="font-medium text-[#2C241E]">
+                                {inquiry.valuationDetails.brand}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.valuationDetails.model && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Model
+                              </span>
+                              <span className="font-medium text-[#2C241E]">
+                                {inquiry.valuationDetails.model}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.valuationDetails.condition && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Condition
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.valuationDetails.condition}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.valuationDetails.boxIncluded && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Box Included
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.valuationDetails.boxIncluded}
+                              </span>
+                            </div>
+                          )}
+                          {inquiry.valuationDetails.papersIncluded && (
+                            <div>
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Papers Included
+                              </span>
+                              <span className="text-[#2C241E]">
+                                {inquiry.valuationDetails.papersIncluded}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        {inquiry.valuationDetails.details && (
+                          <div className="pt-1.5 border-t border-[#DFCFC0]/60 text-xs text-[#3E342B]">
+                            <span className="text-[9px] uppercase tracking-wider text-[#8C7A6B] mr-1.5">
+                              Additional Details:
+                            </span>
+                            {inquiry.valuationDetails.details}
+                          </div>
+                        )}
+                        {Array.isArray(inquiry.valuationDetails.photos) &&
+                          inquiry.valuationDetails.photos.length > 0 && (
+                            <div className="pt-2 border-t border-[#DFCFC0]/60 space-y-1.5">
+                              <span className="block text-[9px] uppercase tracking-wider text-[#8C7A6B]">
+                                Submitted Watch Photographs ({inquiry.valuationDetails.photos.length})
+                              </span>
+                              <div className="flex flex-wrap gap-2">
+                                {inquiry.valuationDetails.photos.map((photoPath, idx) => {
+                                  const resolvedSrc = normalizeMediaUrl(photoPath, photoPath);
+                                  return (
+                                    <a
+                                      key={`${photoPath}-${idx}`}
+                                      href={resolvedSrc}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block w-16 h-16 border border-[#DFCFC0] hover:border-[#5C4529] bg-white overflow-hidden transition-colors"
+                                      title={`View submitted photograph ${idx + 1}`}
+                                    >
+                                      <img
+                                        src={resolvedSrc}
+                                        alt={`Submitted watch ${idx + 1}`}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </a>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                       </div>
                     )}
 
