@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 import {
   ShieldCheck,
   Truck,
@@ -269,7 +269,7 @@ function CheckoutContent() {
                 reference: tp.keySpecs?.[0]?.value || tp.slug.toUpperCase(),
                 price: Number(tp.price) || 2000000,
                 conditionBadge: tp.conditionBadge || "Certified Pre-Owned",
-                image: tp.images?.[0] || "/assets/Rolex Daytona.png",
+                image: normalizeProductImageUrl(tp.images?.[0] || "/assets/Rolex Daytona.png"),
               });
               setIsLoadingTimepiece(false);
               return;
@@ -297,7 +297,7 @@ function CheckoutContent() {
                 reference: first.reference || "116508",
                 price: Number(first.price) || 2000000,
                 conditionBadge: first.conditionBadge || "Certified Vault Grade",
-                image: first.image || "/assets/Rolex Daytona.png",
+                image: normalizeProductImageUrl(first.image || "/assets/Rolex Daytona.png"),
               });
               setIsLoadingTimepiece(false);
               return;
@@ -496,7 +496,7 @@ function CheckoutContent() {
               model: timepiece.model || timepiece.name,
               reference: timepiece.reference || timepiece.slug,
               price: timepiece.price,
-              image: timepiece.image,
+              image: normalizeProductImageUrl(timepiece.image),
             },
           ],
         }),
@@ -1381,7 +1381,7 @@ function CheckoutContent() {
                     </div>
                     <div>
                       <span className="font-semibold text-xs sm:text-sm text-[#2C241E] uppercase tracking-wide block">
-                        Insured Armored Courier (Malca-Amit / Ferrari Group)
+                        Insured Armored Courier
                       </span>
                       <p className="text-xs text-[#6C5E52] mt-1 leading-relaxed">
                         Dedicated door-to-door transit with armed courier security and full transit coverage.
@@ -1546,11 +1546,19 @@ function CheckoutContent() {
                 <div className="pb-5 border-b border-[#DFCFC0] mb-5">
                   <div className="flex gap-4 items-start">
                     <div className="w-20 h-20 bg-[#F5EFE6] border border-[#DFCFC0] rounded-none shrink-0 overflow-hidden relative">
-                      <Image
-                        src={timepiece.image}
+                      <img
+                        src={normalizeProductImageUrl(timepiece.image)}
                         alt={timepiece.name}
-                        fill
-                        className="object-contain p-1"
+                        loading="eager"
+                        decoding="async"
+                        className="w-full h-full object-contain p-1"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (!target.dataset.fallbackApplied) {
+                            target.dataset.fallbackApplied = "true";
+                            target.src = "/logo.png";
+                          }
+                        }}
                       />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -1803,7 +1811,7 @@ function CheckoutContent() {
                   <div className="flex justify-between pt-1">
                     <span className="text-[#8C7A6B] uppercase tracking-wider text-[11px]">Delivery Mode</span>
                     <span className="font-medium text-[#5C4529]">
-                      Insured Armored Courier (Malca-Amit / Ferrari Group)
+                      Insured Armored Courier
                     </span>
                   </div>
                 </div>

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import AccountSidebar from "./AccountSidebar";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 
 const formatINR = (val: number) => "₹" + Number(val || 0).toLocaleString("en-IN");
 
@@ -105,7 +106,7 @@ export default function ClientOrdersView({
               productName: o.items?.[0]?.name || "Horologe Royale Certified Timepiece",
               specsLine1: o.items?.[0]?.specs || (o.items?.[0]?.brand ? `${o.items?.[0]?.brand} ${o.items?.[0]?.model || ""}`.trim() : "Authenticated Vault Storage"),
               specsLine2: o.items?.[0]?.reference || o.items?.[0]?.brand || "Master Collection",
-              image: o.items?.[0]?.image || "/assets/admin-hero-watch.jpg",
+              image: normalizeProductImageUrl(o.items?.[0]?.image || "/assets/admin-hero-watch.jpg"),
               deliveryLabel: String(o.fulfillmentStatus || "").toLowerCase() === "delivered" ? "Delivered on" : "Delivery Status",
               deliveryDate: o.updatedAt
                 ? new Date(o.updatedAt).toLocaleDateString("en-GB", {
@@ -413,9 +414,18 @@ export default function ClientOrdersView({
                       <div className="flex items-center gap-4 pr-6 lg:pr-8 min-w-0">
                         <div className="w-16 h-16 bg-[#EDE3D7] border border-[#DECFC0] rounded-[4px] overflow-hidden flex items-center justify-center shrink-0">
                           <img
-                            src={order.image}
+                            src={normalizeProductImageUrl(order.image)}
                             alt={order.productName}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-contain p-1.5"
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              if (!target.dataset.fallbackApplied) {
+                                target.dataset.fallbackApplied = "true";
+                                target.src = "/logo.png";
+                              }
+                            }}
                           />
                         </div>
                         <div className="min-w-0">
@@ -496,9 +506,18 @@ export default function ClientOrdersView({
                     <div className="flex items-center gap-3.5">
                       <div className="w-16 h-16 bg-[#EDE3D7] border border-[#DECFC0] rounded-[4px] overflow-hidden flex items-center justify-center shrink-0">
                         <img
-                          src={order.image}
+                          src={normalizeProductImageUrl(order.image)}
                           alt={order.productName}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-contain p-1.5"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (!target.dataset.fallbackApplied) {
+                              target.dataset.fallbackApplied = "true";
+                              target.src = "/logo.png";
+                            }
+                          }}
                         />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -613,9 +632,16 @@ export default function ClientOrdersView({
             <div className="flex items-center gap-4 py-3 bg-[#EFE7DE]/70 border border-[#D4C6B3]/60 p-4 mb-5">
               <div className="w-16 h-16 bg-[#E8DDD1] border border-[#D4C6B3]/60 rounded-xs overflow-hidden flex items-center justify-center shrink-0">
                 <img
-                  src={selectedOrder.image}
+                  src={normalizeProductImageUrl(selectedOrder.image)}
                   alt={selectedOrder.productName}
                   className="w-full h-full object-contain p-1"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (!target.dataset.fallbackApplied) {
+                      target.dataset.fallbackApplied = "true";
+                      target.src = "/logo.png";
+                    }
+                  }}
                 />
               </div>
               <div>

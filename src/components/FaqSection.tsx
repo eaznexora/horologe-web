@@ -28,7 +28,7 @@ const faqItems = [
     id: 4,
     question: "How are timepieces packaged and delivered across India?",
     answer:
-      "All shipments are fully insured and handled exclusively by specialized armored courier partners, including Brink's and Malca-Amit. Each delivery requires direct recipient ID verification and a recorded signature upon handover.",
+      "All shipments are fully insured and handled exclusively by specialized armored courier partners, including BVC Logistics and Sequel Logistics. Each delivery requires direct recipient ID verification and a recorded signature upon handover.",
   },
   {
     id: 5,

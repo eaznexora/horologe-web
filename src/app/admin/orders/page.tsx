@@ -20,6 +20,7 @@ import {
   Building,
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
+import { normalizeProductImageUrl } from "@/lib/imageUrl";
 
 interface OrderItemData {
   timepieceId?: string;
@@ -474,9 +475,18 @@ export default function AdminOrdersPage() {
                         <div className="flex items-center gap-2.5">
                           <div className="w-10 h-10 bg-[#FAF6F0] border border-[#D4C6B3] shrink-0 p-0.5 flex items-center justify-center">
                             <img
-                              src={firstItem?.image || "/logo.png"}
+                              src={normalizeProductImageUrl(firstItem?.image)}
                               alt={firstItem?.name || "Timepiece"}
+                              loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-contain"
+                              onError={(e) => {
+                                const target = e.currentTarget;
+                                if (!target.dataset.fallbackApplied) {
+                                  target.dataset.fallbackApplied = "true";
+                                  target.src = "/logo.png";
+                                }
+                              }}
                             />
                           </div>
                           <div className="min-w-0 max-w-[200px]">
@@ -710,9 +720,16 @@ export default function AdminOrdersPage() {
                     <div key={idx} className="flex items-center justify-between border-b border-[#EFE8DD] pb-2">
                       <div className="flex items-center gap-3">
                         <img
-                          src={it.image || "/logo.png"}
+                          src={normalizeProductImageUrl(it.image)}
                           alt={it.name}
                           className="w-10 h-10 object-contain border border-[#EFE8DD]"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (!target.dataset.fallbackApplied) {
+                              target.dataset.fallbackApplied = "true";
+                              target.src = "/logo.png";
+                            }
+                          }}
                         />
                         <div>
                           <p className="font-serif font-bold text-[#2C241E]">{it.name}</p>

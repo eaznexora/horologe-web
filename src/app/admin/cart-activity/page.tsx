@@ -246,7 +246,7 @@ export default function AdminCartActivityPage() {
     if (templateType === "viewing") {
       newText = `Greetings ${name}, this is the Private Concierge at Horologe Royale. We have prepared private viewing access for the ${title}${ref}. Would you like to reserve a private appointment at our Kala Ghoda Atelier or schedule a secure consultation?`;
     } else if (templateType === "delivery") {
-      newText = `Dear ${name}, the Directorate at Horologe Royale has cleared your portfolio for fully insured armored courier transit (Ferrari Group / Malca-Amit) for the ${title}${ref}. May we confirm your vault destination?`;
+      newText = `Dear ${name}, the Directorate at Horologe Royale has cleared your portfolio for fully insured armored courier transit for the ${title}${ref}. May we confirm your vault destination?`;
     } else if (templateType === "holding") {
       newText = `Hello ${name}, we noted your active reservation intent for the ${title}${ref}. Due to high collector demand, we can place a courtesy 24-hour vault reservation hold on this piece upon your confirmation.`;
     }

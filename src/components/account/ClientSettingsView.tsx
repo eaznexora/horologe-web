@@ -666,7 +666,7 @@ export default function ClientSettingsView({
                 <strong>Data Collection:</strong> We collect only necessary details to authenticate transactions, arrange insured bespoke courier delivery, and tailor personalized horological offerings.
               </p>
               <p>
-                <strong>Third Parties:</strong> We never sell or license client data. Disclosures occur solely with licensed armored delivery services (e.g. Malca-Amit, Ferrari Express) and compliance verification bodies.
+                <strong>Third Parties:</strong> We never sell or license client data. Disclosures occur solely with licensed armored delivery services (such as BVC Logistics and Sequel Logistics) and compliance verification bodies.
               </p>
               <p>
                 <strong>Right to Erasure:</strong> You retain the full legal right to request complete data extraction or permanent deletion of your profile at any time.
