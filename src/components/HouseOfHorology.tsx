@@ -1,21 +1,31 @@
-import Image from "next/image";
 import BannerLink from "@/components/BannerLink";
 import LazyVideo from "@/components/LazyVideo";
 import { isVideoMedia } from "@/lib/bannerMedia";
-
-const logos = [
-  "/assets/Rolex%20slider.png",
-  "/assets/Hublot%20slider.png",
-  "/assets/Omega%20slider.png",
-  "/assets/patek%20philip%20slider.png",
-  "/assets/Audemars%20piguet%20slider.png",
-];
+import { DEFAULT_BRAND_LOGOS, type BrandLogoItem } from "@/lib/brandLogos";
+import { normalizeMediaUrl } from "@/lib/imageUrl";
 
 interface HouseOfHorologyProps {
   banners?: Record<string, { desktopUrl?: string; mobileUrl?: string; linkUrl?: string; mediaType?: string }>;
+  brandLogos?: BrandLogoItem[];
 }
 
-export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) {
+export default function HouseOfHorology({
+  banners = {},
+  brandLogos = [],
+}: HouseOfHorologyProps) {
+  const activeLogos = (brandLogos && brandLogos.length > 0 ? brandLogos : DEFAULT_BRAND_LOGOS)
+    .filter((logo) => logo && logo.isActive !== false && Boolean(logo.imageUrl))
+    .map((logo) => ({
+      ...logo,
+      imageUrl: normalizeMediaUrl(logo.imageUrl),
+    }));
+
+  const resolvedLogos = activeLogos.length > 0 ? activeLogos : DEFAULT_BRAND_LOGOS;
+  // Repeat active logos inside each half-track so even 1–5 logos span wide desktop screens with zero gaps
+  const repeatCount = Math.max(1, Math.ceil(10 / resolvedLogos.length));
+  const halfTrackLogos = Array.from({ length: repeatCount }, () => resolvedLogos).flat();
+  const marqueeLogos = [...halfTrackLogos, ...halfTrackLogos];
+  const marqueeDurationSec = Math.max(22, Math.round(halfTrackLogos.length * 3.2));
   const hohSlot = banners?.["house-of-horology"];
   const hohSrc = hohSlot?.desktopUrl || "/assets/horologe%20store%201.png";
   const hohMedia = isVideoMedia(hohSrc, hohSlot?.mediaType) ? (
@@ -143,39 +153,29 @@ export default function HouseOfHorology({ banners = {} }: HouseOfHorologyProps) 
         </div>
       </div>
 
-      {/* Brand Logos Shelf */}
-      <div className="w-full bg-[#E7DDD2] border-t border-[#B5AEA1] border-b border-[#B5AEA1] overflow-hidden py-6 md:py-4 lg:py-5 relative z-30 md:-mt-6 lg:-mt-10">
-        {/* Desktop Static */}
-        <div className="hidden md:flex items-center justify-around px-8 lg:px-16 max-w-7xl mx-auto w-full">
-          {logos.map((logo, idx) => (
-            <div key={idx} className="relative h-10 sm:h-11 lg:h-12 xl:h-14 w-36 lg:w-48 xl:w-56">
-              <Image src={logo} alt="Brand Logo" fill loading="lazy" className="object-contain" />
+      {/* Brand Logos Shelf — Smooth Infinite Marquee on Desktop & Mobile */}
+      <div className="hr-brand-marquee-container w-full bg-[#E7DDD2] border-t border-b border-[#B5AEA1] overflow-hidden py-5 md:py-4 lg:py-5 relative z-30 md:-mt-6 lg:-mt-10">
+        <div
+          className="hr-brand-marquee-track"
+          style={{ ["--marquee-duration" as string]: `${marqueeDurationSec}s` }}
+        >
+          {marqueeLogos.map((logo, idx) => (
+            <div
+              key={`${logo._id || logo.name}-${idx}`}
+              className="relative flex-shrink-0 flex items-center justify-center h-[52px] md:h-11 lg:h-12 xl:h-14 w-[176px] sm:w-[192px] md:w-44 lg:w-48 xl:w-56 mx-2 md:mx-6 lg:mx-8"
+            >
+              <img
+                src={logo.imageUrl}
+                alt={logo.name || "Luxury Watchmaker"}
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                className="w-full h-full object-contain select-none"
+              />
             </div>
           ))}
         </div>
-
-        {/* Mobile Infinite Slider */}
-        <div className="flex md:hidden relative w-full overflow-hidden">
-          <div className="flex animate-marquee w-max items-center">
-            {[...logos, ...logos].map((logo, idx) => (
-              <div key={idx} className="relative h-[54px] w-[200px] -mx-4 flex-shrink-0">
-                <Image src={logo} alt="Brand Logo" fill loading="lazy" className="object-contain" />
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
-
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        .animate-marquee {
-          animation: marquee 15s linear infinite;
-        }
-      `}} />
     </section>
   );
 }

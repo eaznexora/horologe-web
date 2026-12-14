@@ -15,25 +15,52 @@ const FALLBACK_EXT_BY_MIME: Record<string, string> = {
   'image/gif': '.gif',
 };
 
+export interface OptimizeImageOptions {
+  /**
+   * When true, PNG inputs stay PNG (lossless compression without flattening)
+   * and WebP inputs use high alphaQuality so transparent logos stay razor-sharp.
+   */
+  preserveTransparency?: boolean;
+}
+
 /**
  * Automatically orients (EXIF), downscales oversized dimensions (> 1800px),
- * and re-encodes uploaded images as compact WebP (quality 82) via sharp.
+ * and re-encodes uploaded images cleanly via sharp without flattening transparency.
  * Falls back cleanly to the original buffer if sharp cannot decode the input.
  */
 export async function optimizeUploadedImageBuffer(
   inputBuffer: Buffer,
-  fallbackMimeType = 'image/jpeg'
+  fallbackMimeType = 'image/jpeg',
+  options: OptimizeImageOptions = {}
 ): Promise<OptimizedImageResult> {
   try {
-    const optimizedBuffer = await sharp(inputBuffer)
+    const normalizedMime = fallbackMimeType.toLowerCase();
+    const pipeline = sharp(inputBuffer)
       .rotate()
       .resize({
-        width: 1800,
-        height: 1800,
+        width: options.preserveTransparency ? 1200 : 1800,
+        height: options.preserveTransparency ? 1200 : 1800,
         fit: 'inside',
         withoutEnlargement: true,
+      });
+
+    if (options.preserveTransparency && normalizedMime === 'image/png') {
+      const optimizedPng = await pipeline
+        .png({ compressionLevel: 8, adaptiveFiltering: true })
+        .toBuffer();
+
+      return {
+        buffer: optimizedPng,
+        ext: '.png',
+        mimeType: 'image/png',
+      };
+    }
+
+    const optimizedBuffer = await pipeline
+      .webp({
+        quality: options.preserveTransparency ? 92 : 82,
+        alphaQuality: 100,
       })
-      .webp({ quality: 82 })
       .toBuffer();
 
     return {

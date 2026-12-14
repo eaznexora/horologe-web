@@ -1,4 +1,17 @@
 import mongoose, { Schema, Model } from 'mongoose';
+import {
+  DEFAULT_BRAND_LOGOS,
+  BrandLogoItem,
+  normalizeBrandLogosList,
+} from '@/lib/brandLogos';
+
+export interface IBrandLogo {
+  _id?: mongoose.Types.ObjectId;
+  name: string;
+  imageUrl: string;
+  order: number;
+  isActive: boolean;
+}
 
 export interface ISiteSettings {
   _id?: mongoose.Types.ObjectId;
@@ -27,9 +40,36 @@ export interface ISiteSettings {
   boutiqueLng: string;
   boutiqueMapUrl: string;
   footerUpdatedAt?: Date;
+  // 4. Homepage Brand Marquee Logos
+  brandLogos?: IBrandLogo[];
+  brandLogosSeeded?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
+
+const BrandLogoSchema = new Schema<IBrandLogo>(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    imageUrl: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    order: {
+      type: Number,
+      default: 0,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { _id: true }
+);
 
 const SiteSettingsSchema = new Schema<ISiteSettings>(
   {
@@ -149,6 +189,15 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
       type: Date,
       default: Date.now,
     },
+    // Homepage Brand Marquee Logos
+    brandLogos: {
+      type: [BrandLogoSchema],
+      default: [],
+    },
+    brandLogosSeeded: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -168,8 +217,35 @@ export const SiteSettings: Model<ISiteSettings> =
 export async function getSiteSettings(): Promise<ISiteSettings> {
   let settings = await SiteSettings.findOne({ key: 'global' });
   if (!settings) {
-    settings = await SiteSettings.create({ key: 'global' });
+    settings = await SiteSettings.create({
+      key: 'global',
+      brandLogos: DEFAULT_BRAND_LOGOS.map((item) => ({ ...item })),
+      brandLogosSeeded: true,
+    });
+  } else if (
+    !settings.brandLogosSeeded &&
+    (!settings.brandLogos || settings.brandLogos.length === 0)
+  ) {
+    settings.brandLogos = DEFAULT_BRAND_LOGOS.map((item) => ({ ...item })) as any;
+    settings.brandLogosSeeded = true;
+    await settings.save();
   }
   return settings.toObject() as ISiteSettings;
+}
+
+/**
+ * Returns normalized, ordered brand marquee logos (auto-seeding the 5 defaults on first run).
+ */
+export async function getBrandLogos(activeOnly = false): Promise<BrandLogoItem[]> {
+  const settings = await getSiteSettings();
+  const normalized = normalizeBrandLogosList(settings.brandLogos);
+  const resolved =
+    normalized.length > 0
+      ? normalized
+      : settings.brandLogosSeeded
+      ? []
+      : DEFAULT_BRAND_LOGOS;
+
+  return activeOnly ? resolved.filter((item) => item.isActive) : resolved;
 }
 

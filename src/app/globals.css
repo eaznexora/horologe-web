@@ -85,3 +85,33 @@ h1, h2, h3, h4, h5, h6, .font-serif {
 .admin-times-numeral {
   font-family: 'Times New Roman', Times, Georgia, serif !important;
 }
+
+/* Smooth GPU-composited infinite brand marquee (Desktop & Mobile) */
+@keyframes hr-brand-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.hr-brand-marquee-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  will-change: transform;
+  animation: hr-brand-marquee var(--marquee-duration, 32s) linear infinite;
+}
+
+@media (hover: hover) {
+  .hr-brand-marquee-container:hover .hr-brand-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hr-brand-marquee-track {
+    animation: none;
+  }
+}

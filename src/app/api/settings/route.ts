@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
-import { getSiteSettings } from '@/models/SiteSettings';
+import { getSiteSettings, getBrandLogos } from '@/models/SiteSettings';
+import { DEFAULT_BRAND_LOGOS } from '@/lib/brandLogos';
 import {
   buildWhatsAppUrl,
   buildTelUrl,
@@ -13,7 +14,10 @@ export const revalidate = 0;
 export async function GET() {
   try {
     await connectToDatabase();
-    const settings = await getSiteSettings();
+    const [settings, brandLogos] = await Promise.all([
+      getSiteSettings(),
+      getBrandLogos(false),
+    ]);
 
     const resolvedWhatsappUrl = buildWhatsAppUrl(
       settings.footerWhatsapp,
@@ -52,6 +56,7 @@ export async function GET() {
           boutiqueMapUrl:
             settings.boutiqueMapUrl ||
             'https://www.google.com/maps/search/?api=1&query=Horologe%20Royale%20by%20Watch%20Care%2C%20Shop%20No%207A%2C%20Old%20Oriental%20Building%2C%20Mahatma%20Gandhi%20Road%2C%20Fort%2C%20Mumbai%20400001',
+          brandLogos: brandLogos.filter((logo) => logo.isActive),
         },
       },
       {
@@ -87,6 +92,7 @@ export async function GET() {
           boutiqueLng: '72.832082',
           boutiqueMapUrl:
             'https://www.google.com/maps/search/?api=1&query=Horologe%20Royale%20by%20Watch%20Care%2C%20Shop%20No%207A%2C%20Old%20Oriental%20Building%2C%20Mahatma%20Gandhi%20Road%2C%20Fort%2C%20Mumbai%20400001',
+          brandLogos: DEFAULT_BRAND_LOGOS,
         },
       },
       { status: 200 }

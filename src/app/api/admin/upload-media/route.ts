@@ -111,6 +111,7 @@ export async function POST(request: Request) {
 
     const folderParam = (formData.get('folder') as string | null)?.toLowerCase().trim() || '';
     const subfolder = ALLOWED_FOLDERS.has(folderParam) ? folderParam : 'banners';
+    const preserveTransparency = formData.get('preserveTransparency') === 'true';
 
     // Ensure public/uploads/[subfolder] directory exists
     const uploadDir = path.join(process.cwd(), 'public', 'uploads', subfolder);
@@ -129,7 +130,9 @@ export async function POST(request: Request) {
     let outputSize = rawBuffer.byteLength;
 
     if (mimeType.startsWith('image/')) {
-      const optimized = await optimizeUploadedImageBuffer(rawBuffer, mimeType);
+      const optimized = await optimizeUploadedImageBuffer(rawBuffer, mimeType, {
+        preserveTransparency,
+      });
       safeFilename = `${timestamp}-${baseName}${optimized.ext}`;
       outputMimeType = optimized.mimeType;
       outputSize = optimized.buffer.byteLength;

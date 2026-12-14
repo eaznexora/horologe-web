@@ -2,6 +2,7 @@
 
 import React from "react";
 import BannerDeskLayout, { SlotConfig } from "@/components/admin/BannerDeskLayout";
+import BrandLogosManager from "@/components/admin/BrandLogosManager";
 
 const HOME_SLOTS: SlotConfig[] = [
   // Section 1
@@ -206,6 +207,9 @@ export default function AdminHomeBannersPage() {
       pageSubtitle="Manage live boutique visual assets, editorial photography, destination redirect links, and video loops with instant VPS-safe streaming."
       storefrontHref="/"
       slots={HOME_SLOTS}
+      extraSectionKey="brand-marquee-logos"
+      extraSectionLabel="1B. Brand Marquee Logos"
+      extraSectionNode={<BrandLogosManager />}
     />
   );
 }

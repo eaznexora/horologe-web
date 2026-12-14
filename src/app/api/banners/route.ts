@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { SiteBanner } from '@/models/SiteBanner';
+import { getBrandLogos } from '@/models/SiteSettings';
 import { normalizeMediaUrl } from '@/lib/imageUrl';
 
 export const dynamic = 'force-dynamic';
@@ -56,11 +57,14 @@ export async function GET(req: NextRequest) {
       };
     });
 
+    const brandLogos = page === 'home' ? await getBrandLogos(false) : undefined;
+
     return NextResponse.json(
       {
         success: true,
         page,
         banners: bannerMap,
+        ...(brandLogos ? { brandLogos } : {}),
       },
       {
         status: 200,

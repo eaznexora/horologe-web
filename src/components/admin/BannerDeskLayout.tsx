@@ -68,6 +68,9 @@ interface BannerDeskLayoutProps {
   storefrontHref: string;
   slots: SlotConfig[];
   noticeBanner?: string;
+  extraSectionKey?: string;
+  extraSectionLabel?: string;
+  extraSectionNode?: React.ReactNode;
 }
 
 export default function BannerDeskLayout({
@@ -78,6 +81,9 @@ export default function BannerDeskLayout({
   storefrontHref,
   slots,
   noticeBanner,
+  extraSectionKey,
+  extraSectionLabel,
+  extraSectionNode,
 }: BannerDeskLayoutProps) {
   const [banners, setBanners] = useState<Record<string, BannerSlotState>>({});
   const [loading, setLoading] = useState(true);
@@ -499,8 +505,28 @@ export default function BannerDeskLayout({
               </button>
             );
           })}
+
+          {extraSectionNode && extraSectionKey && extraSectionLabel && (
+            <button
+              type="button"
+              onClick={() => setActiveSectionFilter(extraSectionKey)}
+              className={`px-3.5 py-1.5 text-xs uppercase tracking-wider font-medium transition-all rounded-none border cursor-pointer ${
+                activeSectionFilter === extraSectionKey
+                  ? "bg-[#2C241E] text-[#FAF6F0] border-[#2C241E]"
+                  : "bg-[#FAF6F0] text-[#7A6C5E] border-[#DFCFC0] hover:border-[#5C4529]"
+              }`}
+            >
+              {extraSectionLabel}
+            </button>
+          )}
         </div>
       )}
+
+      {/* Custom Section (e.g. Homepage Brand Marquee Logos) */}
+      {extraSectionNode &&
+        (activeSectionFilter === "all" || activeSectionFilter === extraSectionKey) && (
+          <div>{extraSectionNode}</div>
+        )}
 
       {/* Banner Cards Grid */}
       <div className="space-y-6">

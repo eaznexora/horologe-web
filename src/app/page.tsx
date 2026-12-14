@@ -15,7 +15,8 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { connectToDatabase } from "@/lib/mongodb";
 import { SiteBanner } from "@/models/SiteBanner";
-import { getSiteSettings } from "@/models/SiteSettings";
+import { getSiteSettings, getBrandLogos } from "@/models/SiteSettings";
+import { DEFAULT_BRAND_LOGOS } from "@/lib/brandLogos";
 import { getHomepageFeaturedTimepieces } from "@/lib/catalog";
 import { normalizeMediaUrl } from "@/lib/imageUrl";
 
@@ -87,9 +88,13 @@ async function getHomeBanners() {
 }
 
 export default async function Home() {
-  const [banners, featuredWatches] = await Promise.all([
+  const [banners, featuredWatches, brandLogos] = await Promise.all([
     getHomeBanners(),
     getHomepageFeaturedTimepieces(8),
+    getBrandLogos(true).catch((err) => {
+      console.error("Error loading brand logos on SSR:", err);
+      return DEFAULT_BRAND_LOGOS;
+    }),
   ]);
 
   return (
@@ -139,7 +144,7 @@ export default async function Home() {
         </div>
       </div>
 
-      <HouseOfHorology banners={banners} />
+      <HouseOfHorology banners={banners} brandLogos={brandLogos} />
 
       {/* Brand Value Section: Every Way To Own Time */}
       <OwnTimeSection banners={banners} />
