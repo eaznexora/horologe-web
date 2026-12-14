@@ -80,17 +80,17 @@ export default function DynamicTimepieceSpecifications({
               {pillars.map((pillar, idx) => (
                 <div
                   key={idx}
-                  className="px-4 md:px-5 lg:px-7 py-5 text-center flex flex-col items-center justify-start min-w-0"
+                  className="px-4 md:px-6 lg:px-8 py-6 lg:py-8 text-center flex flex-col items-center justify-start min-w-0"
                 >
                   <h3
                     style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                    className="text-sm md:text-[15px] lg:text-base font-medium uppercase tracking-[0.12em] lg:tracking-[0.16em] text-[#9D7E50] leading-snug mb-3 break-words w-full whitespace-pre-line"
+                    className="text-base md:text-[17px] lg:text-lg font-medium uppercase tracking-[0.12em] lg:tracking-[0.14em] text-[#9D7E50] leading-snug mb-3 break-words w-full whitespace-pre-line"
                   >
                     {pillar.title}
                   </h3>
                   <p
                     style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                    className="text-sm lg:text-[15px] leading-relaxed text-[#6E5F52] max-w-[230px] mx-auto break-words whitespace-pre-line"
+                    className="text-[15px] lg:text-base leading-relaxed text-[#6E5F52] max-w-[280px] mx-auto break-words whitespace-pre-line"
                   >
                     {pillar.description}
                   </p>

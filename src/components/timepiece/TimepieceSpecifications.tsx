@@ -33,48 +33,48 @@ export default function TimepieceSpecifications() {
             {/* Right Column: 3 Pillars with single vertical hairline dividers & outer edge borders */}
             <div className="flex-1 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:border-x divide-[#3E342B]/15 md:border-[#3E342B]/15 text-center self-stretch">
               {/* Pillar 1 */}
-              <div className="px-4 md:px-5 lg:px-7 py-5 flex flex-col items-center justify-start min-w-0">
+              <div className="px-4 md:px-6 lg:px-8 py-6 lg:py-8 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-sm md:text-[15px] lg:text-base font-medium uppercase tracking-[0.12em] lg:tracking-[0.16em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
+                  className="text-base md:text-[17px] lg:text-lg font-medium uppercase tracking-[0.12em] lg:tracking-[0.14em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-sm lg:text-[15px] leading-relaxed text-[#6E5F52] max-w-[230px] mx-auto break-words"
+                  className="text-[15px] lg:text-base leading-relaxed text-[#6E5F52] max-w-[280px] mx-auto break-words"
                 >
                   We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>
               </div>
 
               {/* Pillar 2 */}
-              <div className="px-4 md:px-5 lg:px-7 py-5 flex flex-col items-center justify-start min-w-0">
+              <div className="px-4 md:px-6 lg:px-8 py-6 lg:py-8 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-sm md:text-[15px] lg:text-base font-medium uppercase tracking-[0.12em] lg:tracking-[0.16em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
+                  className="text-base md:text-[17px] lg:text-lg font-medium uppercase tracking-[0.12em] lg:tracking-[0.14em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-sm lg:text-[15px] leading-relaxed text-[#6E5F52] max-w-[230px] mx-auto break-words"
+                  className="text-[15px] lg:text-base leading-relaxed text-[#6E5F52] max-w-[280px] mx-auto break-words"
                 >
                   We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>
               </div>
 
               {/* Pillar 3 */}
-              <div className="px-4 md:px-5 lg:px-7 py-5 flex flex-col items-center justify-start min-w-0">
+              <div className="px-4 md:px-6 lg:px-8 py-6 lg:py-8 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-sm md:text-[15px] lg:text-base font-medium uppercase tracking-[0.12em] lg:tracking-[0.16em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
+                  className="text-base md:text-[17px] lg:text-lg font-medium uppercase tracking-[0.12em] lg:tracking-[0.14em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-sm lg:text-[15px] leading-relaxed text-[#6E5F52] max-w-[230px] mx-auto break-words"
+                  className="text-[15px] lg:text-base leading-relaxed text-[#6E5F52] max-w-[280px] mx-auto break-words"
                 >
                   We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>
