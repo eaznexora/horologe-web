@@ -5,18 +5,133 @@ import {
   Watch,
   ShoppingBag,
   Search,
-  ArrowUp,
-  ArrowDown,
   ArrowRight,
   Package,
 } from "lucide-react";
+import { connectToDatabase } from "@/lib/mongodb";
+import { Timepiece } from "@/models/Timepiece";
+import { Order } from "@/models/Order";
+import { Inquiry } from "@/models/Inquiry";
+import { formatINR } from "@/lib/currency";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata = {
   title: "Executive Dashboard | HOROLOGE ROYALE",
   description: "Executive inventory valuation, orders, clients, and sourcing portal.",
 };
 
-export default function AdminDashboardPage() {
+interface DashboardMetrics {
+  activeValuation: number;
+  totalCatalogValuation: number;
+  activeCount: number;
+  soldCount: number;
+  draftCount: number;
+  totalTimepiecesCount: number;
+  pendingOrdersCount: number;
+  totalOrdersCount: number;
+  bespokeSourcingCount: number;
+  openSourcingCount: number;
+}
+
+async function getDashboardMetrics(): Promise<DashboardMetrics> {
+  try {
+    await connectToDatabase();
+
+    const [
+      timepieceStats,
+      totalOrdersCount,
+      pendingOrdersCount,
+      bespokeSourcingCount,
+      openSourcingCount,
+    ] = await Promise.all([
+      Timepiece.aggregate([
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+            valuation: {
+              $sum: {
+                $cond: [{ $gt: ["$price", 0] }, "$price", 0],
+              },
+            },
+          },
+        },
+      ]),
+      Order.countDocuments({}),
+      Order.countDocuments({
+        orderStatus: { $nin: ["CANCELLED", "DELIVERED"] },
+        fulfillmentStatus: { $nin: ["Delivered", "Cancelled"] },
+        $or: [
+          { orderStatus: "PENDING" },
+          { fulfillmentStatus: "Processing" },
+          { paymentStatus: { $in: ["PENDING", "pending"] } },
+        ],
+      }),
+      Inquiry.countDocuments({ type: "bespoke_sourcing" }),
+      Inquiry.countDocuments({
+        type: "bespoke_sourcing",
+        status: { $in: ["new", "in_review"] },
+      }),
+    ]);
+
+    let activeCount = 0;
+    let soldCount = 0;
+    let draftCount = 0;
+    let activeValuation = 0;
+    let totalCatalogValuation = 0;
+
+    for (const row of timepieceStats) {
+      const status = String(row._id || "");
+      const count = Number(row.count) || 0;
+      const val = Number(row.valuation) || 0;
+      totalCatalogValuation += val;
+
+      if (status === "active") {
+        activeCount += count;
+        activeValuation += val;
+      } else if (status === "sold") {
+        soldCount += count;
+      } else if (status === "draft") {
+        draftCount += count;
+      }
+    }
+
+    const totalTimepiecesCount = activeCount + soldCount + draftCount;
+
+    return {
+      activeValuation,
+      totalCatalogValuation,
+      activeCount,
+      soldCount,
+      draftCount,
+      totalTimepiecesCount,
+      pendingOrdersCount,
+      totalOrdersCount,
+      bespokeSourcingCount,
+      openSourcingCount,
+    };
+  } catch (error) {
+    console.error("[ADMIN_DASHBOARD_METRICS_ERROR]:", error);
+    return {
+      activeValuation: 0,
+      totalCatalogValuation: 0,
+      activeCount: 0,
+      soldCount: 0,
+      draftCount: 0,
+      totalTimepiecesCount: 0,
+      pendingOrdersCount: 0,
+      totalOrdersCount: 0,
+      bespokeSourcingCount: 0,
+      openSourcingCount: 0,
+    };
+  }
+}
+
+export default async function AdminDashboardPage() {
+  const metrics = await getDashboardMetrics();
+
   return (
     <div className="space-y-6">
       {/* 1. 4 KPI Metric Cards Grid */}
@@ -31,22 +146,14 @@ export default function AdminDashboardPage() {
               Total Vault Valuation
             </span>
             <div className="font-serif text-[24px] lg:text-[26px] font-semibold text-[#2C241E] my-1 leading-snug">
-              ₹ 12,48,70,000
+              {formatINR(metrics.activeValuation, false)}
             </div>
           </div>
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-[11px] text-[#2F6B3D] flex items-center gap-1 font-medium">
-              <ArrowUp size={12} />
-              +12.4% <span className="text-[#8C7A6B] font-normal">vs last month</span>
+          <div className="pt-2">
+            <span className="text-[11px] text-[#7A6C5E] font-normal block">
+              {metrics.activeCount.toLocaleString("en-IN")} active ·{" "}
+              {formatINR(metrics.totalCatalogValuation, false)} total catalog
             </span>
-            {/* Mini Rising Sparkline Bars */}
-            <div className="flex items-end gap-1 h-5 shrink-0">
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/30 h-[35%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/45 h-[50%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/40 h-[45%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/70 h-[75%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D] h-[95%]" />
-            </div>
           </div>
         </div>
 
@@ -60,22 +167,17 @@ export default function AdminDashboardPage() {
               Active Timepieces
             </span>
             <div className="font-serif text-[24px] lg:text-[26px] font-semibold text-[#2C241E] my-1 leading-snug">
-              248
+              {metrics.activeCount.toLocaleString("en-IN")}
             </div>
           </div>
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-[11px] text-[#2F6B3D] flex items-center gap-1 font-medium">
-              <ArrowUp size={12} />
-              +8.1% <span className="text-[#8C7A6B] font-normal">vs last month</span>
+          <div className="pt-2">
+            <span className="text-[11px] text-[#7A6C5E] font-normal block">
+              {metrics.totalTimepiecesCount.toLocaleString("en-IN")} total in vault ·{" "}
+              {metrics.soldCount.toLocaleString("en-IN")} sold
+              {metrics.draftCount > 0
+                ? ` · ${metrics.draftCount.toLocaleString("en-IN")} draft`
+                : ""}
             </span>
-            {/* Mini Rising Sparkline Bars */}
-            <div className="flex items-end gap-1 h-5 shrink-0">
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/30 h-[40%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/40 h-[45%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/60 h-[65%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/75 h-[80%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D] h-[100%]" />
-            </div>
           </div>
         </div>
 
@@ -89,22 +191,13 @@ export default function AdminDashboardPage() {
               Pending Orders
             </span>
             <div className="font-serif text-[24px] lg:text-[26px] font-semibold text-[#2C241E] my-1 leading-snug">
-              16
+              {metrics.pendingOrdersCount.toLocaleString("en-IN")}
             </div>
           </div>
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-[11px] text-[#7A6C5E] flex items-center gap-1 font-medium">
-              <ArrowDown size={12} />
-              -5.2% <span className="text-[#8C7A6B] font-normal">vs last month</span>
+          <div className="pt-2">
+            <span className="text-[11px] text-[#7A6C5E] font-normal block">
+              {metrics.totalOrdersCount.toLocaleString("en-IN")} total orders
             </span>
-            {/* Mini Falling Sparkline Bars */}
-            <div className="flex items-end gap-1 h-5 shrink-0">
-              <span className="w-1 rounded-xs bg-[#7A6C5E] h-[90%]" />
-              <span className="w-1 rounded-xs bg-[#7A6C5E]/75 h-[75%]" />
-              <span className="w-1 rounded-xs bg-[#7A6C5E]/60 h-[60%]" />
-              <span className="w-1 rounded-xs bg-[#7A6C5E]/45 h-[45%]" />
-              <span className="w-1 rounded-xs bg-[#7A6C5E]/30 h-[30%]" />
-            </div>
           </div>
         </div>
 
@@ -118,22 +211,13 @@ export default function AdminDashboardPage() {
               Sourcing Requests
             </span>
             <div className="font-serif text-[24px] lg:text-[26px] font-semibold text-[#2C241E] my-1 leading-snug">
-              27
+              {metrics.bespokeSourcingCount.toLocaleString("en-IN")}
             </div>
           </div>
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-[11px] text-[#2F6B3D] flex items-center gap-1 font-medium">
-              <ArrowUp size={12} />
-              +18.6% <span className="text-[#8C7A6B] font-normal">vs last month</span>
+          <div className="pt-2">
+            <span className="text-[11px] text-[#7A6C5E] font-normal block">
+              {metrics.openSourcingCount.toLocaleString("en-IN")} open bespoke dossiers
             </span>
-            {/* Mini Rising Sparkline Bars */}
-            <div className="flex items-end gap-1 h-5 shrink-0">
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/30 h-[30%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/50 h-[50%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/65 h-[65%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D]/80 h-[80%]" />
-              <span className="w-1 rounded-xs bg-[#2F6B3D] h-[100%]" />
-            </div>
           </div>
         </div>
       </div>

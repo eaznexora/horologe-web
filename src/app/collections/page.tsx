@@ -64,6 +64,12 @@ export default async function CollectionsPage({ searchParams }: CollectionsPageP
       : undefined;
   const sort = typeof resolvedSearchParams.sort === "string" ? resolvedSearchParams.sort : undefined;
   const status = typeof resolvedSearchParams.status === "string" ? resolvedSearchParams.status : undefined;
+  const search =
+    typeof resolvedSearchParams.search === "string"
+      ? resolvedSearchParams.search
+      : typeof resolvedSearchParams.q === "string"
+      ? resolvedSearchParams.q
+      : undefined;
 
   const [banners, initialCatalog] = await Promise.all([
     getCollectionsBanners(),
@@ -75,6 +81,7 @@ export default async function CollectionsPage({ searchParams }: CollectionsPageP
       brand,
       status,
       sort,
+      search,
     }),
   ]);
 

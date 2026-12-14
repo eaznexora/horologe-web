@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
     const brand = searchParams.get('brand') || searchParams.get('watchCategory') || undefined;
     const status = searchParams.get('status') || undefined;
     const sort = searchParams.get('sort') || undefined;
+    const search = searchParams.get('search') || searchParams.get('q') || undefined;
 
     const result = await fetchCatalogProducts({
       page,
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest) {
       brand,
       status,
       sort,
+      search,
     });
 
     const sanitizedProducts = (result.products || []).map((p) => ({

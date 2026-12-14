@@ -20,7 +20,8 @@ import type { TimepieceEnquiryData } from "./TimepieceEnquiryModal";
 interface BespokeSourcingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  timepiece: TimepieceEnquiryData;
+  timepiece?: TimepieceEnquiryData;
+  initialQuery?: string;
 }
 
 const CONDITION_OPTIONS = [
@@ -197,6 +198,7 @@ export default function BespokeSourcingModal({
   isOpen,
   onClose,
   timepiece,
+  initialQuery,
 }: BespokeSourcingModalProps) {
   // Collector Details
   const [name, setName] = useState("");
@@ -232,8 +234,9 @@ export default function BespokeSourcingModal({
 
     setIsSuccess(false);
     setFormError(null);
-    setBrandModel((prev) => prev || timepiece.title || "");
-    setReference((prev) => prev || timepiece.reference || "");
+    const trimmedQuery = initialQuery?.trim() || "";
+    setBrandModel(trimmedQuery || timepiece?.title || "");
+    setReference(timepiece?.reference || "");
 
     async function hydrateModalContext() {
       try {
@@ -274,7 +277,7 @@ export default function BespokeSourcingModal({
     }
 
     hydrateModalContext();
-  }, [isOpen, timepiece.title, timepiece.reference]);
+  }, [isOpen, initialQuery, timepiece?.title, timepiece?.reference]);
 
   if (!isOpen) return null;
 
@@ -356,15 +359,17 @@ export default function BespokeSourcingModal({
             specsPayload.reference ? ` (Ref. ${specsPayload.reference})` : ""
           }`,
           message: summaryLines.join(" | "),
-          timepiece: {
-            timepieceId: timepiece.timepieceId,
-            slug: timepiece.slug,
-            title: timepiece.title,
-            brand: timepiece.brand,
-            reference: timepiece.reference,
-            price: timepiece.price,
-            image: timepiece.image,
-          },
+          timepiece: timepiece?.title
+            ? {
+                timepieceId: timepiece.timepieceId,
+                slug: timepiece.slug,
+                title: timepiece.title,
+                brand: timepiece.brand,
+                reference: timepiece.reference,
+                price: timepiece.price,
+                image: timepiece.image,
+              }
+            : undefined,
           sourcingSpecs: specsPayload,
         }),
       });
@@ -382,9 +387,9 @@ export default function BespokeSourcingModal({
 
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
-      const timepieceUrl = timepiece.slug
+      const timepieceUrl = timepiece?.slug
         ? `${origin}/timepiece/${timepiece.slug}`
-        : origin;
+        : null;
       const dossierUrl = `${origin}/sourcing/${generatedRef}`;
 
       const briefing = [
@@ -413,7 +418,7 @@ export default function BespokeSourcingModal({
           : null,
         specsPayload.notes ? `• Notes: ${specsPayload.notes}` : null,
         ``,
-        `Reference Piece: ${timepieceUrl}`,
+        timepieceUrl ? `Reference Piece: ${timepieceUrl}` : null,
         `Official Dossier: ${dossierUrl}`,
       ]
         .filter((line) => line !== null)
@@ -437,7 +442,10 @@ export default function BespokeSourcingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
+    <div
+      data-lenis-prevent
+      className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-200"
+    >
       <div className="bg-[#FAF6F0] border border-[#DFCFC0] rounded-none max-w-2xl w-full p-5 sm:p-8 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto animate-in zoom-in-95">
         {/* Close Button */}
         <button
@@ -524,38 +532,40 @@ export default function BespokeSourcingModal({
               </p>
             </div>
 
-            {/* Compact Reference Timepiece Strip */}
-            <div className="flex items-center gap-3.5 p-3 bg-[#EFE8DD]/75 border border-[#DFCFC0] rounded-none mb-5">
-              <div className="w-14 h-14 bg-white border border-[#DFCFC0] shrink-0 overflow-hidden">
-                <img
-                  src={normalizeProductImageUrl(timepiece.image || "/assets/Rolex Daytona.png")}
-                  alt={timepiece.title}
-                  loading="lazy"
-                  decoding="async"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.dataset.fallbackApplied) {
-                      target.dataset.fallbackApplied = "true";
-                      target.src = "/logo.png";
-                    }
-                  }}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] uppercase tracking-widest text-[#7A6C5E] font-medium block truncate">
-                  Reference Piece • {timepiece.brand || "Horologe Royale"}
-                </span>
-                <h4 className="font-serif text-sm text-[#2C241E] font-medium truncate">
-                  {timepiece.title}
-                </h4>
-                {timepiece.reference && (
-                  <span className="text-[11px] font-['Times_New_Roman',serif] text-[#5C4529]">
-                    Ref. {timepiece.reference}
+            {/* Compact Reference Timepiece Strip (only when anchored to a catalog timepiece) */}
+            {timepiece?.title && (
+              <div className="flex items-center gap-3.5 p-3 bg-[#EFE8DD]/75 border border-[#DFCFC0] rounded-none mb-5">
+                <div className="w-14 h-14 bg-white border border-[#DFCFC0] shrink-0 overflow-hidden">
+                  <img
+                    src={normalizeProductImageUrl(timepiece.image || "/assets/Rolex Daytona.png")}
+                    alt={timepiece.title}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (!target.dataset.fallbackApplied) {
+                        target.dataset.fallbackApplied = "true";
+                        target.src = "/logo.png";
+                      }
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="text-[10px] uppercase tracking-widest text-[#7A6C5E] font-medium block truncate">
+                    Reference Piece • {timepiece.brand || "Horologe Royale"}
                   </span>
-                )}
+                  <h4 className="font-serif text-sm text-[#2C241E] font-medium truncate">
+                    {timepiece.title}
+                  </h4>
+                  {timepiece.reference && (
+                    <span className="text-[11px] font-['Times_New_Roman',serif] text-[#5C4529]">
+                      Ref. {timepiece.reference}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {formError && (
               <div className="mb-4 p-3 bg-[#EFE8DD] border border-[#5C4529] text-xs text-[#5C4529] font-medium flex items-center gap-2 rounded-none">

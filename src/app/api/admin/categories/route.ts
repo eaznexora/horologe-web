@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { Category } from '@/models/Category';
+import { Timepiece } from '@/models/Timepiece';
 import { ensureDefaultCategories } from '@/lib/seedCategories';
 
 // GET: Fetch category tree (Primary categories with populated subcategories)
@@ -15,7 +16,10 @@ export async function GET(req: Request) {
     const isAdmin = searchParams.get('admin') === 'true' || searchParams.get('all') === 'true';
 
     const filter: any = isAdmin ? {} : { status: 'active' };
-    const categories = await Category.find(filter).sort({ rank: 1 }).lean();
+    const [categories, totalProducts] = await Promise.all([
+      Category.find(filter).sort({ rank: 1 }).lean(),
+      Timepiece.countDocuments({}),
+    ]);
 
     const parents = categories.filter((c: any) => !c.parentId);
     const structured = parents.map((parent: any) => ({
@@ -25,7 +29,12 @@ export async function GET(req: Request) {
       ),
     }));
 
-    return NextResponse.json({ success: true, categories: structured, flat: categories });
+    return NextResponse.json({
+      success: true,
+      categories: structured,
+      flat: categories,
+      totalProducts,
+    });
   } catch (error: any) {
     console.error('[API_CATEGORIES_GET_ERROR]:', error);
     return NextResponse.json(

@@ -108,6 +108,7 @@ export default function AdminCategoriesPage() {
 
   // State for All Categories (Mega-Menu)
   const [categories, setCategories] = useState<CategoryParent[]>([]);
+  const [totalProductsCount, setTotalProductsCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -195,10 +196,15 @@ export default function AdminCategoriesPage() {
   const loadCategories = async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/admin/categories?admin=true");
+      const res = await fetch("/api/admin/categories?admin=true", {
+        cache: "no-store",
+      });
       const data = await res.json();
       if (data.success && Array.isArray(data.categories)) {
         setCategories(data.categories);
+        if (typeof data.totalProducts === "number") {
+          setTotalProductsCount(data.totalProducts);
+        }
         if (expandedIds.length === 0 && data.categories.length > 0) {
           setExpandedIds([data.categories[0]._id]);
         }
@@ -899,7 +905,7 @@ export default function AdminCategoriesPage() {
                 Total Products
               </span>
               <div className="font-serif text-[28px] font-semibold text-[#2C241E] leading-tight">
-                1380
+                {totalProductsCount.toLocaleString("en-IN")}
               </div>
             </div>
           </>
@@ -946,7 +952,7 @@ export default function AdminCategoriesPage() {
                 Total Products
               </span>
               <div className="font-serif text-[28px] font-semibold text-[#2C241E] leading-tight">
-                1380
+                {totalProductsCount.toLocaleString("en-IN")}
               </div>
             </div>
           </>

@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X, User } from "lucide-react";
+import { Menu, X, User, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import CollectionsMegaMenu from "./CollectionsMegaMenu";
 import MobileNavDrawer from "./MobileNavDrawer";
+import SearchModal from "./SearchModal";
+import BespokeSourcingModal from "./timepiece/BespokeSourcingModal";
 import HypeTransitionOverlay, { useHypeTransition } from "./HypeTransitionOverlay";
 
 interface HeaderProps {
@@ -19,7 +21,64 @@ export default function Header({ solidBg }: HeaderProps = {}) {
   const [isHidden, setIsHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isSearchPinned, setIsSearchPinned] = useState(false);
+  const [isBespokeModalOpen, setIsBespokeModalOpen] = useState(false);
+  const [sourcingPrefillQuery, setSourcingPrefillQuery] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  const hoverOpenTimerRef = useRef<number | null>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
+  const isSearchPinnedRef = useRef(false);
+  isSearchPinnedRef.current = isSearchPinned;
+
+  const clearHoverTimers = useCallback(() => {
+    if (hoverOpenTimerRef.current !== null) {
+      window.clearTimeout(hoverOpenTimerRef.current);
+      hoverOpenTimerRef.current = null;
+    }
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const closeSearch = useCallback(() => {
+    clearHoverTimers();
+    setIsSearchPinned(false);
+    setIsSearchOpen(false);
+  }, [clearHoverTimers]);
+
+  const openSearchPinned = useCallback(() => {
+    clearHoverTimers();
+    setIsMobileMenuOpen(false);
+    setIsSearchPinned(true);
+    setIsSearchOpen(true);
+  }, [clearHoverTimers]);
+
+  const handleDesktopSearchMouseEnter = useCallback(() => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+    if (isSearchOpen) return;
+    hoverOpenTimerRef.current = window.setTimeout(() => {
+      setIsSearchOpen(true);
+    }, 150);
+  }, [isSearchOpen]);
+
+  const handleDesktopSearchMouseLeave = useCallback(() => {
+    if (hoverOpenTimerRef.current !== null) {
+      window.clearTimeout(hoverOpenTimerRef.current);
+      hoverOpenTimerRef.current = null;
+    }
+    if (isSearchPinnedRef.current) return;
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      if (!isSearchPinnedRef.current) {
+        setIsSearchOpen(false);
+      }
+    }, 180);
+  }, []);
 
   const { isTransitioning: isHypeActive, triggerHype: triggerHypeTransition } = useHypeTransition(() => {
     setIsMobileMenuOpen(false);
@@ -32,7 +91,28 @@ export default function Header({ solidBg }: HeaderProps = {}) {
   useEffect(() => {
     pathnameRef.current = pathname;
     setIsHidden(false);
-  }, [pathname]);
+    closeSearch();
+  }, [pathname, closeSearch]);
+
+  // Global Cmd+K / Ctrl+K shortcut to open search
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (isSearchOpen) {
+          closeSearch();
+        } else {
+          openSearchPinned();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalKeyDown);
+      clearHoverTimers();
+    };
+  }, [isSearchOpen, openSearchPinned, closeSearch, clearHoverTimers]);
 
   // Scroll-Direction Auto-Hide & Reveal ("Headroom") Logic
   useEffect(() => {
@@ -118,8 +198,8 @@ export default function Header({ solidBg }: HeaderProps = {}) {
   const isTimepiecePage = pathname?.startsWith("/timepiece");
 
   // Overlay / Drawer Safety Lock:
-  // If the mobile navigation drawer or mega-menu flyout is open, force isHidden = false
-  const shouldHide = isHidden && !isMobileMenuOpen && !isMegaMenuOpen;
+  // If the mobile navigation drawer, mega-menu flyout, or search modal is open, force isHidden = false
+  const shouldHide = isHidden && !isMobileMenuOpen && !isMegaMenuOpen && !isSearchOpen;
 
   return (
     <>
@@ -163,6 +243,30 @@ export default function Header({ solidBg }: HeaderProps = {}) {
         </nav>
 
         <div className="hidden md:flex items-center gap-4">
+          <button
+            id="hr-desktop-search-trigger"
+            type="button"
+            onMouseEnter={handleDesktopSearchMouseEnter}
+            onMouseLeave={handleDesktopSearchMouseLeave}
+            onClick={() => {
+              if (isSearchOpen && isSearchPinned) {
+                closeSearch();
+              } else {
+                openSearchPinned();
+              }
+            }}
+            aria-label="Search timepieces (Ctrl+K)"
+            aria-expanded={isSearchOpen}
+            title="Search timepieces (Cmd+K / Ctrl+K)"
+            className={`w-10 h-10 rounded-full transition-colors duration-200 cursor-pointer select-none flex items-center justify-center ${
+              isSearchOpen
+                ? "bg-[#3E342B]/8 text-[#765733]"
+                : "text-[#2C241E] hover:text-[#765733] hover:bg-[#3E342B]/5"
+            }`}
+          >
+            <Search size={22} strokeWidth={1.75} />
+          </button>
+
           <a
             href="/hype/"
             onClick={triggerHypeTransition}
@@ -186,8 +290,17 @@ export default function Header({ solidBg }: HeaderProps = {}) {
           </Link>
         </div>
 
-        {/* Mobile Header: Preserved appearance with Account icon and tactile Menu button */}
+        {/* Mobile Header: Preserved appearance with Search, Account icon and tactile Menu button */}
         <div className="md:hidden flex items-center gap-3">
+          <button
+            type="button"
+            onClick={openSearchPinned}
+            aria-label="Search timepieces"
+            aria-expanded={isSearchOpen}
+            className="text-[#2C241E] hover:text-[#765733] p-1 active:scale-90 transition-all duration-150 cursor-pointer select-none"
+          >
+            <Search size={22} strokeWidth={1.8} />
+          </button>
           <Link
             href={accountHref}
             aria-label={accountLabel}
@@ -211,6 +324,30 @@ export default function Header({ solidBg }: HeaderProps = {}) {
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
         onTriggerHype={triggerHypeTransition}
+      />
+
+      {/* Smart Luxury Search Dropdown (Desktop) & Top Slide-Down Drawer (Mobile) */}
+      <SearchModal
+        isOpen={isSearchOpen}
+        isPinned={isSearchPinned}
+        onPin={() => {
+          clearHoverTimers();
+          setIsSearchPinned(true);
+        }}
+        onClose={closeSearch}
+        onRequestSourcing={(searchQuery) => {
+          setSourcingPrefillQuery(searchQuery);
+          setIsBespokeModalOpen(true);
+        }}
+        onDropdownMouseEnter={handleDesktopSearchMouseEnter}
+        onDropdownMouseLeave={handleDesktopSearchMouseLeave}
+      />
+
+      {/* Global Private Bespoke Sourcing Dossier Modal */}
+      <BespokeSourcingModal
+        isOpen={isBespokeModalOpen}
+        onClose={() => setIsBespokeModalOpen(false)}
+        initialQuery={sourcingPrefillQuery}
       />
 
       {/* Luxury Full-Screen Hype Transition Curtain */}

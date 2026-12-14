@@ -3,6 +3,7 @@ import { Timepiece } from '@/models/Timepiece';
 import { Category } from '@/models/Category';
 import { WatchCategory } from '@/models/WatchCategory';
 import { formatINR } from '@/lib/currency';
+import { parseBudgetAndTokens } from '@/lib/searchTimepieces';
 
 export interface Product {
   id: string;
@@ -32,6 +33,7 @@ export interface CatalogQueryOptions {
   brand?: string;
   status?: string;
   sort?: string;
+  search?: string;
 }
 
 export interface CatalogQueryResult {
@@ -336,6 +338,7 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
   const subParam = options.sub?.trim();
   const brandParam = options.brand?.trim();
   const statusParam = options.status?.trim();
+  const searchParam = options.search?.trim();
   const sortParam = options.sort || 'newest';
 
   try {
@@ -429,6 +432,34 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
           { brand: brandRegex },
           { name: brandPartialRegex },
         ];
+      }
+    }
+
+    // 4b. Smart Multi-Token Search Filter (when arriving from Header Search)
+    if (searchParam) {
+      const { maxBudget, tokens } = parseBudgetAndTokens(searchParam);
+      if (maxBudget !== null) {
+        filter.price = { $gt: 0, $lte: maxBudget };
+      }
+      if (tokens.length > 0) {
+        filter.$and = tokens.map((token) => {
+          const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const rx = new RegExp(escaped, 'i');
+          return {
+            $or: [
+              { name: rx },
+              { brand: rx },
+              { model: rx },
+              { reference: rx },
+              { sku: rx },
+              { tagline: rx },
+              { minorSpecs: rx },
+              { 'keySpecs.value': rx },
+              { heritageHeadline: rx },
+              { heritageStory: rx },
+            ],
+          };
+        });
       }
     }
 

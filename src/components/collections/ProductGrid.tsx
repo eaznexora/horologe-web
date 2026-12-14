@@ -50,6 +50,7 @@ export default function ProductGrid({
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get("category");
   const subParam = searchParams.get("sub");
+  const searchParam = searchParams.get("search") || searchParams.get("q");
   const catalogRef = useRef<HTMLElement>(null);
   const sortRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -77,9 +78,9 @@ export default function ProductGrid({
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
-  // Auto-scroll directly to #collections-catalog when category or sub query params are present
+  // Auto-scroll directly to #collections-catalog when category, sub, or search query params are present
   useEffect(() => {
-    if (categoryParam || subParam) {
+    if (categoryParam || subParam || searchParam) {
       const scrollTimer = setTimeout(() => {
         const el = document.getElementById("collections-catalog") || catalogRef.current;
         if (el) {
@@ -88,7 +89,7 @@ export default function ProductGrid({
       }, 100);
       return () => clearTimeout(scrollTimer);
     }
-  }, [categoryParam, subParam]);
+  }, [categoryParam, subParam, searchParam]);
 
   // Load Categories metadata for Filter Pills and active collection labels in background
   useEffect(() => {
@@ -151,6 +152,7 @@ export default function ProductGrid({
         params.set("limit", "12");
         if (categoryParam) params.set("category", categoryParam);
         if (subParam) params.set("sub", subParam);
+        if (searchParam) params.set("search", searchParam);
         if (selectedBrand && selectedBrand !== "ALL" && selectedBrand !== "all") {
           params.set("brand", selectedBrand);
         }
@@ -193,7 +195,7 @@ export default function ProductGrid({
     return () => {
       isCancelled = true;
     };
-  }, [categoryParam, subParam, selectedBrand, sortBy, initialProducts]);
+  }, [categoryParam, subParam, searchParam, selectedBrand, sortBy, initialProducts]);
 
   // Load more timepieces on scroll (Infinite Scroll pagination)
   const loadMore = useCallback(async () => {
@@ -207,6 +209,7 @@ export default function ProductGrid({
       params.set("limit", "12");
       if (categoryParam) params.set("category", categoryParam);
       if (subParam) params.set("sub", subParam);
+      if (searchParam) params.set("search", searchParam);
       if (selectedBrand && selectedBrand !== "ALL" && selectedBrand !== "all") {
         params.set("brand", selectedBrand);
       }
@@ -246,7 +249,7 @@ export default function ProductGrid({
     } finally {
       setIsLoadingMore(false);
     }
-  }, [page, hasMore, isLoadingMore, isLoading, categoryParam, subParam, selectedBrand, sortBy]);
+  }, [page, hasMore, isLoadingMore, isLoading, categoryParam, subParam, searchParam, selectedBrand, sortBy]);
 
   // Sentinel IntersectionObserver for infinite scrolling
   useEffect(() => {
@@ -333,8 +336,11 @@ export default function ProductGrid({
     if (subName) {
       return subName.toUpperCase();
     }
+    if (searchParam) {
+      return `SEARCH: ${searchParam.toUpperCase()}`;
+    }
     return null;
-  }, [categoryParam, subParam, categoriesTree]);
+  }, [categoryParam, subParam, searchParam, categoriesTree]);
 
   const handleClearCollection = () => {
     setSelectedBrand("ALL");
