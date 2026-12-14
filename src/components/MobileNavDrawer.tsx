@@ -28,6 +28,13 @@ export interface DynamicCategory {
 
 const STATIC_FALLBACK_CATEGORIES: DynamicCategory[] = [
   {
+    _id: "all-watches",
+    name: "All Watches",
+    slug: "all-watches",
+    rank: 0,
+    subcategories: [],
+  },
+  {
     _id: "pre-owned",
     name: "Pre-Owned",
     slug: "pre-owned",

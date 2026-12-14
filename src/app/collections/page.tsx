@@ -96,6 +96,7 @@ export default async function CollectionsPage({ searchParams }: CollectionsPageP
             initialProducts={initialCatalog.products}
             initialTotalCount={initialCatalog.totalCount}
             initialHasMore={initialCatalog.hasMore}
+            defaultCategory={category}
           />
         </Suspense>
         <SourcingBanner />

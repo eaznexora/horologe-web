@@ -263,7 +263,12 @@ function getFallbackCatalogResult(options: CatalogQueryOptions): CatalogQueryRes
     }
 
     // 1. Category Filter
-    if (categoryParam && categoryParam !== 'all') {
+    if (
+      categoryParam &&
+      categoryParam !== 'all' &&
+      categoryParam !== 'all-watches' &&
+      categoryParam !== 'all watches'
+    ) {
       const pCat = (product.categorySlug || '').toLowerCase();
       const pCatName = (product.categoryName || '').toLowerCase();
       const isTargetSold = categoryParam.includes('sold');
@@ -364,8 +369,16 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
     }
 
     // 2. Category Filter
-    if (categoryParam && categoryParam !== 'all') {
-      const cleanCat = categoryParam.toLowerCase();
+    const cleanCat = categoryParam?.toLowerCase();
+    const isAllWatchesView =
+      !cleanCat || cleanCat === 'all' || cleanCat === 'all-watches' || cleanCat === 'all watches';
+
+    if (isAllWatchesView) {
+      // Include all non-draft watches (active + sold) unless explicitly excluded from All Watches
+      if (!subParam) {
+        filter.includeInAllWatches = { $ne: false };
+      }
+    } else if (categoryParam) {
       const catDoc = (await Category.findOne({
         $or: [
           { slug: cleanCat },
@@ -376,7 +389,7 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
 
       if (catDoc) {
         filter.category = catDoc._id;
-      } else if (cleanCat.includes('sold')) {
+      } else if (cleanCat?.includes('sold')) {
         filter.status = 'sold';
       }
     }

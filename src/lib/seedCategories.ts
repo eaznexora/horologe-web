@@ -11,6 +11,14 @@ export interface DefaultCategorySeedItem {
 
 export const DEFAULT_STOREFRONT_CATEGORIES: DefaultCategorySeedItem[] = [
   {
+    name: 'All Watches',
+    slug: 'all-watches',
+    rank: 0,
+    isTopCategory: true,
+    status: 'active',
+    subcategories: [],
+  },
+  {
     name: 'Pre-Owned',
     slug: 'pre-owned',
     rank: 1,

@@ -13,6 +13,7 @@ import { Timepiece } from "@/models/Timepiece";
 import { Order } from "@/models/Order";
 import { Inquiry } from "@/models/Inquiry";
 import { formatINR } from "@/lib/currency";
+import LiveTrafficCard from "@/components/admin/LiveTrafficCard";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -221,6 +222,9 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* 2. Live Storefront Traffic Monitor */}
+      <LiveTrafficCard />
 
       {/* 3. Executive Quick Access Gateway */}
       <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-6 shadow-[0_8px_24px_rgba(80,60,40,0.04)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

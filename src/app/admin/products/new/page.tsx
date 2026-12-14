@@ -149,6 +149,7 @@ export default function AddProductPage() {
   const [scopeBadge, setScopeBadge] = useState("Full Set");
   const [isFeaturedShowcase, setIsFeaturedShowcase] = useState(false);
   const [enableBespokeSourcing, setEnableBespokeSourcing] = useState(false);
+  const [includeInAllWatches, setIncludeInAllWatches] = useState(true);
   const [highlightBadgeEnabled, setHighlightBadgeEnabled] = useState(DEFAULT_HIGHLIGHT_BADGE.enabled);
   const [highlightBadgeText, setHighlightBadgeText] = useState(DEFAULT_HIGHLIGHT_BADGE.text);
   const [highlightBadgeBgColor, setHighlightBadgeBgColor] = useState(DEFAULT_HIGHLIGHT_BADGE.bgColor);
@@ -442,6 +443,7 @@ export default function AddProductPage() {
     setScopeBadge("Full Set");
     setIsFeaturedShowcase(false);
     setEnableBespokeSourcing(false);
+    setIncludeInAllWatches(true);
     setHighlightBadgeEnabled(DEFAULT_HIGHLIGHT_BADGE.enabled);
     setHighlightBadgeText(DEFAULT_HIGHLIGHT_BADGE.text);
     setHighlightBadgeBgColor(DEFAULT_HIGHLIGHT_BADGE.bgColor);
@@ -508,6 +510,7 @@ export default function AddProductPage() {
         },
         isFeaturedShowcase,
         enableBespokeSourcing,
+        includeInAllWatches,
         highlightBadge: {
           enabled: highlightBadgeEnabled,
           text: highlightBadgeText.trim() || "STEAL DEAL",
@@ -614,6 +617,7 @@ export default function AddProductPage() {
         },
         isFeaturedShowcase: false,
         enableBespokeSourcing,
+        includeInAllWatches,
         highlightBadge: {
           enabled: highlightBadgeEnabled,
           text: highlightBadgeText.trim() || "STEAL DEAL",
@@ -1021,6 +1025,33 @@ export default function AddProductPage() {
                     className="w-full bg-white/50 backdrop-blur-md border border-white/60 rounded-xl px-3.5 py-2 text-xs text-[#2C241E] placeholder-[#9E8D7E] outline-none focus:border-[#5C4529]/60 shadow-xs"
                   />
                 </div>
+              </div>
+
+              {/* Include in All Watches Category Toggle */}
+              <div className="flex items-center justify-between gap-4 pt-5 mt-3 border-t border-[#D4C6B3]/50">
+                <div className="space-y-0.5">
+                  <span className="text-xs font-semibold text-[#2C241E] block">
+                    Include in All Watches Category
+                  </span>
+                  <p className="text-[11px] text-[#7A6C5E] leading-relaxed">
+                    When ON, this timepiece appears under the storefront &ldquo;All Watches&rdquo; collection alongside its primary category.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeInAllWatches}
+                  onClick={() => setIncludeInAllWatches(!includeInAllWatches)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                    includeInAllWatches ? "bg-[#5C4529]" : "bg-[#D8CCC0]"
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out mt-0.5 ml-0.5 ${
+                      includeInAllWatches ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
               </div>
             </div>
           </div>

@@ -49,6 +49,7 @@ export interface ITimepiece {
   seo: ITimepieceSeo;
   isFeaturedShowcase?: boolean;
   enableBespokeSourcing?: boolean;
+  includeInAllWatches?: boolean;
   highlightBadge?: IHighlightBadge;
   status: 'active' | 'draft' | 'sold';
   createdAt: Date;
@@ -124,6 +125,7 @@ const TimepieceSchema = new Schema<ITimepiece>(
     seo: { type: SeoSchema, default: () => ({}) },
     isFeaturedShowcase: { type: Boolean, default: false },
     enableBespokeSourcing: { type: Boolean, default: false },
+    includeInAllWatches: { type: Boolean, default: true },
     highlightBadge: {
       type: HighlightBadgeSchema,
       default: () => ({

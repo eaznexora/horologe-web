@@ -23,6 +23,13 @@ export interface DynamicCategory {
 
 const STATIC_FALLBACK_CATEGORIES: DynamicCategory[] = [
   {
+    _id: "all-watches",
+    name: "All Watches",
+    slug: "all-watches",
+    rank: 0,
+    subcategories: [],
+  },
+  {
     _id: "pre-owned",
     name: "Pre-Owned",
     slug: "pre-owned",
@@ -312,13 +319,19 @@ export default function CollectionsMegaMenu({ onOpenChange }: CollectionsMegaMen
               ) : (
                 <div className="space-y-1">
                   <Link
-                    href={`/collections?category=${encodeURIComponent(
-                      activeParentCategory?.slug || "all"
-                    )}`}
+                    href={
+                      activeParentCategory?.slug === "all-watches"
+                        ? "/collections/all-watches"
+                        : `/collections?category=${encodeURIComponent(
+                            activeParentCategory?.slug || "all"
+                          )}`
+                    }
                     onClick={() => setIsOpen(false)}
                     className="block text-xs lg:text-[13px] text-[#3A332C] hover:text-[#9D7E50] font-sans py-1 transition-colors cursor-pointer"
                   >
-                    All {activeParentCategory?.name || "Timepieces"}
+                    {activeParentCategory?.slug === "all-watches"
+                      ? "Explore All Timepieces"
+                      : `All ${activeParentCategory?.name || "Timepieces"}`}
                   </Link>
                   <span className="text-[11px] text-[#A69B8F] italic block py-0.5">
                     Curated vault selection

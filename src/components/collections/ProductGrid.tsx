@@ -39,16 +39,18 @@ interface ProductGridProps {
   initialProducts?: Product[];
   initialTotalCount?: number;
   initialHasMore?: boolean;
+  defaultCategory?: string;
 }
 
 export default function ProductGrid({
   initialProducts,
   initialTotalCount = 0,
   initialHasMore = false,
+  defaultCategory,
 }: ProductGridProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const categoryParam = searchParams.get("category");
+  const categoryParam = searchParams.get("category") || defaultCategory || null;
   const subParam = searchParams.get("sub");
   const searchParam = searchParams.get("search") || searchParams.get("q");
   const catalogRef = useRef<HTMLElement>(null);

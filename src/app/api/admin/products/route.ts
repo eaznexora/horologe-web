@@ -182,6 +182,7 @@ export async function POST(req: Request) {
       seo,
       isFeaturedShowcase,
       enableBespokeSourcing,
+      includeInAllWatches,
       highlightBadge,
       isDuplicate,
       status,
@@ -322,6 +323,8 @@ export async function POST(req: Request) {
       seo: normalizedSeo,
       isFeaturedShowcase: Boolean(isFeaturedShowcase),
       enableBespokeSourcing: Boolean(enableBespokeSourcing),
+      includeInAllWatches:
+        includeInAllWatches !== undefined ? Boolean(includeInAllWatches) : true,
       highlightBadge: normalizeHighlightBadge(highlightBadge),
       status: ['active', 'draft', 'sold'].includes(status) ? status : 'active',
     });
@@ -393,6 +396,7 @@ export async function PUT(req: Request) {
       seo,
       isFeaturedShowcase,
       enableBespokeSourcing,
+      includeInAllWatches,
       highlightBadge,
       isDuplicate,
       status,
@@ -525,6 +529,10 @@ export async function PUT(req: Request) {
           enableBespokeSourcing !== undefined
             ? Boolean(enableBespokeSourcing)
             : existingProduct.enableBespokeSourcing ?? false,
+        includeInAllWatches:
+          includeInAllWatches !== undefined
+            ? Boolean(includeInAllWatches)
+            : existingProduct.includeInAllWatches ?? true,
         highlightBadge:
           highlightBadge !== undefined
             ? normalizeHighlightBadge(highlightBadge)

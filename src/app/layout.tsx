@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant, Manrope } from "next/font/google";
+import VisitorHeartbeat from "@/components/VisitorHeartbeat";
 import "./globals.css";
 
 const cormorant = Cormorant({
@@ -32,6 +33,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${manrope.variable} ${cormorant.variable} font-sans antialiased`}>
+        <VisitorHeartbeat />
         {children}
       </body>
     </html>
