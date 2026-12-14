@@ -4,6 +4,7 @@ import { Category } from '@/models/Category';
 import { WatchCategory } from '@/models/WatchCategory';
 import { formatINR } from '@/lib/currency';
 import { parseBudgetAndTokens } from '@/lib/searchTimepieces';
+import { HighlightBadgeConfig, normalizeHighlightBadge } from '@/lib/highlightBadge';
 
 export interface Product {
   id: string;
@@ -23,6 +24,7 @@ export interface Product {
   slug?: string;
   href?: string;
   status?: string;
+  highlightBadge?: HighlightBadgeConfig;
 }
 
 export interface CatalogQueryOptions {
@@ -473,7 +475,7 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
 
     const totalCount = await Timepiece.countDocuments(filter);
     const rawDocs = await Timepiece.find(filter)
-      .select('name slug brand model price originalPrice images minorSpecs tagline category subCategory watchCategory status createdAt')
+      .select('name slug brand model price originalPrice images minorSpecs tagline category subCategory watchCategory highlightBadge status createdAt')
       .populate('category', 'name slug')
       .populate('subCategory', 'name slug')
       .populate('watchCategory', 'name slug')
@@ -508,6 +510,9 @@ export async function fetchCatalogProducts(options: CatalogQueryOptions = {}): P
           rawPrice: p.price,
           href: `/timepiece/${p.slug}`,
           status: p.status || (p.price === 0 ? 'sold' : 'active'),
+          highlightBadge: p.highlightBadge?.enabled
+            ? normalizeHighlightBadge(p.highlightBadge)
+            : undefined,
         };
       })
     );
@@ -553,7 +558,7 @@ export async function getHomepageFeaturedTimepieces(limit = 8): Promise<Product[
     };
 
     const rawDocs = await Timepiece.find(filter)
-      .select('name slug brand model price originalPrice images minorSpecs tagline category subCategory watchCategory isFeaturedShowcase isFeatured status createdAt')
+      .select('name slug brand model price originalPrice images minorSpecs tagline category subCategory watchCategory isFeaturedShowcase isFeatured highlightBadge status createdAt')
       .populate('category', 'name slug')
       .populate('subCategory', 'name slug')
       .populate('watchCategory', 'name slug')
@@ -626,6 +631,9 @@ export async function getHomepageFeaturedTimepieces(limit = 8): Promise<Product[
           slug: p.slug,
           href: p.slug ? `/timepiece/${p.slug}` : '/timepiece',
           status,
+          highlightBadge: p.highlightBadge?.enabled
+            ? normalizeHighlightBadge(p.highlightBadge)
+            : undefined,
         };
       })
     );

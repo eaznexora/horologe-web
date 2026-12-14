@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { normalizeProductImageUrl } from "@/lib/imageUrl";
+import type { HighlightBadgeConfig } from "@/lib/highlightBadge";
 
 export interface WatchGalleryProps {
   images: string[];
   watchName: string;
   status?: "active" | "draft" | "sold";
+  highlightBadge?: HighlightBadgeConfig;
   tagline?: string;
   onShare?: () => void;
   copied?: boolean;
@@ -16,6 +18,7 @@ export default function WatchGallery({
   images: rawImages,
   watchName,
   status,
+  highlightBadge,
 }: WatchGalleryProps) {
   // Filter out falsy/empty values; normalize paths; drop /logo.png placeholders if real images exist; cap at 6
   const cleanImages = (rawImages || []).filter(Boolean).map(normalizeProductImageUrl);
@@ -154,10 +157,25 @@ export default function WatchGallery({
           })}
         </div>
 
-        {/* Top-Left: Sold Badge (ONLY overlay control preserved) */}
-        {status === "sold" && (
-          <div className="absolute top-3 left-3 z-20 bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs rounded-none pointer-events-none">
-            ACQUIRED
+        {/* Top-Left Corner Badges (Custom Highlight + Acquired Stack) */}
+        {((highlightBadge?.enabled && highlightBadge.text?.trim()) || status === "sold") && (
+          <div className="absolute top-3 left-3 z-20 flex flex-col items-start gap-1.5 pointer-events-none">
+            {highlightBadge?.enabled && highlightBadge.text?.trim() && (
+              <span
+                style={{
+                  backgroundColor: highlightBadge.bgColor || "#765733",
+                  color: highlightBadge.textColor || "#FFFFFF",
+                }}
+                className="text-[11px] tracking-[0.2em] uppercase font-medium px-3.5 py-1.5 border border-black/15 shadow-xs rounded-none"
+              >
+                {highlightBadge.text.trim()}
+              </span>
+            )}
+            {status === "sold" && (
+              <span className="bg-[#2C241E]/95 text-[#EFE8DD] text-[11px] tracking-[0.2em] uppercase font-medium px-3.5 py-1.5 border border-[#5C4529]/50 shadow-xs rounded-none">
+                ACQUIRED
+              </span>
+            )}
           </div>
         )}
       </div>

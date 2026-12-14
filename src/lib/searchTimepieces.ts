@@ -4,6 +4,7 @@ import { Category } from '@/models/Category';
 import { WatchCategory } from '@/models/WatchCategory';
 import { formatINR } from '@/lib/currency';
 import { normalizeMediaUrl, normalizeProductImageUrl } from '@/lib/imageUrl';
+import { HighlightBadgeConfig, normalizeHighlightBadge } from '@/lib/highlightBadge';
 
 export interface SearchResultWatch {
   id: string;
@@ -19,6 +20,7 @@ export interface SearchResultWatch {
   availabilityLabel: 'Available' | 'Reserved' | 'Sold';
   href: string;
   subtitle: string;
+  highlightBadge?: HighlightBadgeConfig;
 }
 
 export interface SearchQueryResponse {
@@ -64,6 +66,7 @@ interface CachedWatchDoc {
   isFeaturedShowcase: boolean;
   subtitle: string;
   hasRealImage: boolean;
+  highlightBadge?: HighlightBadgeConfig;
 }
 
 const CACHE_TTL_MS = 30_000;
@@ -94,6 +97,7 @@ function toPublicResult(doc: CachedWatchDoc): SearchResultWatch {
     availabilityLabel: doc.availabilityLabel,
     href: doc.slug ? `/timepiece/${doc.slug}` : '/collections',
     subtitle: doc.subtitle,
+    ...(doc.highlightBadge ? { highlightBadge: doc.highlightBadge } : {}),
   };
 }
 
@@ -109,7 +113,7 @@ async function getSearchIndex(): Promise<CachedWatchDoc[]> {
 
   const rawDocs = await Timepiece.find({ status: { $in: ['active', 'sold'] } })
     .select(
-      'name slug brand model reference sku images minorSpecs category subCategory watchCategory conditionBadge tagline heritageHeadline heritageStory keySpecs isFeaturedShowcase status price createdAt'
+      'name slug brand model reference sku images minorSpecs category subCategory watchCategory conditionBadge tagline heritageHeadline heritageStory keySpecs isFeaturedShowcase highlightBadge status price createdAt'
     )
     .populate('category', 'name slug')
     .populate('subCategory', 'name slug')
@@ -195,6 +199,9 @@ async function getSearchIndex(): Promise<CachedWatchDoc[]> {
       isFeaturedShowcase: Boolean(p.isFeaturedShowcase),
       subtitle,
       hasRealImage,
+      highlightBadge: p.highlightBadge?.enabled
+        ? normalizeHighlightBadge(p.highlightBadge)
+        : undefined,
     };
   });
 

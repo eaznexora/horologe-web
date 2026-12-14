@@ -686,10 +686,26 @@ export default function ProductGrid({
                       }}
                     />
 
-                    {/* Status Badge for Sold Timepieces - Top-Left Frame Only */}
-                    {product.status === "sold" && (
-                      <div className="absolute top-3 left-3 z-10 bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs">
-                        ACQUIRED
+                    {/* Top-Left Corner Badges (Custom Highlight + Acquired Stack) */}
+                    {((product.highlightBadge?.enabled && product.highlightBadge.text) ||
+                      product.status === "sold") && (
+                      <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5 pointer-events-none">
+                        {product.highlightBadge?.enabled && product.highlightBadge.text && (
+                          <span
+                            style={{
+                              backgroundColor: product.highlightBadge.bgColor || "#765733",
+                              color: product.highlightBadge.textColor || "#FFFFFF",
+                            }}
+                            className="text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-black/15 shadow-xs rounded-none"
+                          >
+                            {product.highlightBadge.text}
+                          </span>
+                        )}
+                        {product.status === "sold" && (
+                          <span className="bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs rounded-none">
+                            ACQUIRED
+                          </span>
+                        )}
                       </div>
                     )}
 

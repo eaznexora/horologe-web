@@ -5,6 +5,7 @@ import { Timepiece } from '@/models/Timepiece';
 import { Category } from '@/models/Category';
 import { WatchCategory } from '@/models/WatchCategory';
 import { persistProductImageIfDataUri } from '@/lib/productMedia';
+import { normalizeHighlightBadge } from '@/lib/highlightBadge';
 
 async function normalizeIncomingImages(
   imagesInput: unknown,
@@ -181,6 +182,7 @@ export async function POST(req: Request) {
       seo,
       isFeaturedShowcase,
       enableBespokeSourcing,
+      highlightBadge,
       isDuplicate,
       status,
     } = body;
@@ -320,6 +322,7 @@ export async function POST(req: Request) {
       seo: normalizedSeo,
       isFeaturedShowcase: Boolean(isFeaturedShowcase),
       enableBespokeSourcing: Boolean(enableBespokeSourcing),
+      highlightBadge: normalizeHighlightBadge(highlightBadge),
       status: ['active', 'draft', 'sold'].includes(status) ? status : 'active',
     });
 
@@ -390,6 +393,7 @@ export async function PUT(req: Request) {
       seo,
       isFeaturedShowcase,
       enableBespokeSourcing,
+      highlightBadge,
       isDuplicate,
       status,
     } = body;
@@ -521,6 +525,10 @@ export async function PUT(req: Request) {
           enableBespokeSourcing !== undefined
             ? Boolean(enableBespokeSourcing)
             : existingProduct.enableBespokeSourcing ?? false,
+        highlightBadge:
+          highlightBadge !== undefined
+            ? normalizeHighlightBadge(highlightBadge)
+            : existingProduct.highlightBadge,
         status: ['active', 'draft', 'sold'].includes(status)
           ? status
           : existingProduct.status,

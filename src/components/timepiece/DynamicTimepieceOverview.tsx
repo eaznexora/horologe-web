@@ -7,6 +7,7 @@ import { Share2, Check, Sparkles } from "lucide-react";
 import TimepieceEnquiryModal from "./TimepieceEnquiryModal";
 import BespokeSourcingModal from "./BespokeSourcingModal";
 import WatchGallery from "./WatchGallery";
+import type { HighlightBadgeConfig } from "@/lib/highlightBadge";
 
 export interface DynamicTimepieceData {
   _id?: string;
@@ -15,6 +16,7 @@ export interface DynamicTimepieceData {
   brand?: string;
   reference?: string;
   enableBespokeSourcing?: boolean;
+  highlightBadge?: HighlightBadgeConfig;
   status?: 'active' | 'draft' | 'sold';
   images: string[];
   minorSpecs: string[];
@@ -123,6 +125,7 @@ export default function DynamicTimepieceOverview({
               images={images}
               watchName={product.name}
               status={product.status}
+              highlightBadge={product.highlightBadge}
               tagline={product.tagline}
               onShare={handleShare}
               copied={copied}

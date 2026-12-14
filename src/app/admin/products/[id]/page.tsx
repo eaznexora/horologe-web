@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
 import { uploadProductImageFile } from "@/lib/uploadProductImage";
+import HighlightBadgeControls from "@/components/admin/HighlightBadgeControls";
+import { DEFAULT_HIGHLIGHT_BADGE, normalizeHighlightBadge } from "@/lib/highlightBadge";
 
 interface SubCategoryItem {
   _id: string;
@@ -157,6 +159,10 @@ export default function EditProductPage({ params }: EditProductPageProps) {
   const [scopeBadge, setScopeBadge] = useState("Full Set");
   const [isFeaturedShowcase, setIsFeaturedShowcase] = useState(false);
   const [enableBespokeSourcing, setEnableBespokeSourcing] = useState(false);
+  const [highlightBadgeEnabled, setHighlightBadgeEnabled] = useState(DEFAULT_HIGHLIGHT_BADGE.enabled);
+  const [highlightBadgeText, setHighlightBadgeText] = useState(DEFAULT_HIGHLIGHT_BADGE.text);
+  const [highlightBadgeBgColor, setHighlightBadgeBgColor] = useState(DEFAULT_HIGHLIGHT_BADGE.bgColor);
+  const [highlightBadgeTextColor, setHighlightBadgeTextColor] = useState(DEFAULT_HIGHLIGHT_BADGE.textColor);
   const [status, setStatus] = useState<"active" | "draft" | "sold">("active");
 
   // Submission & Success Modal
@@ -228,6 +234,11 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             setScopeBadge(p.scopeBadge || "Full Set");
             setIsFeaturedShowcase(Boolean(p.isFeaturedShowcase));
             setEnableBespokeSourcing(Boolean(p.enableBespokeSourcing));
+            const hb = normalizeHighlightBadge(p.highlightBadge);
+            setHighlightBadgeEnabled(hb.enabled);
+            setHighlightBadgeText(hb.text);
+            setHighlightBadgeBgColor(hb.bgColor);
+            setHighlightBadgeTextColor(hb.textColor);
             setStatus(p.status || "active");
 
             if (Array.isArray(p.pillars) && p.pillars.length > 0) {
@@ -504,6 +515,11 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     setScopeBadge(p.scopeBadge || "Full Set");
     setIsFeaturedShowcase(Boolean(p.isFeaturedShowcase));
     setEnableBespokeSourcing(Boolean(p.enableBespokeSourcing));
+    const hb = normalizeHighlightBadge(p.highlightBadge);
+    setHighlightBadgeEnabled(hb.enabled);
+    setHighlightBadgeText(hb.text);
+    setHighlightBadgeBgColor(hb.bgColor);
+    setHighlightBadgeTextColor(hb.textColor);
     setStatus(p.status || "active");
     setPillars(Array.isArray(p.pillars) && p.pillars.length > 0 ? p.pillars : []);
     setKeySpecs(Array.isArray(p.keySpecs) && p.keySpecs.length > 0 ? p.keySpecs : []);
@@ -594,6 +610,12 @@ export default function EditProductPage({ params }: EditProductPageProps) {
         },
         isFeaturedShowcase,
         enableBespokeSourcing,
+        highlightBadge: {
+          enabled: highlightBadgeEnabled,
+          text: highlightBadgeText.trim() || "STEAL DEAL",
+          bgColor: highlightBadgeBgColor,
+          textColor: highlightBadgeTextColor,
+        },
         status: nextStatus,
       };
 
@@ -695,6 +717,12 @@ export default function EditProductPage({ params }: EditProductPageProps) {
         },
         isFeaturedShowcase: false,
         enableBespokeSourcing,
+        highlightBadge: {
+          enabled: highlightBadgeEnabled,
+          text: highlightBadgeText.trim() || "STEAL DEAL",
+          bgColor: highlightBadgeBgColor,
+          textColor: highlightBadgeTextColor,
+        },
         isDuplicate: true,
         status: "draft",
       };
@@ -1223,6 +1251,20 @@ export default function EditProductPage({ params }: EditProductPageProps) {
                 />
               </button>
             </div>
+
+            <HighlightBadgeControls
+              enabled={highlightBadgeEnabled}
+              text={highlightBadgeText}
+              bgColor={highlightBadgeBgColor}
+              textColor={highlightBadgeTextColor}
+              onEnabledChange={setHighlightBadgeEnabled}
+              onTextChange={setHighlightBadgeText}
+              onBgColorChange={(bgHex, contrastText) => {
+                setHighlightBadgeBgColor(bgHex);
+                setHighlightBadgeTextColor(contrastText);
+              }}
+              onTextColorChange={setHighlightBadgeTextColor}
+            />
           </div>
 
           {/* SECTION 3: EDITORIAL PUNCHLINE & DUAL PRICING */}
@@ -1696,6 +1738,26 @@ export default function EditProductPage({ params }: EditProductPageProps) {
                   alt="Card Preview"
                   className="w-full h-full object-cover"
                 />
+                {(highlightBadgeEnabled || status === "sold") && (
+                  <div className="absolute top-2 left-2 z-10 flex flex-col items-start gap-1">
+                    {highlightBadgeEnabled && (
+                      <span
+                        style={{
+                          backgroundColor: highlightBadgeBgColor,
+                          color: highlightBadgeTextColor,
+                        }}
+                        className="text-[10px] font-medium uppercase tracking-[0.2em] px-2.5 py-1 shadow-xs rounded-none border border-black/10"
+                      >
+                        {highlightBadgeText.trim() || "STEAL DEAL"}
+                      </span>
+                    )}
+                    {status === "sold" && (
+                      <span className="bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs rounded-none">
+                        ACQUIRED
+                      </span>
+                    )}
+                  </div>
+                )}
                 {savings > 0 && (
                   <span className="absolute top-2 right-2 bg-[#6D5333] text-white text-[9px] font-medium px-2 py-0.5 rounded leading-none">
                     Save {formatINR(savings, false)}

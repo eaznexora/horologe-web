@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
 import { uploadProductImageFile } from "@/lib/uploadProductImage";
+import HighlightBadgeControls from "@/components/admin/HighlightBadgeControls";
+import { DEFAULT_HIGHLIGHT_BADGE } from "@/lib/highlightBadge";
 
 interface SubCategoryItem {
   _id: string;
@@ -147,6 +149,10 @@ export default function AddProductPage() {
   const [scopeBadge, setScopeBadge] = useState("Full Set");
   const [isFeaturedShowcase, setIsFeaturedShowcase] = useState(false);
   const [enableBespokeSourcing, setEnableBespokeSourcing] = useState(false);
+  const [highlightBadgeEnabled, setHighlightBadgeEnabled] = useState(DEFAULT_HIGHLIGHT_BADGE.enabled);
+  const [highlightBadgeText, setHighlightBadgeText] = useState(DEFAULT_HIGHLIGHT_BADGE.text);
+  const [highlightBadgeBgColor, setHighlightBadgeBgColor] = useState(DEFAULT_HIGHLIGHT_BADGE.bgColor);
+  const [highlightBadgeTextColor, setHighlightBadgeTextColor] = useState(DEFAULT_HIGHLIGHT_BADGE.textColor);
   const [status, setStatus] = useState<"active" | "draft" | "sold">("active");
 
   // UI Feedback
@@ -436,6 +442,10 @@ export default function AddProductPage() {
     setScopeBadge("Full Set");
     setIsFeaturedShowcase(false);
     setEnableBespokeSourcing(false);
+    setHighlightBadgeEnabled(DEFAULT_HIGHLIGHT_BADGE.enabled);
+    setHighlightBadgeText(DEFAULT_HIGHLIGHT_BADGE.text);
+    setHighlightBadgeBgColor(DEFAULT_HIGHLIGHT_BADGE.bgColor);
+    setHighlightBadgeTextColor(DEFAULT_HIGHLIGHT_BADGE.textColor);
     setStatus("active");
     setCreatedProductSlug(null);
     showToast("Intake form reset to blank fields");
@@ -498,6 +508,12 @@ export default function AddProductPage() {
         },
         isFeaturedShowcase,
         enableBespokeSourcing,
+        highlightBadge: {
+          enabled: highlightBadgeEnabled,
+          text: highlightBadgeText.trim() || "STEAL DEAL",
+          bgColor: highlightBadgeBgColor,
+          textColor: highlightBadgeTextColor,
+        },
         status: actionType,
       };
 
@@ -598,6 +614,12 @@ export default function AddProductPage() {
         },
         isFeaturedShowcase: false,
         enableBespokeSourcing,
+        highlightBadge: {
+          enabled: highlightBadgeEnabled,
+          text: highlightBadgeText.trim() || "STEAL DEAL",
+          bgColor: highlightBadgeBgColor,
+          textColor: highlightBadgeTextColor,
+        },
         isDuplicate: true,
         status: "draft",
       };
@@ -1058,6 +1080,20 @@ export default function AddProductPage() {
                 />
               </button>
             </div>
+
+            <HighlightBadgeControls
+              enabled={highlightBadgeEnabled}
+              text={highlightBadgeText}
+              bgColor={highlightBadgeBgColor}
+              textColor={highlightBadgeTextColor}
+              onEnabledChange={setHighlightBadgeEnabled}
+              onTextChange={setHighlightBadgeText}
+              onBgColorChange={(bgHex, contrastText) => {
+                setHighlightBadgeBgColor(bgHex);
+                setHighlightBadgeTextColor(contrastText);
+              }}
+              onTextColorChange={setHighlightBadgeTextColor}
+            />
           </div>
 
           {/* SECTION 3: THE ONE-LINER PUNCHLINE & DUAL PRICING */}
@@ -1531,6 +1567,19 @@ export default function AddProductPage() {
                   alt="Card Preview"
                   className="w-full h-full object-cover"
                 />
+                {highlightBadgeEnabled && (
+                  <div className="absolute top-2 left-2 z-10 flex flex-col items-start gap-1">
+                    <span
+                      style={{
+                        backgroundColor: highlightBadgeBgColor,
+                        color: highlightBadgeTextColor,
+                      }}
+                      className="text-[10px] font-medium uppercase tracking-[0.2em] px-2.5 py-1 shadow-xs rounded-none border border-black/10"
+                    >
+                      {highlightBadgeText.trim() || "STEAL DEAL"}
+                    </span>
+                  </div>
+                )}
                 {savings > 0 && (
                   <span className="absolute top-2 right-2 bg-[#6D5333] text-white text-[9px] font-medium px-2 py-0.5 rounded leading-none">
                     Save {formatINR(savings, false)}

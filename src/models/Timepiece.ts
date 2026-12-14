@@ -17,6 +17,13 @@ export interface ITimepieceSeo {
   keywords?: string[];
 }
 
+export interface IHighlightBadge {
+  enabled: boolean;
+  text: string;
+  bgColor: string;
+  textColor: string;
+}
+
 export interface ITimepiece {
   name: string;
   slug: string;
@@ -42,6 +49,7 @@ export interface ITimepiece {
   seo: ITimepieceSeo;
   isFeaturedShowcase?: boolean;
   enableBespokeSourcing?: boolean;
+  highlightBadge?: IHighlightBadge;
   status: 'active' | 'draft' | 'sold';
   createdAt: Date;
   updatedAt: Date;
@@ -69,6 +77,16 @@ const SeoSchema = new Schema<ITimepieceSeo>(
     metaDescription: { type: String, default: '' },
     canonicalUrl: { type: String, default: '' },
     keywords: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
+const HighlightBadgeSchema = new Schema<IHighlightBadge>(
+  {
+    enabled: { type: Boolean, default: false },
+    text: { type: String, default: 'STEAL DEAL', trim: true, maxlength: 28 },
+    bgColor: { type: String, default: '#765733', trim: true },
+    textColor: { type: String, default: '#FFFFFF', trim: true },
   },
   { _id: false }
 );
@@ -106,6 +124,15 @@ const TimepieceSchema = new Schema<ITimepiece>(
     seo: { type: SeoSchema, default: () => ({}) },
     isFeaturedShowcase: { type: Boolean, default: false },
     enableBespokeSourcing: { type: Boolean, default: false },
+    highlightBadge: {
+      type: HighlightBadgeSchema,
+      default: () => ({
+        enabled: false,
+        text: 'STEAL DEAL',
+        bgColor: '#765733',
+        textColor: '#FFFFFF',
+      }),
+    },
     status: { type: String, enum: ['active', 'draft', 'sold'], default: 'active' },
   },
   { timestamps: true }

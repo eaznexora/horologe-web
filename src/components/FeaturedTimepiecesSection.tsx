@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getHomepageFeaturedTimepieces, Product } from "@/lib/catalog";
 import { formatINR } from "@/lib/currency";
 import SafeImage from "@/components/SafeImage";
+import type { HighlightBadgeConfig } from "@/lib/highlightBadge";
 
 export interface FeaturedWatchCard {
   id: string;
@@ -18,6 +19,7 @@ export interface FeaturedWatchCard {
   sold?: boolean;
   slug?: string;
   href: string;
+  highlightBadge?: HighlightBadgeConfig;
 }
 
 interface FeaturedTimepiecesSectionProps {
@@ -96,10 +98,25 @@ export default async function FeaturedTimepiecesSection({
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out rounded-none"
                   />
 
-                  {/* Status Badge for Sold Timepieces - Top-Left Frame Only */}
-                  {isSold && (
-                    <div className="absolute top-3 left-3 z-10 bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs rounded-none">
-                      ACQUIRED
+                  {/* Top-Left Corner Badges (Custom Highlight + Acquired Stack) */}
+                  {((watch.highlightBadge?.enabled && watch.highlightBadge.text) || isSold) && (
+                    <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5 pointer-events-none">
+                      {watch.highlightBadge?.enabled && watch.highlightBadge.text && (
+                        <span
+                          style={{
+                            backgroundColor: watch.highlightBadge.bgColor || "#765733",
+                            color: watch.highlightBadge.textColor || "#FFFFFF",
+                          }}
+                          className="text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-black/15 shadow-xs rounded-none"
+                        >
+                          {watch.highlightBadge.text}
+                        </span>
+                      )}
+                      {isSold && (
+                        <span className="bg-[#2C241E]/95 text-[#EFE8DD] text-[10px] tracking-[0.2em] uppercase font-medium px-2.5 py-1 border border-[#5C4529]/50 shadow-xs rounded-none">
+                          ACQUIRED
+                        </span>
+                      )}
                     </div>
                   )}
 

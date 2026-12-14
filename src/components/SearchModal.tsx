@@ -97,13 +97,26 @@ function SearchWatchCard({
           <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#765733] truncate">
             {item.brand}
           </span>
-          <span
-            className={`text-[9px] uppercase tracking-[0.16em] font-semibold px-2 py-0.5 shrink-0 ${getAvailabilityBadgeClass(
-              item.availabilityLabel
-            )}`}
-          >
-            {item.availabilityLabel}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {item.highlightBadge?.enabled && item.highlightBadge.text && (
+              <span
+                style={{
+                  backgroundColor: item.highlightBadge.bgColor || "#765733",
+                  color: item.highlightBadge.textColor || "#FFFFFF",
+                }}
+                className="text-[8.5px] uppercase tracking-[0.16em] font-semibold px-1.5 py-0.5 border border-black/10 rounded-none"
+              >
+                {item.highlightBadge.text}
+              </span>
+            )}
+            <span
+              className={`text-[9px] uppercase tracking-[0.16em] font-semibold px-2 py-0.5 shrink-0 ${getAvailabilityBadgeClass(
+                item.availabilityLabel
+              )}`}
+            >
+              {item.availabilityLabel}
+            </span>
+          </div>
         </div>
 
         <h4 className="font-serif text-sm sm:text-[15px] text-[#2A211B] font-medium leading-snug truncate group-hover:text-[#765733] transition-colors">
