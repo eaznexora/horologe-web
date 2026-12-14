@@ -104,12 +104,6 @@ h1, h2, h3, h4, h5, h6, .font-serif {
   animation: hr-brand-marquee var(--marquee-duration, 32s) linear infinite;
 }
 
-@media (hover: hover) {
-  .hr-brand-marquee-container:hover .hr-brand-marquee-track {
-    animation-play-state: paused;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hr-brand-marquee-track {
     animation: none;
