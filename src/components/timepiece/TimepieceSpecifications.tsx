@@ -30,51 +30,51 @@ export default function TimepieceSpecifications() {
               </p>
             </div>
 
-            {/* Right Column: 3 Pillars with single vertical hairline dividers */}
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#3E342B]/15 text-center self-stretch">
+            {/* Right Column: 3 Pillars with single vertical hairline dividers & outer edge borders */}
+            <div className="flex-1 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:border-x divide-[#3E342B]/15 md:border-[#3E342B]/15 text-center self-stretch">
               {/* Pillar 1 */}
-              <div className="px-5 lg:px-8 py-4 flex flex-col items-center justify-start min-w-0">
+              <div className="px-4 md:px-5 lg:px-7 py-5 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-xs lg:text-sm font-medium uppercase tracking-[0.14em] lg:tracking-[0.18em] text-[#9D7E50] leading-relaxed mb-3"
+                  className="text-sm md:text-[15px] lg:text-base font-medium uppercase tracking-[0.12em] lg:tracking-[0.16em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-xs sm:text-[13px] lg:text-[14px] leading-relaxed text-[#6E5F52] max-w-[220px] mx-auto"
+                  className="text-sm lg:text-[15px] leading-relaxed text-[#6E5F52] max-w-[230px] mx-auto break-words"
                 >
                   We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>
               </div>
 
               {/* Pillar 2 */}
-              <div className="px-5 lg:px-8 py-4 flex flex-col items-center justify-start min-w-0">
+              <div className="px-4 md:px-5 lg:px-7 py-5 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-xs lg:text-sm font-medium uppercase tracking-[0.14em] lg:tracking-[0.18em] text-[#9D7E50] leading-relaxed mb-3"
+                  className="text-sm md:text-[15px] lg:text-base font-medium uppercase tracking-[0.12em] lg:tracking-[0.16em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-xs sm:text-[13px] lg:text-[14px] leading-relaxed text-[#6E5F52] max-w-[220px] mx-auto"
+                  className="text-sm lg:text-[15px] leading-relaxed text-[#6E5F52] max-w-[230px] mx-auto break-words"
                 >
                   We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>
               </div>
 
               {/* Pillar 3 */}
-              <div className="px-5 lg:px-8 py-4 flex flex-col items-center justify-start min-w-0">
+              <div className="px-4 md:px-5 lg:px-7 py-5 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-xs lg:text-sm font-medium uppercase tracking-[0.14em] lg:tracking-[0.18em] text-[#9D7E50] leading-relaxed mb-3"
+                  className="text-sm md:text-[15px] lg:text-base font-medium uppercase tracking-[0.12em] lg:tracking-[0.16em] text-[#9D7E50] leading-snug mb-3 break-words w-full"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-xs sm:text-[13px] lg:text-[14px] leading-relaxed text-[#6E5F52] max-w-[220px] mx-auto"
+                  className="text-sm lg:text-[15px] leading-relaxed text-[#6E5F52] max-w-[230px] mx-auto break-words"
                 >
                   We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>

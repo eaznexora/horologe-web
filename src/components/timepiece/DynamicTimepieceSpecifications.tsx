@@ -75,22 +75,22 @@ export default function DynamicTimepieceSpecifications({
                   : pillars.length === 2
                     ? "md:grid-cols-2"
                     : "md:grid-cols-3"
-              } divide-y md:divide-y-0 md:divide-x divide-[#3E342B]/15 self-stretch`}
+              } divide-y md:divide-y-0 md:divide-x md:border-x divide-[#3E342B]/15 md:border-[#3E342B]/15 self-stretch`}
             >
               {pillars.map((pillar, idx) => (
                 <div
                   key={idx}
-                  className="px-5 lg:px-8 py-4 text-center flex flex-col items-center justify-start min-w-0"
+                  className="px-4 md:px-5 lg:px-7 py-5 text-center flex flex-col items-center justify-start min-w-0"
                 >
                   <h3
                     style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                    className="text-xs lg:text-sm font-medium uppercase tracking-[0.14em] lg:tracking-[0.18em] text-[#9D7E50] leading-relaxed mb-3 break-words w-full whitespace-pre-line"
+                    className="text-sm md:text-[15px] lg:text-base font-medium uppercase tracking-[0.12em] lg:tracking-[0.16em] text-[#9D7E50] leading-snug mb-3 break-words w-full whitespace-pre-line"
                   >
                     {pillar.title}
                   </h3>
                   <p
                     style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                    className="text-xs sm:text-[13px] lg:text-[14px] leading-relaxed text-[#6E5F52] max-w-[220px] mx-auto break-words whitespace-pre-line"
+                    className="text-sm lg:text-[15px] leading-relaxed text-[#6E5F52] max-w-[230px] mx-auto break-words whitespace-pre-line"
                   >
                     {pillar.description}
                   </p>
