@@ -494,35 +494,52 @@ export default function SearchModal({
             {/* Search Input Strip */}
             <div className="shrink-0 relative flex items-center border-b border-[#3E342B]/20 pb-3 mb-4 focus-within:border-[#C5A059] transition-colors">
               <Search size={18} className="text-[#765733] shrink-0 mr-3" />
-              <input
-                ref={desktopInputRef}
-                type="text"
-                value={query}
-                onFocus={onPin}
-                onChange={(e) => {
-                  onPin();
-                  setQuery(e.target.value);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder="Search by maison, model, reference (e.g. 116500LN), dial or material..."
-                aria-label="Search Horologe Royale timepieces"
-                className="w-full bg-transparent text-[#2A211B] placeholder:text-[#8E7F71] text-sm lg:text-[15px] outline-none font-sans"
-              />
-
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => {
+              <form
+                role="search"
+                onSubmit={(e) => e.preventDefault()}
+                className="flex-1 flex items-center min-w-0"
+              >
+                <input
+                  ref={desktopInputRef}
+                  type="search"
+                  name="q"
+                  id="horologe-vault-search"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  data-form-type="other"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  value={query}
+                  onFocus={onPin}
+                  onChange={(e) => {
                     onPin();
-                    setQuery("");
-                    desktopInputRef.current?.focus();
+                    setQuery(e.target.value);
                   }}
-                  aria-label="Clear search query"
-                  className="p-1.5 text-[#765733] hover:text-[#2A211B] transition-colors cursor-pointer mr-1"
-                >
-                  <X size={15} />
-                </button>
-              )}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Search by maison, model, reference (e.g. 116500LN), dial or material..."
+                  aria-label="Search Horologe Royale timepieces"
+                  className="w-full bg-transparent text-[#2A211B] placeholder:text-[#8E7F71] text-sm lg:text-[15px] outline-none font-sans [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+                />
+
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onPin();
+                      setQuery("");
+                      desktopInputRef.current?.focus();
+                    }}
+                    aria-label="Clear search query"
+                    className="p-1.5 text-[#765733] hover:text-[#2A211B] transition-colors cursor-pointer mr-1 shrink-0"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </form>
 
               <span className="hidden lg:inline-flex items-center px-2 py-0.5 bg-[#EDE5DA] border border-[#3E342B]/15 text-[10px] uppercase tracking-wider text-[#6B5D50] mr-2 shrink-0">
                 ESC
@@ -570,29 +587,46 @@ export default function SearchModal({
             {/* Sticky Search Input Bar */}
             <div className="shrink-0 sticky top-0 z-10 bg-[#F6F1EA] border-b border-[#3E342B]/15 px-4 py-3.5 flex items-center gap-2.5">
               <Search size={18} className="text-[#765733] shrink-0" />
-              <input
-                ref={mobileInputRef}
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Search maison, model, or reference..."
-                aria-label="Search Horologe Royale timepieces"
-                className="w-full bg-transparent text-[#2A211B] placeholder:text-[#8E7F71] text-sm outline-none font-sans"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery("");
-                    mobileInputRef.current?.focus();
-                  }}
-                  aria-label="Clear search query"
-                  className="p-1.5 text-[#765733] hover:text-[#2A211B] cursor-pointer shrink-0"
-                >
-                  <X size={16} />
-                </button>
-              )}
+              <form
+                role="search"
+                onSubmit={(e) => e.preventDefault()}
+                className="flex-1 flex items-center min-w-0"
+              >
+                <input
+                  ref={mobileInputRef}
+                  type="search"
+                  name="q"
+                  id="horologe-vault-search"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  data-form-type="other"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Search maison, model, or reference..."
+                  aria-label="Search Horologe Royale timepieces"
+                  className="w-full bg-transparent text-[#2A211B] placeholder:text-[#8E7F71] text-sm outline-none font-sans [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      mobileInputRef.current?.focus();
+                    }}
+                    aria-label="Clear search query"
+                    className="p-1.5 text-[#765733] hover:text-[#2A211B] cursor-pointer shrink-0"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </form>
               <button
                 type="button"
                 onClick={handleClose}

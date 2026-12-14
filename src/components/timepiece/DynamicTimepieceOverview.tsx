@@ -51,12 +51,25 @@ export default function DynamicTimepieceOverview({
   const images = (product.images || []).filter(Boolean);
 
   const handleShare = async () => {
+    const baseSiteUrl = (
+      process.env.NEXT_PUBLIC_SITE_URL || "https://horologeroyale.com"
+    )
+      .trim()
+      .replace(/\/+$/, "");
+    const canonicalShareUrl = product.slug
+      ? `${baseSiteUrl}/timepiece/${product.slug}`
+      : typeof window !== "undefined"
+        ? window.location.href
+        : baseSiteUrl;
+
     if (typeof window !== "undefined" && navigator.share) {
       try {
         await navigator.share({
           title: `${product.name} | Horologe Royale`,
-          text: product.tagline || `Explore this ${product.name} at Horologe Royale.`,
-          url: window.location.href,
+          text:
+            product.tagline ||
+            `Explore this ${product.name} at Horologe Royale.`,
+          url: canonicalShareUrl,
         });
         return;
       } catch {
@@ -66,7 +79,7 @@ export default function DynamicTimepieceOverview({
 
     if (typeof window !== "undefined" && navigator.clipboard) {
       try {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(canonicalShareUrl);
         setCopied(true);
         setTimeout(() => setCopied(false), 2200);
       } catch {

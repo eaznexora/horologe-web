@@ -9,13 +9,33 @@ import DynamicTimepieceSpecifications from "@/components/timepiece/DynamicTimepi
 import CustomerReviews from "@/components/timepiece/CustomerReviews";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Timepiece } from "@/models/Timepiece";
-import { normalizeProductImageUrl } from "@/lib/imageUrl";
+import { normalizeMediaUrl, normalizeProductImageUrl } from "@/lib/imageUrl";
 import { healTimepieceDataUriImages } from "@/lib/productMedia";
+import { formatINR } from "@/lib/currency";
 import "@/models/Category";
 import "@/models/WatchCategory";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+function getSiteUrl(): string {
+  const raw = (process.env.NEXT_PUBLIC_SITE_URL || "https://horologeroyale.com")
+    .trim()
+    .replace(/\/+$/, "");
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+}
+
+function toAbsoluteHttpsUrl(assetPath: string | undefined, siteUrl: string): string {
+  const normalized = normalizeMediaUrl(assetPath, "/logo.png");
+  if (/^https?:\/\//i.test(normalized)) {
+    return normalized;
+  }
+  const cleanPath = (normalized.startsWith("/") ? normalized : `/${normalized}`).replace(
+    / /g,
+    "%20"
+  );
+  return `${siteUrl}${cleanPath}`;
 }
 
 const getNormalizedTimepieceBySlug = cache(async (slug: string) => {
@@ -38,28 +58,70 @@ const getNormalizedTimepieceBySlug = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  const siteUrl = getSiteUrl();
+  const pageUrl = `${siteUrl}/timepiece/${encodeURIComponent(slug)}`;
 
   try {
     const timepiece = await getNormalizedTimepieceBySlug(slug);
 
     if (timepiece) {
-      const title =
-        timepiece.seo?.metaTitle || `${timepiece.name} | HOROLOGE ROYALE`;
+      const brandLabel = String(
+        timepiece.watchCategory?.name || timepiece.brand || ""
+      ).trim();
+      const modelLabel = String(timepiece.model || timepiece.name || "").trim();
+      const displayName =
+        brandLabel &&
+        modelLabel &&
+        !modelLabel.toLowerCase().startsWith(brandLabel.toLowerCase())
+          ? `${brandLabel} ${modelLabel}`
+          : String(timepiece.name || modelLabel || "Luxury Timepiece").trim();
+      const refLabel = String(timepiece.reference || "").trim();
+
+      const defaultTitle = `${displayName}${refLabel ? ` Ref. ${refLabel}` : ""} | Horologe Royale`;
+      const title = timepiece.seo?.metaTitle?.trim() || defaultTitle;
+
+      const formattedPrice =
+        typeof timepiece.price === "number" && timepiece.price > 0
+          ? formatINR(timepiece.price, false)
+          : "Price on Request";
+      const yearSpec = Array.isArray(timepiece.keySpecs)
+        ? timepiece.keySpecs.find(
+            (s: { label?: string; value?: string }) =>
+              s?.label && /year|circa|production/i.test(s.label) && s?.value
+          )?.value
+        : "";
+      const conditionLabel = String(timepiece.conditionBadge || "").trim();
+
+      const defaultDescription = [
+        formattedPrice,
+        conditionLabel || null,
+        yearSpec ? `Year ${String(yearSpec).trim()}` : null,
+        "Certified pre-owned luxury timepiece available at Horologe Royale, Kala Ghoda, Mumbai.",
+      ]
+        .filter(Boolean)
+        .join(" • ");
+
       const description =
-        timepiece.seo?.metaDescription ||
-        timepiece.tagline ||
-        `Precision engineered luxury horology. Explore the ${timepiece.name} at Horologe Royale.`;
-      const mainImage =
+        timepiece.seo?.metaDescription?.trim() || defaultDescription;
+
+      const rawPrimary =
         timepiece.images && timepiece.images[0]
           ? normalizeProductImageUrl(timepiece.images[0])
           : "/logo.png";
-      const canonical = timepiece.seo?.canonicalUrl || `/timepiece/${slug}`;
+      const normalizedImg = normalizeMediaUrl(rawPrimary, "/logo.png");
+      const absoluteImageUrl = toAbsoluteHttpsUrl(
+        normalizedImg && normalizedImg !== "/logo.png" ? normalizedImg : "/logo.png",
+        siteUrl
+      );
+
+      const canonical = timepiece.seo?.canonicalUrl?.trim() || pageUrl;
 
       return {
         title,
         description,
         keywords: timepiece.seo?.keywords || [
-          timepiece.name,
+          displayName,
+          ...(refLabel ? [refLabel] : []),
           "luxury watches",
           "horologe royale",
           "certified pre-owned",
@@ -68,19 +130,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           canonical,
         },
         openGraph: {
+          type: "website",
+          siteName: "Horologe Royale",
+          url: pageUrl,
           title,
           description,
-          url: canonical,
-          siteName: "Horologe Royale",
           images: [
             {
-              url: mainImage,
+              url: absoluteImageUrl,
               width: 1200,
-              height: 630,
-              alt: timepiece.name,
+              height: 1200,
+              alt: displayName,
             },
           ],
-          type: "website",
+        },
+        twitter: {
+          card: "summary_large_image",
+          title,
+          description,
+          images: [absoluteImageUrl],
         },
       };
     }
@@ -89,10 +157,34 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   // Benchmark fallback metadata
+  const fallbackImage = `${siteUrl}/logo.png`;
   return {
-    title: "Rolex Cosmograph Daytona | HOROLOGE ROYALE",
+    title: "Rolex Cosmograph Daytona | Horologe Royale",
     description:
-      "Precision engineered for those who value every second. Discover the Rolex Cosmograph Daytona at Horologe Royale.",
+      "Certified pre-owned luxury timepiece available at Horologe Royale, Kala Ghoda, Mumbai.",
+    openGraph: {
+      type: "website",
+      siteName: "Horologe Royale",
+      url: pageUrl,
+      title: "Rolex Cosmograph Daytona | Horologe Royale",
+      description:
+        "Certified pre-owned luxury timepiece available at Horologe Royale, Kala Ghoda, Mumbai.",
+      images: [
+        {
+          url: fallbackImage,
+          width: 1200,
+          height: 1200,
+          alt: "Horologe Royale Timepiece",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Rolex Cosmograph Daytona | Horologe Royale",
+      description:
+        "Certified pre-owned luxury timepiece available at Horologe Royale, Kala Ghoda, Mumbai.",
+      images: [fallbackImage],
+    },
   };
 }
 
