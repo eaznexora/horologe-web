@@ -55,7 +55,7 @@ export default function DynamicTimepieceSpecifications({
           {/* Upper Block: Heritage Narrative (Left) & Auto-Centered Pillars (Right) */}
           <div className="flex items-start justify-between gap-6 lg:gap-10 pb-1">
             {/* 7. HERITAGE NARRATIVE & MAIN STORY (Left Column) */}
-            <div className="w-[42%] lg:w-[44%] shrink-0 pr-4 lg:pr-8">
+            <div className="w-[36%] lg:w-[39%] xl:w-[42%] shrink-0 pr-4 lg:pr-6">
               <h2 className="font-serif uppercase text-[34px] md:text-[38px] lg:text-[44px] xl:text-[48px] leading-[1.08] text-[#9D7E50] tracking-[0.015em] font-normal mb-4 whitespace-pre-line">
                 {headline}
               </h2>
@@ -67,23 +67,30 @@ export default function DynamicTimepieceSpecifications({
               </p>
             </div>
 
-            {/* 8. THE 3 PILLAR HIGHLIGHTS (UP TO 3, AUTO-CENTERED) */}
-            {/* Using flex justify-center items-stretch gap-6 flex-wrap so 1, 2, or 3 cards center gracefully */}
-            <div className="flex-1 flex justify-center items-stretch gap-4 lg:gap-6 flex-wrap self-stretch py-0.5">
+            {/* 8. THE 3 PILLAR HIGHLIGHTS (Single Vertical Hairline Dividers Only) */}
+            <div
+              className={`flex-1 grid grid-cols-1 ${
+                pillars.length === 1
+                  ? "md:grid-cols-1 max-w-sm mx-auto"
+                  : pillars.length === 2
+                    ? "md:grid-cols-2"
+                    : "md:grid-cols-3"
+              } divide-y md:divide-y-0 md:divide-x divide-[#3E342B]/15 self-stretch`}
+            >
               {pillars.map((pillar, idx) => (
                 <div
                   key={idx}
-                  className="flex-1 min-w-[160px] max-w-[240px] px-3 lg:px-4 border-l border-r border-[#CDC3B5] text-center flex flex-col items-center justify-start"
+                  className="px-5 lg:px-8 py-4 text-center flex flex-col items-center justify-start min-w-0"
                 >
                   <h3
                     style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                    className="text-[17px] md:text-[18px] lg:text-[20px] xl:text-[21px] font-medium uppercase tracking-[0.14em] text-[#9D7E50] leading-snug mb-3.5 whitespace-pre-line"
+                    className="text-xs lg:text-sm font-medium uppercase tracking-[0.14em] lg:tracking-[0.18em] text-[#9D7E50] leading-relaxed mb-3 break-words w-full whitespace-pre-line"
                   >
                     {pillar.title}
                   </h3>
                   <p
                     style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                    className="text-[14.5px] md:text-[15px] lg:text-[16.5px] xl:text-[17.5px] leading-[1.6] text-[#6E5F52] max-w-[210px] lg:max-w-[230px] mx-auto whitespace-pre-line"
+                    className="text-xs sm:text-[13px] lg:text-[14px] leading-relaxed text-[#6E5F52] max-w-[220px] mx-auto break-words whitespace-pre-line"
                   >
                     {pillar.description}
                   </p>

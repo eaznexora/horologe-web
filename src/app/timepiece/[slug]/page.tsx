@@ -19,6 +19,13 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function getSiteUrl(): string {
   const raw = (process.env.NEXT_PUBLIC_SITE_URL || "https://horologeroyale.com")
     .trim()
@@ -26,25 +33,29 @@ function getSiteUrl(): string {
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
 
-function toAbsoluteHttpsUrl(assetPath: string | undefined, siteUrl: string): string {
-  const normalized = normalizeMediaUrl(assetPath, "/logo.png");
-  if (/^https?:\/\//i.test(normalized)) {
-    return normalized;
-  }
-  const cleanPath = (normalized.startsWith("/") ? normalized : `/${normalized}`).replace(
-    / /g,
-    "%20"
-  );
-  return `${siteUrl}${cleanPath}`;
-}
-
 const getNormalizedTimepieceBySlug = cache(async (slug: string) => {
   await connectToDatabase();
-  const rawTimepiece: any = await Timepiece.findOne({ slug: slug.toLowerCase() })
-    .populate("category", "name slug")
-    .populate("subCategory", "name slug")
-    .populate("watchCategory", "name slug")
-    .lean();
+  let decodedSlug = slug;
+  try {
+    decodedSlug = decodeURIComponent(slug);
+  } catch {
+    decodedSlug = slug;
+  }
+  const cleanSlug = decodedSlug.trim().toLowerCase();
+
+  const rawTimepiece: any =
+    (await Timepiece.findOne({ slug: cleanSlug })
+      .populate("category", "name slug")
+      .populate("subCategory", "name slug")
+      .populate("watchCategory", "name slug")
+      .lean()) ||
+    (await Timepiece.findOne({
+      slug: { $regex: new RegExp(`^${escapeRegex(cleanSlug)}$`, "i") },
+    })
+      .populate("category", "name slug")
+      .populate("subCategory", "name slug")
+      .populate("watchCategory", "name slug")
+      .lean());
 
   if (!rawTimepiece) return null;
 
@@ -104,15 +115,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       const description =
         timepiece.seo?.metaDescription?.trim() || defaultDescription;
 
-      const rawPrimary =
-        timepiece.images && timepiece.images[0]
-          ? normalizeProductImageUrl(timepiece.images[0])
-          : "/logo.png";
-      const normalizedImg = normalizeMediaUrl(rawPrimary, "/logo.png");
-      const absoluteImageUrl = toAbsoluteHttpsUrl(
-        normalizedImg && normalizedImg !== "/logo.png" ? normalizedImg : "/logo.png",
-        siteUrl
-      );
+      const resolvedSlug = String(timepiece.slug || slug).trim();
+      const hasWatchImage =
+        Array.isArray(timepiece.images) &&
+        Boolean(timepiece.images[0]) &&
+        normalizeMediaUrl(timepiece.images[0], "/logo.png") !== "/logo.png";
+
+      const ogImageUrl = hasWatchImage
+        ? `${siteUrl}/api/og/timepiece/${encodeURIComponent(resolvedSlug)}`
+        : `${siteUrl}/logo.png`;
 
       const canonical = timepiece.seo?.canonicalUrl?.trim() || pageUrl;
 
@@ -137,9 +148,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           description,
           images: [
             {
-              url: absoluteImageUrl,
-              width: 1200,
-              height: 1200,
+              url: ogImageUrl,
+              width: 1000,
+              height: 1000,
+              type: hasWatchImage ? "image/jpeg" : "image/png",
               alt: displayName,
             },
           ],
@@ -148,7 +160,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           card: "summary_large_image",
           title,
           description,
-          images: [absoluteImageUrl],
+          images: [ogImageUrl],
         },
       };
     }

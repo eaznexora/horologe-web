@@ -18,7 +18,7 @@ export default function TimepieceSpecifications() {
           {/* Upper Block: Heritage Narrative & Provenance Pillars */}
           <div className="flex items-start justify-between gap-6 lg:gap-10 pb-1">
             {/* Left Column */}
-            <div className="w-[42%] lg:w-[44%] shrink-0 pr-4 lg:pr-8">
+            <div className="w-[36%] lg:w-[39%] xl:w-[42%] shrink-0 pr-4 lg:pr-6">
               <h2 className="font-serif uppercase text-[34px] md:text-[38px] lg:text-[44px] xl:text-[48px] leading-[1.08] text-[#9D7E50] tracking-[0.015em] font-normal mb-4">
                 A CHRONOGRAPHY<br />WITH A LEGACY.
               </h2>
@@ -30,68 +30,53 @@ export default function TimepieceSpecifications() {
               </p>
             </div>
 
-            {/* Right Column (~60% width): 3 Pillars with vertical hairline dividers matching reference */}
-            <div className="flex-1 grid grid-cols-3 divide-x divide-[#CDC3B5] border-l border-r border-[#CDC3B5] text-center self-stretch py-0.5">
+            {/* Right Column: 3 Pillars with single vertical hairline dividers */}
+            <div className="flex-1 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#3E342B]/15 text-center self-stretch">
               {/* Pillar 1 */}
-              <div className="px-3 lg:px-4 flex flex-col items-center justify-start">
+              <div className="px-5 lg:px-8 py-4 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-[17px] md:text-[18px] lg:text-[20px] xl:text-[21px] font-medium uppercase tracking-[0.14em] text-[#9D7E50] leading-snug mb-3.5"
+                  className="text-xs lg:text-sm font-medium uppercase tracking-[0.14em] lg:tracking-[0.18em] text-[#9D7E50] leading-relaxed mb-3"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-[14.5px] md:text-[15px] lg:text-[16.5px] xl:text-[17.5px] leading-[1.6] text-[#6E5F52] max-w-[210px] lg:max-w-[230px] mx-auto"
+                  className="text-xs sm:text-[13px] lg:text-[14px] leading-relaxed text-[#6E5F52] max-w-[220px] mx-auto"
                 >
-                  We prioritise<br />
-                  transparency,<br />
-                  provenance, and<br />
-                  complete<br />
-                  confidence with<br />
-                  every acquisition.
+                  We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>
               </div>
 
               {/* Pillar 2 */}
-              <div className="px-3 lg:px-4 flex flex-col items-center justify-start">
+              <div className="px-5 lg:px-8 py-4 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-[17px] md:text-[18px] lg:text-[20px] xl:text-[21px] font-medium uppercase tracking-[0.14em] text-[#9D7E50] leading-snug mb-3.5"
+                  className="text-xs lg:text-sm font-medium uppercase tracking-[0.14em] lg:tracking-[0.18em] text-[#9D7E50] leading-relaxed mb-3"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-[14.5px] md:text-[15px] lg:text-[16.5px] xl:text-[17.5px] leading-[1.6] text-[#6E5F52] max-w-[210px] lg:max-w-[230px] mx-auto"
+                  className="text-xs sm:text-[13px] lg:text-[14px] leading-relaxed text-[#6E5F52] max-w-[220px] mx-auto"
                 >
-                  We prioritise<br />
-                  transparency,<br />
-                  provenance, and<br />
-                  complete<br />
-                  confidence with<br />
-                  every acquisition.
+                  We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>
               </div>
 
               {/* Pillar 3 */}
-              <div className="px-3 lg:px-4 flex flex-col items-center justify-start">
+              <div className="px-5 lg:px-8 py-4 flex flex-col items-center justify-start min-w-0">
                 <h3
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-[17px] md:text-[18px] lg:text-[20px] xl:text-[21px] font-medium uppercase tracking-[0.14em] text-[#9D7E50] leading-snug mb-3.5"
+                  className="text-xs lg:text-sm font-medium uppercase tracking-[0.14em] lg:tracking-[0.18em] text-[#9D7E50] leading-relaxed mb-3"
                 >
                   TIMEPIECES<br />SOURCED
                 </h3>
                 <p
                   style={{ fontFamily: "var(--font-sans), sans-serif" }}
-                  className="text-[14.5px] md:text-[15px] lg:text-[16.5px] xl:text-[17.5px] leading-[1.6] text-[#6E5F52] max-w-[210px] lg:max-w-[230px] mx-auto"
+                  className="text-xs sm:text-[13px] lg:text-[14px] leading-relaxed text-[#6E5F52] max-w-[220px] mx-auto"
                 >
-                  We prioritise<br />
-                  transparency,<br />
-                  provenance, and<br />
-                  complete<br />
-                  confidence with<br />
-                  every acquisition.
+                  We prioritise transparency, provenance, and complete confidence with every acquisition.
                 </p>
               </div>
             </div>
