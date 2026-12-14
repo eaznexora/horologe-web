@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import {
   ChevronLeft,
+  ChevronRight,
   Upload,
   ChevronDown,
   Sparkles,
@@ -68,6 +69,8 @@ const INITIAL_IMAGE_SLOTS: ImageSlot[] = [
   { id: 2, label: "Gallery Slot 2 (Angle 3/4)", file: null, previewUrl: "", fileName: "" },
   { id: 3, label: "Gallery Slot 3 (Side / Profile)", file: null, previewUrl: "", fileName: "" },
   { id: 4, label: "Gallery Slot 4 (Dial Detail)", file: null, previewUrl: "", fileName: "" },
+  { id: 5, label: "Gallery Slot 5 (Caseback / Movement)", file: null, previewUrl: "", fileName: "" },
+  { id: 6, label: "Gallery Slot 6 (Clasp / Box & Papers)", file: null, previewUrl: "", fileName: "" },
 ];
 
 interface EditProductPageProps {
@@ -242,14 +245,16 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             );
 
             if (Array.isArray(p.images) && p.images.length > 0) {
-              setImages(p.images);
+              const normalizedList = p.images.map((u: string) => (u === "/logo.png" ? "" : u));
+              const paddedImages = INITIAL_IMAGE_SLOTS.map((_, idx) => normalizedList[idx] || "");
+              setImages(paddedImages);
               setImageSlots(
                 INITIAL_IMAGE_SLOTS.map((slot, idx) => {
-                  const url = p.images[idx];
+                  const url = paddedImages[idx];
                   return {
                     ...slot,
-                    previewUrl: url || "",
-                    fileName: url && url !== "/logo.png" ? `Vault Image ${idx + 1}` : "",
+                    previewUrl: url,
+                    fileName: url ? `Vault Image ${idx + 1}` : "",
                   };
                 })
               );
@@ -379,6 +384,38 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     fileInputRefs.current[slotIndex]?.click();
   };
 
+  const handleMoveImage = (fromIdx: number, toIdx: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (toIdx < 0 || toIdx >= imageSlots.length) return;
+    setImageSlots((prev) => {
+      const next = [...prev];
+      const tempPreview = next[fromIdx].previewUrl;
+      const tempFileName = next[fromIdx].fileName;
+      const tempFile = next[fromIdx].file;
+      next[fromIdx] = {
+        ...next[fromIdx],
+        previewUrl: next[toIdx].previewUrl,
+        fileName: next[toIdx].fileName,
+        file: next[toIdx].file,
+      };
+      next[toIdx] = {
+        ...next[toIdx],
+        previewUrl: tempPreview,
+        fileName: tempFileName,
+        file: tempFile,
+      };
+      return next;
+    });
+    setImages((prev) => {
+      const next = [...prev];
+      while (next.length < INITIAL_IMAGE_SLOTS.length) next.push("");
+      const temp = next[fromIdx];
+      next[fromIdx] = next[toIdx];
+      next[toIdx] = temp;
+      return next;
+    });
+  };
+
   // Minor Specs Handlers (Max 3)
   const handleMinorSpecChange = (index: number, val: string) => {
     setMinorSpecs((prev) => {
@@ -478,14 +515,16 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     );
 
     if (Array.isArray(p.images) && p.images.length > 0) {
-      setImages(p.images);
+      const normalizedList = p.images.map((u: string) => (u === "/logo.png" ? "" : u));
+      const paddedImages = INITIAL_IMAGE_SLOTS.map((_, idx) => normalizedList[idx] || "");
+      setImages(paddedImages);
       setImageSlots(
         INITIAL_IMAGE_SLOTS.map((slot, idx) => {
-          const url = p.images[idx];
+          const url = paddedImages[idx];
           return {
             ...slot,
-            previewUrl: url || "",
-            fileName: url && url !== "/logo.png" ? `Vault Image ${idx + 1}` : "",
+            previewUrl: url,
+            fileName: url ? `Vault Image ${idx + 1}` : "",
           };
         })
       );
@@ -511,10 +550,14 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     try {
       setIsSubmitting(true);
 
-      const imagesPayload = imageSlots.map((slot, idx) => {
-        const candidate = images[idx] || slot.previewUrl || "/logo.png";
-        return candidate.startsWith("blob:") ? "/logo.png" : candidate;
-      });
+      const filledImages = imageSlots
+        .map((slot, idx) => {
+          const candidate = (images[idx] || slot.previewUrl || "").trim();
+          return candidate.startsWith("blob:") || candidate === "/logo.png" ? "" : candidate;
+        })
+        .filter(Boolean)
+        .slice(0, 6);
+      const imagesPayload = filledImages.length > 0 ? filledImages : ["/logo.png"];
 
       const payload = {
         id,
@@ -1392,23 +1435,23 @@ export default function EditProductPage({ params }: EditProductPageProps) {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: 4 IMAGES & LIVE CARD PREVIEW */}
+        {/* RIGHT COLUMN: 6 IMAGES & LIVE CARD PREVIEW */}
         <div className="xl:col-span-4 min-w-0 space-y-6 xl:sticky xl:top-6">
           <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-6 shadow-[0_12px_36px_rgba(80,60,40,0.05)]">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#D4C6B3]/50">
               <div className="flex items-center gap-2">
                 <ImageIcon size={16} className="text-[#5C4529]" />
                 <h2 className="font-serif text-[18px] text-[#2C241E] font-medium">
-                  Images (Exactly 4 Slots)
+                  Gallery Images (Up to 6 Slots)
                 </h2>
               </div>
               <span className="text-[11px] font-mono text-[#8C7A6B]">
-                {imageSlots.filter((s) => s.previewUrl).length} / 4 loaded
+                {imageSlots.filter((s) => s.previewUrl && s.previewUrl !== "/logo.png").length} / 6 loaded
               </span>
             </div>
 
             <p className="text-[11px] text-[#7A6C5E] mb-4 leading-snug">
-              Slot 1 serves as the primary hero image. Slots 2–4 populate gallery thumbnails. Defaults to `/logo.png` if blank.
+              Slot 1 serves as the primary hero image. Slots 2–6 populate gallery thumbnails. Defaults to `/logo.png` if blank.
             </p>
 
             {imageSlots.map((slot, idx) => (
@@ -1475,8 +1518,8 @@ export default function EditProductPage({ params }: EditProductPageProps) {
               </div>
             </div>
 
-            {/* Slots 2, 3, 4 Grid */}
-            <div className="grid grid-cols-3 gap-2 w-full min-w-0">
+            {/* Slots 2, 3, 4, 5, 6 Grid */}
+            <div className="grid grid-cols-3 gap-2.5 w-full min-w-0">
               {imageSlots.slice(1).map((slot, index) => {
                 const actualIndex = index + 1;
                 return (
@@ -1495,6 +1538,26 @@ export default function EditProductPage({ params }: EditProductPageProps) {
                             alt={slot.label}
                             className="w-full h-full object-cover"
                           />
+                          <div className="absolute bottom-1 left-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={(e) => handleMoveImage(actualIndex, actualIndex - 1, e)}
+                              className="w-4 h-4 rounded-full bg-[#2C241E]/80 text-white flex items-center justify-center hover:bg-[#5C4529]"
+                              title={`Move to Slot ${actualIndex}`}
+                            >
+                              <ChevronLeft size={10} />
+                            </button>
+                            {actualIndex < imageSlots.length - 1 && (
+                              <button
+                                type="button"
+                                onClick={(e) => handleMoveImage(actualIndex, actualIndex + 1, e)}
+                                className="w-4 h-4 rounded-full bg-[#2C241E]/80 text-white flex items-center justify-center hover:bg-[#5C4529]"
+                                title={`Move to Slot ${actualIndex + 2}`}
+                              >
+                                <ChevronRight size={10} />
+                              </button>
+                            )}
+                          </div>
                           <button
                             type="button"
                             onClick={(e) => handleClearImage(actualIndex, e)}

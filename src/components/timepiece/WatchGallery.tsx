@@ -17,9 +17,10 @@ export default function WatchGallery({
   watchName,
   status,
 }: WatchGalleryProps) {
-  // Filter out falsy/empty values; normalize paths; guarantee at least one valid image
+  // Filter out falsy/empty values; normalize paths; drop /logo.png placeholders if real images exist; cap at 6
   const cleanImages = (rawImages || []).filter(Boolean).map(normalizeProductImageUrl);
-  const images = cleanImages.length > 0 ? cleanImages : ["/logo.png"];
+  const realImages = cleanImages.filter((img) => img !== "/logo.png");
+  const images = (realImages.length > 0 ? realImages : cleanImages.length > 0 ? cleanImages : ["/logo.png"]).slice(0, 6);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -77,7 +78,7 @@ export default function WatchGallery({
       {/* 1. COMPACT VERTICAL THUMBNAIL COLUMN (Left on sm+, Horizontal on < sm) */}
       {images.length > 1 && (
         <div
-          className="flex flex-row sm:flex-col gap-2.5 w-full sm:w-[64px] md:w-[72px] shrink-0 overflow-x-auto sm:overflow-y-auto max-h-[580px] py-1 sm:py-0"
+          className="flex flex-row sm:flex-col gap-2 w-full sm:w-14 lg:w-16 shrink-0 overflow-x-auto sm:overflow-y-auto max-h-[580px] py-1 sm:py-0"
           style={{ scrollbarWidth: "none" }}
         >
           {images.map((imgSrc, idx) => {
@@ -88,7 +89,7 @@ export default function WatchGallery({
                 type="button"
                 onClick={() => handleSelectImage(idx)}
                 aria-label={`View perspective ${idx + 1}`}
-                className={`relative aspect-[4/5] w-14 sm:w-full shrink-0 overflow-hidden transition-all duration-200 cursor-pointer rounded-none bg-[#EFE8DD] ${
+                className={`relative w-14 h-14 lg:w-16 lg:h-16 shrink-0 overflow-hidden transition-all duration-200 cursor-pointer rounded-none bg-[#EFE8DD] ${
                   isActive
                     ? "border-2 border-[#5C4529] shadow-sm ring-1 ring-[#5C4529]/30"
                     : "border border-[#5C4529]/25 hover:border-[#5C4529]/60 opacity-75 hover:opacity-100"

@@ -48,7 +48,7 @@ export default function DynamicTimepieceOverview({
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
   const [isBespokeModalOpen, setIsBespokeModalOpen] = useState(false);
 
-  const images = (product.images || []).filter(Boolean);
+  const images = (product.images || []).filter(Boolean).slice(0, 6);
 
   const handleShare = async () => {
     const baseSiteUrl = (
@@ -309,12 +309,12 @@ export default function DynamicTimepieceOverview({
                     <div className="h-6 md:h-8 lg:h-9 flex items-center justify-center">
                       <img
                         src="/assets/varified.png"
-                        alt="100% Verified"
+                        alt="1 Year Warranty"
                         className="h-6 md:h-8 lg:h-9 w-auto max-w-[32px] md:max-w-[34px] lg:max-w-[38px] object-contain"
                       />
                     </div>
                     <span className="text-[11px] md:text-[14px] lg:text-[15px] text-[#3E342B] font-medium tracking-wide mt-1 leading-tight">
-                      100% Verified
+                      1 Year Warranty
                     </span>
                   </div>
 

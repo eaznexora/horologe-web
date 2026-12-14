@@ -22,9 +22,9 @@ import {
   ChevronDown,
 } from "lucide-react";
 
-const SAMPLE_CSV_CONTENT = `sku,name,brand,model,reference,category,subCategory,watchCategory,price,originalPrice,status,conditionBadge,gradeBadge,scopeBadge,tag1,tag2,tag3,image1,image2,image3,image4,tagline,heritageHeadline,heritageStory,keySpecs,pillar1Title,pillar1Desc,pillar2Title,pillar2Desc,pillar3Title,pillar3Desc,metaTitle,metaDescription,canonicalSlug,canonicalUrl,focusKeywords
-HR-DAYTONA-01,Rolex Cosmograph Daytona 116500LN Panda,Rolex,Cosmograph Daytona,116500LN,Men,Rolex,Chronograph,2450000,2650000,active,Preowned,Mint Condition,Full Set,Chronograph,Automatic,Oystersteel,rolex-front.png,rolex-back.png,rolex-side.png,rolex-clasp.png,The pinnacle motorsport chronograph engineered for relentless precision.,LEGENDARY MOTORSPORT CHRONOGRAPH,First introduced in 1963 and refined over decades to become the world's most coveted racing chronograph with an in-house calibre 4130 movement.,CASE SIZE: 40 mm | MOVEMENT: Calibre 4130 Automatic | POWER RESERVE: 72 Hours | WATER RESISTANCE: 100m | BEZEL: Cerachrom Ceramic,AUTHENTICATED PROVENANCE,Verified authentic through rigorous multi-point mechanical and archival appraisal.,MASTER HOROLOGIST INSPECTION,Undergoes full amplitude testing and waterproof pressure chamber verification.,INSURED ARMORED DELIVERY,Shipped via armored courier with tamper-evident seal and biometric verification.,Rolex Cosmograph Daytona 116500LN Panda | Horologe Royale,Acquire the iconic Rolex Daytona 116500LN Panda with ceramic bezel and calibre 4130 movement.,rolex-cosmograph-daytona-116500ln-panda,/timepiece/rolex-cosmograph-daytona-116500ln-panda,"rolex, daytona, panda, chronograph, luxury watch"
-HR-NAUTILUS-02,Patek Philippe Nautilus 5711/1A-010 Blue Dial,Patek Philippe,Nautilus,5711/1A-010,Men,Patek Philippe,Sports Luxury,7850000,8200000,active,Preowned,Pristine Condition,Archive Papers,Sports Luxury,Ultra Thin,Integrated Bracelet,nautilus-dial.jpg,nautilus-caseback.jpg,nautilus-profile.jpg,nautilus-wrist.jpg,The definitive luxury sports icon designed by Gérald Genta.,AN ARCHITECTURAL HOROLOGICAL ICON,Conceived by legendary designer Gérald Genta in 1976 and characterized by its rounded octagonal bezel and horizontally embossed dial.,CASE SIZE: 40 mm | MOVEMENT: Calibre 324 S C | CASE THICKNESS: 8.3 mm | WATER RESISTANCE: 120m | DIAL: Graduated Blue,PROVENANCE DOCUMENTATION,Delivered with verified certificate of origin and complete factory archival history.,SWISS HIGH HOROLOGY,Regulated to extreme chronometric standards under the strict Patek Philippe Seal.,SECURE VAULT COURIER,Direct delivery to your residence or priority pickup in our Kala Ghoda boutique.,Patek Philippe Nautilus 5711/1A-010 Blue Dial | Horologe Royale,Authentic Patek Philippe Nautilus 5711 stainless steel with graduated blue horizontal embossed dial.,patek-philippe-nautilus-5711-blue-dial,/timepiece/patek-philippe-nautilus-5711-blue-dial,"patek philippe, nautilus, 5711, gerald genta, sports luxury"`;
+const SAMPLE_CSV_CONTENT = `sku,name,brand,model,reference,category,subCategory,watchCategory,price,originalPrice,status,conditionBadge,gradeBadge,scopeBadge,tag1,tag2,tag3,image1,image2,image3,image4,image5,image6,tagline,heritageHeadline,heritageStory,keySpecs,pillar1Title,pillar1Desc,pillar2Title,pillar2Desc,pillar3Title,pillar3Desc,metaTitle,metaDescription,canonicalSlug,canonicalUrl,focusKeywords
+HR-DAYTONA-01,Rolex Cosmograph Daytona 116500LN Panda,Rolex,Cosmograph Daytona,116500LN,Men,Rolex,Chronograph,2450000,2650000,active,Preowned,Mint Condition,Full Set,Chronograph,Automatic,Oystersteel,rolex-front.png,rolex-back.png,rolex-side.png,rolex-clasp.png,,,The pinnacle motorsport chronograph engineered for relentless precision.,LEGENDARY MOTORSPORT CHRONOGRAPH,First introduced in 1963 and refined over decades to become the world's most coveted racing chronograph with an in-house calibre 4130 movement.,CASE SIZE: 40 mm | MOVEMENT: Calibre 4130 Automatic | POWER RESERVE: 72 Hours | WATER RESISTANCE: 100m | BEZEL: Cerachrom Ceramic,AUTHENTICATED PROVENANCE,Verified authentic through rigorous multi-point mechanical and archival appraisal.,MASTER HOROLOGIST INSPECTION,Undergoes full amplitude testing and waterproof pressure chamber verification.,INSURED ARMORED DELIVERY,Shipped via armored courier with tamper-evident seal and biometric verification.,Rolex Cosmograph Daytona 116500LN Panda | Horologe Royale,Acquire the iconic Rolex Daytona 116500LN Panda with ceramic bezel and calibre 4130 movement.,rolex-cosmograph-daytona-116500ln-panda,/timepiece/rolex-cosmograph-daytona-116500ln-panda,"rolex, daytona, panda, chronograph, luxury watch"
+HR-NAUTILUS-02,Patek Philippe Nautilus 5711/1A-010 Blue Dial,Patek Philippe,Nautilus,5711/1A-010,Men,Patek Philippe,Sports Luxury,7850000,8200000,active,Preowned,Pristine Condition,Archive Papers,Sports Luxury,Ultra Thin,Integrated Bracelet,nautilus-dial.jpg,nautilus-caseback.jpg,nautilus-profile.jpg,nautilus-wrist.jpg,,,The definitive luxury sports icon designed by Gérald Genta.,AN ARCHITECTURAL HOROLOGICAL ICON,Conceived by legendary designer Gérald Genta in 1976 and characterized by its rounded octagonal bezel and horizontally embossed dial.,CASE SIZE: 40 mm | MOVEMENT: Calibre 324 S C | CASE THICKNESS: 8.3 mm | WATER RESISTANCE: 120m | DIAL: Graduated Blue,PROVENANCE DOCUMENTATION,Delivered with verified certificate of origin and complete factory archival history.,SWISS HIGH HOROLOGY,Regulated to extreme chronometric standards under the strict Patek Philippe Seal.,SECURE VAULT COURIER,Direct delivery to your residence or priority pickup in our Kala Ghoda boutique.,Patek Philippe Nautilus 5711/1A-010 Blue Dial | Horologe Royale,Authentic Patek Philippe Nautilus 5711 stainless steel with graduated blue horizontal embossed dial.,patek-philippe-nautilus-5711-blue-dial,/timepiece/patek-philippe-nautilus-5711-blue-dial,"patek philippe, nautilus, 5711, gerald genta, sports luxury"`;
 
 interface ImportReport {
   createdCount: number;
@@ -260,7 +260,7 @@ export default function BulkImportPage() {
             className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-[#5C4529] hover:text-[#2C241E] font-medium transition-colors cursor-pointer"
           >
             <HelpCircle className="w-3.5 h-3.5" />
-            <span>{showFieldReference ? "Hide" : "View"} Complete 36-Column Field Dictionary</span>
+            <span>{showFieldReference ? "Hide" : "View"} Complete 38-Column Field Dictionary</span>
             <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${showFieldReference ? "rotate-180" : ""}`} />
           </button>
         </div>
@@ -268,10 +268,10 @@ export default function BulkImportPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-[#2C241E] leading-relaxed">
           <div className="p-3.5 bg-[#EFE8DD]/70 border border-[#DFCFC0] space-y-1.5">
             <span className="font-semibold block uppercase tracking-wider text-[#5C4529]">
-              1. Dedicated Images (image1 – image4)
+              1. Dedicated Images (image1 – image6)
             </span>
             <code className="block bg-[#FAF6F0] p-2 border border-[#DFCFC0] text-[11px] font-mono text-[#2C241E] break-all">
-              image1, image2, image3, image4
+              image1, image2, image3, image4, image5, image6
             </code>
             <p className="text-[11px] text-[#7A6C5E]">
               Dedicated columns for each photo angle matching your <span className="font-mono text-[#2C241E]">.zip</span> filenames or direct URLs. Backward-compatible with pipe-delimited <span className="font-mono text-[#2C241E]">images</span>.
@@ -320,7 +320,7 @@ export default function BulkImportPage() {
           <div className="pt-4 border-t border-[#DFCFC0] space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-wider font-semibold text-[#2C241E]">
-                Complete 100% Schema Field Reference (36 Supported Columns)
+                Complete 100% Schema Field Reference (38 Supported Columns)
               </span>
               <span className="text-[11px] text-[#7A6C5E]">
                 All fields match the Add Product form &amp; Timepiece MongoDB schema
@@ -445,7 +445,7 @@ export default function BulkImportPage() {
                     <td className="py-2 px-3 text-[#7A6C5E]">Empty</td>
                   </tr>
                   <tr>
-                    <td className="py-2 px-3 font-mono text-[#5C4529]">image1 – image4</td>
+                    <td className="py-2 px-3 font-mono text-[#5C4529]">image1 – image6</td>
                     <td className="py-2 px-3 text-[#7A6C5E]">Photography</td>
                     <td className="py-2 px-3 text-[#7A6C5E]">Optional</td>
                     <td className="py-2 px-3">Dedicated image columns for ZIP filenames or URLs. Backward-compatible with pipe <span className="font-mono">images</span>.</td>
@@ -666,7 +666,14 @@ export default function BulkImportPage() {
               </thead>
               <tbody className="divide-y divide-[#DFCFC0]/60 text-[#2C241E]">
                 {previewRows.map((row, idx) => {
-                  const dedicatedImgs = [row.image1, row.image2, row.image3, row.image4].filter(Boolean);
+                  const dedicatedImgs = [
+                    row.image1,
+                    row.image2,
+                    row.image3,
+                    row.image4,
+                    row.image5,
+                    row.image6,
+                  ].filter(Boolean);
                   const imageCount = dedicatedImgs.length > 0
                     ? dedicatedImgs.length
                     : (row.images || "")

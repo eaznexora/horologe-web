@@ -16,14 +16,18 @@ async function normalizeIncomingImages(
       ? fallbackSingleImage.trim()
       : '';
 
+  const candidates = rawImages.length > 0 ? rawImages : fallbackFirst ? [fallbackFirst] : [];
   const normalized: string[] = [];
-  for (let i = 0; i < 4; i++) {
-    const rawUrl = (rawImages[i] || (i === 0 ? fallbackFirst : '') || '').trim();
-    if (rawUrl && rawUrl.length > 0) {
+
+  for (let i = 0; i < candidates.length && normalized.length < 6; i++) {
+    const rawUrl = typeof candidates[i] === 'string' ? candidates[i].trim() : '';
+    if (rawUrl && rawUrl.length > 0 && rawUrl !== '/logo.png') {
       normalized.push(await persistProductImageIfDataUri(rawUrl));
-    } else {
-      normalized.push('/logo.png');
     }
+  }
+
+  if (normalized.length === 0) {
+    return ['/logo.png'];
   }
   return normalized;
 }
@@ -210,7 +214,7 @@ export async function POST(req: Request) {
       counter++;
     }
 
-    // Normalize images: exactly 4 slots, persist any data:image/ blobs cleanly to disk
+    // Normalize images: up to 6 slots, persist any data:image/ blobs cleanly to disk
     const normalizedImages = await normalizeIncomingImages(images, body.image);
 
     // Normalize minor specs (up to 3 items)
@@ -404,7 +408,7 @@ export async function PUT(req: Request) {
       }
     }
 
-    // Normalize images (exactly 4 slots, convert any data:image/ blobs to disk files)
+    // Normalize images (up to 6 slots, convert any data:image/ blobs to disk files)
     const normalizedImages = await normalizeIncomingImages(images, body.image);
 
     // Normalize minor specs (up to 3 items)

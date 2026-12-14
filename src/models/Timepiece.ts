@@ -24,7 +24,7 @@ export interface ITimepiece {
   model?: string;
   reference?: string;
   sku?: string;
-  images: string[]; // Array of up to 4 image URLs
+  images: string[]; // Array of up to 6 image URLs
   minorSpecs: string[]; // Array of up to 3 strings (e.g. ['Chronograph', 'Automatic', 'Oystersteel'])
   category: mongoose.Types.ObjectId;
   subCategory?: mongoose.Types.ObjectId;
@@ -81,7 +81,14 @@ const TimepieceSchema = new Schema<ITimepiece>(
     model: { type: String, default: '', trim: true },
     reference: { type: String, default: '', trim: true },
     sku: { type: String, default: '', trim: true },
-    images: { type: [String], default: [] },
+    images: {
+      type: [String],
+      default: [],
+      validate: [
+        (val: string[]) => !Array.isArray(val) || val.length <= 6,
+        'Maximum 6 images allowed per timepiece',
+      ],
+    },
     minorSpecs: { type: [String], default: [] },
     category: { type: Schema.Types.ObjectId, ref: 'Category', required: true },
     subCategory: { type: Schema.Types.ObjectId, ref: 'Category', default: null },

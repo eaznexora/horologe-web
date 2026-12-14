@@ -273,6 +273,8 @@ export async function POST(req: NextRequest) {
           row.image2 || row['Image 2'] || row['image 2'] || '',
           row.image3 || row['Image 3'] || row['image 3'] || '',
           row.image4 || row['Image 4'] || row['image 4'] || '',
+          row.image5 || row['Image 5'] || row['image 5'] || '',
+          row.image6 || row['Image 6'] || row['image 6'] || '',
         ]
           .map((t) => String(t).trim())
           .filter(Boolean);
@@ -426,7 +428,7 @@ export async function POST(req: NextRequest) {
       usedSlugs.add(finalSlug);
       existingSlugsSet.add(finalSlug);
 
-      // 4. Forgiving Image Resolution (Dedicated image1-image4, mainImage, galleryImages, or pipe-delimited)
+      // 4. Forgiving Image Resolution (Dedicated image1-image6, mainImage, galleryImages, or pipe-delimited)
       const imageCandidates: string[] = [];
 
       const colImage1 = (
@@ -444,8 +446,10 @@ export async function POST(req: NextRequest) {
       const colImage2 = (row.image2 || row['Image 2'] || row['image 2'] || '').trim();
       const colImage3 = (row.image3 || row['Image 3'] || row['image 3'] || '').trim();
       const colImage4 = (row.image4 || row['Image 4'] || row['image 4'] || '').trim();
+      const colImage5 = (row.image5 || row['Image 5'] || row['image 5'] || '').trim();
+      const colImage6 = (row.image6 || row['Image 6'] || row['image 6'] || '').trim();
 
-      [colImage1, colImage2, colImage3, colImage4].forEach((t) => {
+      [colImage1, colImage2, colImage3, colImage4, colImage5, colImage6].forEach((t) => {
         if (t && !imageCandidates.includes(t)) imageCandidates.push(t);
       });
 
@@ -471,7 +475,7 @@ export async function POST(req: NextRequest) {
       const missingForThisRow: string[] = [];
 
       for (const token of imageCandidates) {
-        if (matchedImages.length >= 4) break;
+        if (matchedImages.length >= 6) break;
 
         if (token.startsWith('data:image/')) {
           matchedImages.push(await persistProductImageIfDataUri(token));
@@ -508,16 +512,12 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Pad up to 4 image slots for the timepiece carousel
+      // Keep up to 6 unique/resolved image slots (or preserve existing images if none specified)
       const fallbackPlaceholder = '/logo.png';
       let normalizedImages: string[] = [];
 
       if (matchedImages.length > 0) {
-        const primaryImage = matchedImages[0];
-        normalizedImages = [...matchedImages];
-        while (normalizedImages.length < 4) {
-          normalizedImages.push(primaryImage);
-        }
+        normalizedImages = [...matchedImages].slice(0, 6);
       } else if (
         existingTimepiece &&
         Array.isArray(existingTimepiece.images) &&
@@ -525,13 +525,9 @@ export async function POST(req: NextRequest) {
         !existingTimepiece.images.every((img: string) => img === fallbackPlaceholder)
       ) {
         // PRESERVE existing images in MongoDB if no new images were extracted in this re-upload!
-        normalizedImages = [...existingTimepiece.images];
+        normalizedImages = [...existingTimepiece.images].slice(0, 6);
       } else {
-        const primaryImage = matchedImages[0] || fallbackPlaceholder;
-        normalizedImages = [...matchedImages];
-        while (normalizedImages.length < 4) {
-          normalizedImages.push(primaryImage);
-        }
+        normalizedImages = [fallbackPlaceholder];
       }
 
       // 5. Match category triad with auto-registration of missing categories
