@@ -22,6 +22,7 @@ import {
   ExternalLink,
   Tag,
   Loader2,
+  Copy,
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
 import { uploadProductImageFile } from "@/lib/uploadProductImage";
@@ -150,6 +151,7 @@ export default function AddProductPage() {
 
   // UI Feedback
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
   const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [createdProductSlug, setCreatedProductSlug] = useState<string | null>(null);
@@ -522,6 +524,103 @@ export default function AddProductPage() {
       showToast("Network error submitting product");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // Duplicate as Draft Handler: Saves current entry as a draft copy and opens its edit screen
+  const handleDuplicateAsDraft = async () => {
+    if (uploadingSlot !== null) {
+      showToast("Please wait for the image upload to finish");
+      return;
+    }
+    if (!name.trim()) {
+      showToast("Product Title / Name is required before duplicating");
+      return;
+    }
+    if (!price || isNaN(Number(price))) {
+      showToast("A valid Selling Price (INR) is required before duplicating");
+      return;
+    }
+
+    try {
+      setIsDuplicating(true);
+
+      const filledImages = imageSlots
+        .map((slot, idx) => {
+          const candidate = (images[idx] || slot.previewUrl || "").trim();
+          return candidate.startsWith("blob:") || candidate === "/logo.png" ? "" : candidate;
+        })
+        .filter(Boolean)
+        .slice(0, 6);
+      const imagesPayload = filledImages.length > 0 ? filledImages : ["/logo.png"];
+
+      const duplicateName = name.trim().endsWith("(Copy)")
+        ? `${name.trim()} 2`
+        : `${name.trim()} (Copy)`;
+      const duplicateModel = model.trim()
+        ? model.trim().endsWith("(Copy)")
+          ? model.trim()
+          : `${model.trim()} (Copy)`
+        : undefined;
+      const baseSlug = slug.trim();
+      const duplicateSlug = baseSlug
+        ? baseSlug.endsWith("-copy")
+          ? baseSlug
+          : `${baseSlug}-copy`
+        : undefined;
+
+      const payload = {
+        name: duplicateName,
+        slug: duplicateSlug,
+        brand: brand.trim() || undefined,
+        model: duplicateModel,
+        reference: reference.trim() || undefined,
+        sku: sku.trim() || undefined,
+        images: imagesPayload,
+        minorSpecs: minorSpecs.filter(Boolean).slice(0, 3),
+        category: parentCategory || undefined,
+        subCategory: subCategory || undefined,
+        watchCategory: watchCategory || undefined,
+        conditionBadge,
+        gradeBadge,
+        scopeBadge,
+        tagline,
+        price: Number(price),
+        originalPrice: originalPrice ? Number(originalPrice) : undefined,
+        heritageHeadline,
+        heritageStory,
+        pillars: pillars.filter((p) => p.title || p.description),
+        keySpecs: keySpecs.filter((k) => k.label && k.value),
+        seo: {
+          metaTitle: `${duplicateName} | Horologe Royale`,
+          metaDescription: metaDescription || tagline,
+          focusKeywords,
+        },
+        isFeaturedShowcase: false,
+        enableBespokeSourcing,
+        isDuplicate: true,
+        status: "draft",
+      };
+
+      const res = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success && data.timepiece?._id) {
+        showToast("Saved duplicate in Drafts");
+        router.push(`/admin/products/${data.timepiece._id}`);
+      } else {
+        showToast(data.error || "Failed to duplicate timepiece as draft");
+      }
+    } catch (err: any) {
+      console.error("Duplicate failed:", err);
+      showToast("Network error duplicating product");
+    } finally {
+      setIsDuplicating(false);
     }
   };
 
@@ -1475,18 +1574,37 @@ export default function AddProductPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
+          <button
+            type="button"
+            onClick={handleDuplicateAsDraft}
+            disabled={isSubmitting || isDuplicating}
+            className="border border-[#5C4529]/40 bg-white/60 hover:bg-white text-[#5C4529] text-xs font-semibold px-4 py-2.5 rounded-none sm:rounded-xl transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-1.5 shadow-2xs"
+          >
+            {isDuplicating ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Copy size={15} />
+            )}
+            <span>{isDuplicating ? "Duplicating..." : "Duplicate as Draft"}</span>
+          </button>
+          <Link
+            href="/admin/products"
+            className="text-[#8C7A6B] hover:text-[#2C241E] text-xs font-medium px-3 py-2 transition-colors cursor-pointer"
+          >
+            Cancel
+          </Link>
           <button
             type="button"
             onClick={handleReset}
-            disabled={isSubmitting}
-            className="text-[#8C7A6B] hover:text-[#2C241E] text-xs font-medium px-3.5 py-2 transition-colors cursor-pointer disabled:opacity-50"
+            disabled={isSubmitting || isDuplicating}
+            className="text-[#8C7A6B] hover:text-[#2C241E] text-xs font-medium px-3 py-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             Discard
           </button>
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isDuplicating}
             onClick={() => handleSubmit("draft")}
             className="border border-[#5C4529]/40 bg-white/50 text-[#5C4529] hover:bg-white text-xs font-semibold px-4.5 py-2.5 rounded-none sm:rounded-xl transition-all cursor-pointer shadow-2xs whitespace-nowrap disabled:opacity-50"
           >
@@ -1494,7 +1612,7 @@ export default function AddProductPage() {
           </button>
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isDuplicating}
             onClick={() => handleSubmit("active")}
             className="bg-[#5C4529] hover:bg-[#47341D] text-white text-xs font-semibold px-5.5 py-2.5 rounded-none sm:rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-2"
           >

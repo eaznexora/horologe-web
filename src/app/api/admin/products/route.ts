@@ -181,6 +181,7 @@ export async function POST(req: Request) {
       seo,
       isFeaturedShowcase,
       enableBespokeSourcing,
+      isDuplicate,
       status,
     } = body;
 
@@ -208,10 +209,20 @@ export async function POST(req: Request) {
     }
 
     let finalSlug = baseSlug;
-    let counter = 1;
-    while (await Timepiece.findOne({ slug: finalSlug })) {
-      finalSlug = `${baseSlug}-${counter}`;
-      counter++;
+    if (isDuplicate && (await Timepiece.findOne({ slug: finalSlug }))) {
+      const copyBase = baseSlug.endsWith('-copy') ? baseSlug : `${baseSlug}-copy`;
+      finalSlug = copyBase;
+      let copyCounter = 2;
+      while (await Timepiece.findOne({ slug: finalSlug })) {
+        finalSlug = `${copyBase}-${copyCounter}`;
+        copyCounter++;
+      }
+    } else {
+      let counter = 1;
+      while (await Timepiece.findOne({ slug: finalSlug })) {
+        finalSlug = `${baseSlug}-${counter}`;
+        counter++;
+      }
     }
 
     // Normalize images: up to 6 slots, persist any data:image/ blobs cleanly to disk
@@ -244,7 +255,7 @@ export async function POST(req: Request) {
 
     // Normalize SEO
     const isExternalCanonical =
-      seo?.canonicalUrl && /^https?:\/\//i.test(seo.canonicalUrl.trim());
+      !isDuplicate && seo?.canonicalUrl && /^https?:\/\//i.test(seo.canonicalUrl.trim());
     const canonicalUrl = isExternalCanonical
       ? seo.canonicalUrl.trim()
       : `/timepiece/${finalSlug}`;
@@ -379,6 +390,7 @@ export async function PUT(req: Request) {
       seo,
       isFeaturedShowcase,
       enableBespokeSourcing,
+      isDuplicate,
       status,
     } = body;
 
@@ -438,7 +450,7 @@ export async function PUT(req: Request) {
 
     // Normalize SEO
     const isExternalCanonical =
-      seo?.canonicalUrl && /^https?:\/\//i.test(seo.canonicalUrl.trim());
+      !isDuplicate && seo?.canonicalUrl && /^https?:\/\//i.test(seo.canonicalUrl.trim());
     const canonicalUrl = isExternalCanonical
       ? seo.canonicalUrl.trim()
       : `/timepiece/${finalSlug}`;

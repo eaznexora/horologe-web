@@ -22,6 +22,7 @@ import {
   Loader2,
   AlertCircle,
   RotateCcw,
+  Copy,
 } from "lucide-react";
 import { formatINR } from "@/lib/currency";
 import { uploadProductImageFile } from "@/lib/uploadProductImage";
@@ -160,6 +161,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
 
   // Submission & Success Modal
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
   const [uploadingSlot, setUploadingSlot] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -533,7 +535,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
   };
 
   // Submit Handler: Submits PUT /api/admin/products with id
-  const handleUpdate = async () => {
+  const handleUpdate = async (overrideStatus?: "active" | "draft" | "sold") => {
     if (uploadingSlot !== null) {
       showToast("Please wait for the image upload to finish");
       return;
@@ -546,6 +548,8 @@ export default function EditProductPage({ params }: EditProductPageProps) {
       showToast("A valid Selling Price (INR) is required");
       return;
     }
+
+    const nextStatus = overrideStatus || status;
 
     try {
       setIsSubmitting(true);
@@ -590,7 +594,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
         },
         isFeaturedShowcase,
         enableBespokeSourcing,
-        status,
+        status: nextStatus,
       };
 
       const res = await fetch("/api/admin/products", {
@@ -602,6 +606,9 @@ export default function EditProductPage({ params }: EditProductPageProps) {
       const data = await res.json();
 
       if (res.ok && data.success) {
+        if (overrideStatus) {
+          setStatus(overrideStatus);
+        }
         setShowSuccessModal(true);
         setTimeout(() => {
           router.push("/admin/products");
@@ -614,6 +621,103 @@ export default function EditProductPage({ params }: EditProductPageProps) {
       showToast("Network error updating product");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // Duplicate as Draft Handler: Creates a brand new draft record via POST without touching current ID
+  const handleDuplicateAsDraft = async () => {
+    if (uploadingSlot !== null) {
+      showToast("Please wait for the image upload to finish");
+      return;
+    }
+    if (!name.trim()) {
+      showToast("Product Title / Name is required before duplicating");
+      return;
+    }
+    if (!price || isNaN(Number(price))) {
+      showToast("A valid Selling Price (INR) is required before duplicating");
+      return;
+    }
+
+    try {
+      setIsDuplicating(true);
+
+      const filledImages = imageSlots
+        .map((slot, idx) => {
+          const candidate = (images[idx] || slot.previewUrl || "").trim();
+          return candidate.startsWith("blob:") || candidate === "/logo.png" ? "" : candidate;
+        })
+        .filter(Boolean)
+        .slice(0, 6);
+      const imagesPayload = filledImages.length > 0 ? filledImages : ["/logo.png"];
+
+      const duplicateName = name.trim().endsWith("(Copy)")
+        ? `${name.trim()} 2`
+        : `${name.trim()} (Copy)`;
+      const duplicateModel = model.trim()
+        ? model.trim().endsWith("(Copy)")
+          ? model.trim()
+          : `${model.trim()} (Copy)`
+        : undefined;
+      const baseSlug = slug.trim();
+      const duplicateSlug = baseSlug
+        ? baseSlug.endsWith("-copy")
+          ? baseSlug
+          : `${baseSlug}-copy`
+        : undefined;
+
+      const payload = {
+        name: duplicateName,
+        slug: duplicateSlug,
+        brand: brand.trim() || undefined,
+        model: duplicateModel,
+        reference: reference.trim() || undefined,
+        sku: sku.trim() || undefined,
+        images: imagesPayload,
+        minorSpecs: minorSpecs.filter(Boolean).slice(0, 3),
+        category: parentCategory || undefined,
+        subCategory: subCategory || undefined,
+        watchCategory: watchCategory || undefined,
+        conditionBadge,
+        gradeBadge,
+        scopeBadge,
+        tagline,
+        price: Number(price),
+        originalPrice: originalPrice ? Number(originalPrice) : undefined,
+        heritageHeadline,
+        heritageStory,
+        pillars: pillars.filter((p) => p.title || p.description),
+        keySpecs: keySpecs.filter((k) => k.label && k.value),
+        seo: {
+          metaTitle: `${duplicateName} | Horologe Royale`,
+          metaDescription: metaDescription || tagline,
+          focusKeywords,
+        },
+        isFeaturedShowcase: false,
+        enableBespokeSourcing,
+        isDuplicate: true,
+        status: "draft",
+      };
+
+      const res = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success && data.timepiece?._id) {
+        showToast("Saved duplicate in Drafts");
+        router.push(`/admin/products/${data.timepiece._id}`);
+      } else {
+        showToast(data.error || "Failed to duplicate timepiece as draft");
+      }
+    } catch (err: any) {
+      console.error("Duplicate failed:", err);
+      showToast("Network error duplicating timepiece");
+    } finally {
+      setIsDuplicating(false);
     }
   };
 
@@ -1635,7 +1739,21 @@ export default function EditProductPage({ params }: EditProductPageProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
+          <button
+            type="button"
+            disabled={isSubmitting || isDuplicating}
+            onClick={handleDuplicateAsDraft}
+            className="border border-[#5C4529]/40 bg-white/60 hover:bg-white text-[#5C4529] text-xs font-semibold px-4 py-2.5 rounded-none sm:rounded-xl transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-1.5 shadow-2xs"
+          >
+            {isDuplicating ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Copy size={15} />
+            )}
+            <span>{isDuplicating ? "Duplicating..." : "Duplicate as Draft"}</span>
+          </button>
+
           <Link
             href="/admin/products"
             className="text-[#8C7A6B] hover:text-[#2C241E] text-xs font-medium px-4 py-2 transition-colors cursor-pointer"
@@ -1643,15 +1761,38 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             Cancel
           </Link>
 
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={handleUpdate}
-            className="bg-[#5C4529] hover:bg-[#47341D] text-white text-xs font-semibold px-6 py-2.5 rounded-none sm:rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-2"
-          >
-            {isSubmitting && <Loader2 size={13} className="animate-spin" />}
-            <span>{isSubmitting ? "Updating..." : "Update Timepiece"}</span>
-          </button>
+          {status === "draft" ? (
+            <>
+              <button
+                type="button"
+                disabled={isSubmitting || isDuplicating}
+                onClick={() => handleUpdate("draft")}
+                className="border border-[#5C4529]/40 bg-white/50 text-[#5C4529] hover:bg-white text-xs font-semibold px-4.5 py-2.5 rounded-none sm:rounded-xl transition-all cursor-pointer shadow-2xs whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-2"
+              >
+                {isSubmitting && <Loader2 size={13} className="animate-spin" />}
+                <span>{isSubmitting ? "Saving..." : "Save Draft"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting || isDuplicating}
+                onClick={() => handleUpdate("active")}
+                className="bg-[#5C4529] hover:bg-[#47341D] text-white text-xs font-semibold px-6 py-2.5 rounded-none sm:rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-2"
+              >
+                {isSubmitting && <Loader2 size={13} className="animate-spin" />}
+                <span>{isSubmitting ? "Publishing..." : "Publish Timepiece"}</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={isSubmitting || isDuplicating}
+              onClick={() => handleUpdate()}
+              className="bg-[#5C4529] hover:bg-[#47341D] text-white text-xs font-semibold px-6 py-2.5 rounded-none sm:rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-2"
+            >
+              {isSubmitting && <Loader2 size={13} className="animate-spin" />}
+              <span>{isSubmitting ? "Updating..." : "Update Timepiece"}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
