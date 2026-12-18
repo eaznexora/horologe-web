@@ -312,12 +312,12 @@ export default function DynamicTimepieceOverview({
                     <div className="h-6 md:h-8 lg:h-9 flex items-center justify-center">
                       <img
                         src="/assets/varified.png"
-                        alt="1 Year Warranty"
+                        alt="1 Year Written Warranty"
                         className="h-6 md:h-8 lg:h-9 w-auto max-w-[32px] md:max-w-[34px] lg:max-w-[38px] object-contain"
                       />
                     </div>
                     <span className="text-[11px] md:text-[14px] lg:text-[15px] text-[#3E342B] font-medium tracking-wide mt-1 leading-tight">
-                      1 Year Warranty
+                      1 Year Written Warranty
                     </span>
                   </div>
 

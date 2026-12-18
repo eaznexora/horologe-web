@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { ActiveVisitor } from '@/models/ActiveVisitor';
+import { DailyTraffic } from '@/models/DailyTraffic';
 import { User } from '@/models/User';
 import { SESSION_COOKIE_NAME, verifyUserToken } from '@/lib/auth';
+import { getIstDateParts } from '@/lib/trafficDates';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -70,27 +72,46 @@ export async function POST(req: NextRequest) {
 
     const userAgent = req.headers.get('user-agent') || '';
     const deviceType = detectDeviceType(body?.deviceType, userAgent);
+    const isNewView = Boolean(body?.isNewView);
+    const now = new Date();
+    const { date, month, year } = getIstDateParts(now);
+    const sessionSetField = isAuthenticated ? 'loggedInSessions' : 'guestSessions';
 
-    await ActiveVisitor.findOneAndUpdate(
-      { sessionId },
-      {
-        $set: {
-          sessionId,
-          isAuthenticated,
-          userId,
-          userName,
-          userEmail,
-          currentPath,
-          deviceType,
-          lastSeenAt: new Date(),
+    await Promise.all([
+      ActiveVisitor.findOneAndUpdate(
+        { sessionId },
+        {
+          $set: {
+            sessionId,
+            isAuthenticated,
+            userId,
+            userName,
+            userEmail,
+            currentPath,
+            deviceType,
+            lastSeenAt: now,
+          },
         },
-      },
-      {
-        upsert: true,
-        new: true,
-        setDefaultsOnInsert: true,
-      }
-    );
+        {
+          upsert: true,
+          new: true,
+          setDefaultsOnInsert: true,
+        }
+      ),
+      DailyTraffic.findOneAndUpdate(
+        { date },
+        {
+          $setOnInsert: { date, month, year },
+          $set: { updatedAt: now },
+          $addToSet: {
+            uniqueSessions: sessionId,
+            [sessionSetField]: sessionId,
+          },
+          ...(isNewView ? { $inc: { pageViews: 1 } } : {}),
+        },
+        { upsert: true }
+      ),
+    ]);
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error: any) {

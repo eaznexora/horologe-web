@@ -241,17 +241,17 @@ export default function TimepieceOverview({
               <div className="border-t border-[#CDC3B5] md:border-b py-3 md:py-2.5 my-3 md:my-2">
                 <div className="grid grid-cols-3 divide-x divide-[#CDC3B5] text-center">
 
-                  {/* Item 1: 1 Year Warranty */}
+                  {/* Item 1: 1 Year Written Warranty */}
                   <div className="flex flex-col items-center justify-center px-1 md:px-2">
                     <div className="h-6 md:h-8 lg:h-9 flex items-center justify-center">
                       <img
                         src="/assets/varified.png"
-                        alt="1 Year Warranty"
+                        alt="1 Year Written Warranty"
                         className="h-6 md:h-8 lg:h-9 w-auto max-w-[32px] md:max-w-[34px] lg:max-w-[38px] object-contain"
                       />
                     </div>
                     <span className="text-[11px] md:text-[14px] lg:text-[15px] text-[#3E342B] font-medium tracking-wide mt-1 leading-tight">
-                      1 Year Warranty
+                      1 Year Written Warranty
                     </span>
                   </div>
 

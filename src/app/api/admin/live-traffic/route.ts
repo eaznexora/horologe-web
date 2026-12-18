@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { ActiveVisitor } from '@/models/ActiveVisitor';
+import { DailyTraffic } from '@/models/DailyTraffic';
 import { ADMIN_COOKIE_NAME, verifyAdminToken } from '@/lib/adminAuth';
+import { aggregateTrafficDocs, getIstDateParts } from '@/lib/trafficDates';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -34,14 +36,22 @@ export async function GET(req: NextRequest) {
 
     const nowMs = Date.now();
     const activeSince = new Date(nowMs - 60_000);
+    const { date: todayDate, month: currentMonth } = getIstDateParts(new Date(nowMs));
 
-    const activeDocs = await ActiveVisitor.find({
-      lastSeenAt: { $gte: activeSince },
-      currentPath: { $not: /^\/admin(\/|$)/ },
-    })
-      .sort({ lastSeenAt: -1 })
-      .limit(100)
-      .lean();
+    const [activeDocs, monthTrafficDocs] = await Promise.all([
+      ActiveVisitor.find({
+        lastSeenAt: { $gte: activeSince },
+        currentPath: { $not: /^\/admin(\/|$)/ },
+      })
+        .sort({ lastSeenAt: -1 })
+        .limit(100)
+        .lean(),
+      DailyTraffic.find({ month: currentMonth }).lean(),
+    ]);
+
+    const todayDoc = monthTrafficDocs.find((d: any) => d.date === todayDate);
+    const today = aggregateTrafficDocs(todayDoc ? [todayDoc] : []);
+    const thisMonth = aggregateTrafficDocs(monthTrafficDocs);
 
     const loggedInCount = activeDocs.filter((d) => Boolean(d.isAuthenticated)).length;
     const totalOnline = activeDocs.length;
@@ -71,6 +81,8 @@ export async function GET(req: NextRequest) {
         loggedInCount,
         guestCount,
         activeSessions,
+        today,
+        thisMonth,
         checkedAt: new Date(nowMs).toISOString(),
       },
       { status: 200, headers: NO_CACHE_HEADERS }

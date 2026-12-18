@@ -3,13 +3,18 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Activity,
+  BarChart3,
+  CalendarDays,
   ExternalLink,
+  History,
   Monitor,
   RefreshCw,
   Smartphone,
   Tablet,
+  TrendingUp,
   UserCheck,
   Users,
+  X,
 } from "lucide-react";
 
 interface ActiveSessionRow {
@@ -22,13 +27,36 @@ interface ActiveSessionRow {
   secondsAgo: number;
 }
 
+interface PeriodTrafficCounts {
+  uniqueVisitors: number;
+  loggedIn: number;
+  guests: number;
+  pageViews: number;
+}
+
 interface LiveTrafficSnapshot {
   totalOnline: number;
   loggedInCount: number;
   guestCount: number;
   activeSessions: ActiveSessionRow[];
+  today: PeriodTrafficCounts;
+  thisMonth: PeriodTrafficCounts;
   checkedAt?: string;
 }
+
+interface TrafficHistoryRow extends PeriodTrafficCounts {
+  key: string;
+  label: string;
+}
+
+type HistoryGranularity = "day" | "month" | "year";
+
+const EMPTY_PERIOD: PeriodTrafficCounts = {
+  uniqueVisitors: 0,
+  loggedIn: 0,
+  guests: 0,
+  pageViews: 0,
+};
 
 function DeviceIcon({ type }: { type: "Desktop" | "Mobile" | "Tablet" }) {
   if (type === "Mobile") return <Smartphone size={13} className="text-[#7A6C5E] shrink-0" />;
@@ -42,9 +70,17 @@ export default function LiveTrafficCard() {
     loggedInCount: 0,
     guestCount: 0,
     activeSessions: [],
+    today: EMPTY_PERIOD,
+    thisMonth: EMPTY_PERIOD,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // History Modal State
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [granularity, setGranularity] = useState<HistoryGranularity>("day");
+  const [historyRows, setHistoryRows] = useState<TrafficHistoryRow[]>([]);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
 
   const fetchTraffic = useCallback(async (manual = false) => {
     if (manual) setIsRefreshing(true);
@@ -62,6 +98,8 @@ export default function LiveTrafficCard() {
           loggedInCount: Number(data.loggedInCount) || 0,
           guestCount: Number(data.guestCount) || 0,
           activeSessions: Array.isArray(data.activeSessions) ? data.activeSessions : [],
+          today: data.today || EMPTY_PERIOD,
+          thisMonth: data.thisMonth || EMPTY_PERIOD,
           checkedAt: data.checkedAt,
         });
       }
@@ -73,6 +111,27 @@ export default function LiveTrafficCard() {
     }
   }, []);
 
+  const fetchHistory = useCallback(async (targetGranularity: HistoryGranularity) => {
+    setIsHistoryLoading(true);
+    try {
+      const res = await fetch(
+        `/api/admin/traffic-history?granularity=${targetGranularity}&limit=30&t=${Date.now()}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return;
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) return;
+      const data = await res.json();
+      if (data.success && Array.isArray(data.rows)) {
+        setHistoryRows(data.rows);
+      }
+    } catch {
+      // Ignore transient errors
+    } finally {
+      setIsHistoryLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchTraffic(false);
     const intervalId = window.setInterval(() => {
@@ -80,6 +139,17 @@ export default function LiveTrafficCard() {
     }, 10_000);
     return () => window.clearInterval(intervalId);
   }, [fetchTraffic]);
+
+  useEffect(() => {
+    if (isHistoryOpen) {
+      fetchHistory(granularity);
+    }
+  }, [isHistoryOpen, granularity, fetchHistory]);
+
+  const maxHistoryVisitors = Math.max(
+    1,
+    ...historyRows.map((row) => row.uniqueVisitors)
+  );
 
   return (
     <div className="bg-white/45 backdrop-blur-xl border border-white/70 rounded-2xl p-6 shadow-[0_8px_24px_rgba(80,60,40,0.04)] space-y-5">
@@ -109,15 +179,26 @@ export default function LiveTrafficCard() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => fetchTraffic(true)}
-          disabled={isRefreshing}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#D4C6B3]/80 bg-white/60 hover:bg-white text-[#5C4529] text-xs font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
-        >
-          <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
-          <span>Refresh</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setIsHistoryOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#5C4529]/30 bg-[#EFE8DD] hover:bg-[#E4D8C7] text-[#5C4529] text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+          >
+            <History size={13} />
+            <span>View History</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fetchTraffic(true)}
+            disabled={isRefreshing}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#D4C6B3]/80 bg-white/60 hover:bg-white text-[#5C4529] text-xs font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw size={13} className={isRefreshing ? "animate-spin" : ""} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {/* 3 Compact Live Counters */}
@@ -161,6 +242,53 @@ export default function LiveTrafficCard() {
           </div>
           <div className="w-9 h-9 rounded-lg bg-[#EFE8DD] text-[#7A6C5E] flex items-center justify-center">
             <Activity size={16} />
+          </div>
+        </div>
+      </div>
+
+      {/* 2-Card Summary Row: Today's Traffic & This Month */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="bg-white/60 border border-[#D4C6B3]/60 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="text-[11px] uppercase tracking-wider text-[#7A6C5E] font-semibold block">
+              Today&apos;s Traffic
+            </span>
+            <div className="flex items-baseline gap-2 mt-0.5">
+              <span className="font-serif text-2xl font-semibold text-[#2C241E]">
+                {isLoading ? "—" : traffic.today.uniqueVisitors.toLocaleString("en-IN")}
+              </span>
+              <span className="text-[11px] text-[#7A6C5E]">unique visitors</span>
+            </div>
+            <span className="text-[11px] text-[#7A6C5E] mt-1 block">
+              {isLoading
+                ? "Loading today's summary..."
+                : `${traffic.today.pageViews.toLocaleString("en-IN")} views · ${traffic.today.loggedIn.toLocaleString("en-IN")} signed-in · ${traffic.today.guests.toLocaleString("en-IN")} guests`}
+            </span>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-[#EFE8DD] text-[#5C4529] flex items-center justify-center shrink-0">
+            <CalendarDays size={16} />
+          </div>
+        </div>
+
+        <div className="bg-white/60 border border-[#D4C6B3]/60 rounded-xl p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="text-[11px] uppercase tracking-wider text-[#7A6C5E] font-semibold block">
+              This Month
+            </span>
+            <div className="flex items-baseline gap-2 mt-0.5">
+              <span className="font-serif text-2xl font-semibold text-[#5C4529]">
+                {isLoading ? "—" : traffic.thisMonth.uniqueVisitors.toLocaleString("en-IN")}
+              </span>
+              <span className="text-[11px] text-[#7A6C5E]">unique visitors</span>
+            </div>
+            <span className="text-[11px] text-[#7A6C5E] mt-1 block">
+              {isLoading
+                ? "Loading monthly summary..."
+                : `${traffic.thisMonth.pageViews.toLocaleString("en-IN")} views · ${traffic.thisMonth.loggedIn.toLocaleString("en-IN")} signed-in · ${traffic.thisMonth.guests.toLocaleString("en-IN")} guests`}
+            </span>
+          </div>
+          <div className="w-9 h-9 rounded-lg bg-[#EFE8DD] text-[#5C4529] flex items-center justify-center shrink-0">
+            <BarChart3 size={16} />
           </div>
         </div>
       </div>
@@ -241,6 +369,138 @@ export default function LiveTrafficCard() {
           </div>
         )}
       </div>
+
+      {/* Historical Traffic Explorer Modal */}
+      {isHistoryOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#2C241E]/55 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+          onClick={() => setIsHistoryOpen(false)}
+        >
+          <div
+            className="bg-[#FAF6F0] border border-[#DFCFC0] rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="px-6 py-4 bg-[#EFE8DD] border-b border-[#DFCFC0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#5C4529] text-[#FAF6F0] flex items-center justify-center shrink-0">
+                  <TrendingUp size={17} />
+                </div>
+                <div>
+                  <h3 className="font-serif text-lg font-semibold text-[#2C241E] leading-tight">
+                    Storefront Traffic History
+                  </h3>
+                  <p className="text-xs text-[#7A6C5E]">
+                    Persistent daily, monthly, and annual collector &amp; guest telemetry (IST)
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2.5">
+                {/* Granularity Switcher Tabs */}
+                <div className="inline-flex bg-[#FAF6F0] border border-[#DFCFC0] p-0.5 rounded-xl">
+                  {(
+                    [
+                      { key: "day", label: "Days" },
+                      { key: "month", label: "Months" },
+                      { key: "year", label: "Years" },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setGranularity(tab.key)}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                        granularity === tab.key
+                          ? "bg-[#5C4529] text-[#FAF6F0]"
+                          : "text-[#7A6C5E] hover:text-[#2C241E]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsHistoryOpen(false)}
+                  aria-label="Close Traffic History"
+                  className="w-8 h-8 rounded-lg border border-[#DFCFC0] bg-[#FAF6F0] hover:bg-white text-[#7A6C5E] hover:text-[#2C241E] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Table Body */}
+            <div className="flex-1 min-h-0 overflow-y-auto luxury-scrollbar p-5">
+              {isHistoryLoading ? (
+                <div className="py-12 text-center text-xs uppercase tracking-widest text-[#7A6C5E]">
+                  Loading historical traffic records...
+                </div>
+              ) : historyRows.length === 0 ? (
+                <div className="py-12 text-center text-xs text-[#7A6C5E] border border-dashed border-[#DFCFC0] rounded-xl bg-white/60">
+                  No historical traffic records captured yet. Storefront visits will automatically populate daily metrics.
+                </div>
+              ) : (
+                <div className="overflow-x-auto border border-[#DFCFC0] rounded-xl bg-white/80">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-[#EFE8DD]/80 border-b border-[#DFCFC0] text-[10px] uppercase tracking-wider text-[#7A6C5E]">
+                        <th className="py-3 px-4 font-semibold">Period</th>
+                        <th className="py-3 px-4 font-semibold">Unique Visitors</th>
+                        <th className="py-3 px-4 font-semibold">Signed-In</th>
+                        <th className="py-3 px-4 font-semibold">Guests</th>
+                        <th className="py-3 px-4 font-semibold text-right">Page Views</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#DFCFC0]/60 text-[#2C241E]">
+                      {historyRows.map((row) => {
+                        const pct = Math.max(
+                          4,
+                          Math.round((row.uniqueVisitors / maxHistoryVisitors) * 100)
+                        );
+                        return (
+                          <tr
+                            key={row.key}
+                            className="hover:bg-[#EFE8DD]/35 transition-colors"
+                          >
+                            <td className="py-3 px-4 font-medium whitespace-nowrap">
+                              {row.label}
+                            </td>
+                            <td className="py-3 px-4 min-w-[180px]">
+                              <div className="flex items-center gap-3">
+                                <span className="font-times font-semibold text-sm w-10 shrink-0">
+                                  {row.uniqueVisitors.toLocaleString("en-IN")}
+                                </span>
+                                <div className="flex-1 h-2 bg-[#EFE8DD] rounded-full overflow-hidden">
+                                  <div
+                                    className="h-full bg-[#5C4529] rounded-full transition-all duration-300"
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 font-times text-[#5C4529] font-medium">
+                              {row.loggedIn.toLocaleString("en-IN")}
+                            </td>
+                            <td className="py-3 px-4 font-times text-[#7A6C5E]">
+                              {row.guests.toLocaleString("en-IN")}
+                            </td>
+                            <td className="py-3 px-4 text-right font-times font-medium">
+                              {row.pageViews.toLocaleString("en-IN")}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

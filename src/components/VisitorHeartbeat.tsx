@@ -35,6 +35,7 @@ function getClientDeviceType(): "Desktop" | "Mobile" | "Tablet" {
 export default function VisitorHeartbeat() {
   const pathname = usePathname();
   const sessionIdRef = useRef<string>("");
+  const lastRecordedPathRef = useRef<string>("");
 
   useEffect(() => {
     if (!pathname || pathname === "/admin" || pathname.startsWith("/admin/")) {
@@ -52,6 +53,11 @@ export default function VisitorHeartbeat() {
       const sid = sessionIdRef.current || getOrCreateVisitorSessionId();
       if (!sid) return;
 
+      const isNewView = lastRecordedPathRef.current !== pathname;
+      if (isNewView) {
+        lastRecordedPathRef.current = pathname;
+      }
+
       fetch("/api/analytics/heartbeat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -59,6 +65,7 @@ export default function VisitorHeartbeat() {
           sessionId: sid,
           currentPath: pathname,
           deviceType: getClientDeviceType(),
+          isNewView,
         }),
         keepalive: true,
       }).catch(() => {
